@@ -57,7 +57,11 @@ it.effect(
 
       const staticSite = yield* compileSite(root)
 
-      assert.deepEqual(staticSite.resources, [])
+      assert.isFalse(
+        staticSite.resources.some((resource) => {
+          return resource.fileName.endsWith(".js")
+        }),
+      )
       assert.notInclude(staticSite.assets[0]?.html ?? "", "stato-theme.js")
       assert.notInclude(staticSite.assets[0]?.html ?? "", "stato-theme-picker")
       assert.notInclude(staticSite.notFoundHtml, "stato-theme.js")

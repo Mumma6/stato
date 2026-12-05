@@ -10,6 +10,12 @@ import { highlightPages } from "./Highlighting.js"
 import { attachHttpApiExplorers, loadHttpApiExplorers } from "./HttpApiExplorers.js"
 import { loadMarkdownComponents } from "./MarkdownComponents.js"
 import { sitemapFor } from "./Metadata.js"
+import {
+  conflictingPublicationFile,
+  discoveryIndex,
+  pageMarkdown,
+  unpublishedMarkdown,
+} from "./markdown/publication.js"
 import { renderNotFoundPage } from "./NotFoundRendering.js"
 import { aliasClient, pageAliasOutput } from "./PageAliasOutput.js"
 import { loadReferences } from "./references.js"
@@ -23,6 +29,7 @@ import { loadTypeScriptReference } from "./typescript.js"
 interface CachedPage {
   readonly input: Parameters<typeof renderPreparedPage>[0]
   readonly html: string
+  readonly markdown?: string
 }
 
 export interface RenderCache {
@@ -225,6 +232,22 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     })
   }
 
+  const markdownFiles = config.markdownOutput
+    ? [
+        "llms.txt",
+        ...pages.flatMap(({ document }) => {
+          return document.metadata.draft ? [] : [`${document.route.slice(1)}index.md`]
+        }),
+      ]
+    : []
+  const conflict = conflictingPublicationFile(markdownFiles, assets)
+  if (conflict) {
+    return yield* new ContentError({
+      source: publicDir,
+      detail: `Markdown output conflicts with ${conflict}. Rename the public asset or set markdownOutput: false.`,
+    })
+  }
+
   const index = yield* buildDocumentIndex(
     Array.map(pages, (page) => {
       return page.document
@@ -242,6 +265,9 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       configurationSource: path.resolve(root, options.configFile ?? "stato.config.ts"),
       development,
       assets: [
+        ...markdownFiles.map((file) => {
+          return `/${file}`
+        }),
         ...(config.search ? ["/search"] : []),
         ...Array.map(assets, (asset) => {
           return `/${asset}`
@@ -322,6 +348,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     identity,
     base: config.base,
     search: config.search,
+    markdownOutput: config.markdownOutput,
     enhanceContent: config.enhanceContent,
     themePicker: config.themePicker,
     ...(origin === undefined ? {} : { origin }),
@@ -335,6 +362,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       return page.id
     }),
   )
+  const hidden = development && config.markdownOutput ? unpublishedMarkdown(index) : undefined
   const renderedPages = yield* Effect.forEach(index.documents, (document) => {
     const page = Option.getOrUndefined(HashMap.get(artifacts, document.id))
 
@@ -347,18 +375,35 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       )
     }
 
-    const input = rendering.page(document, page.body, HashSet.has(aliasOwners, document.id))
-    const saved = reusable && Option.getOrUndefined(HashMap.get(reusable, document.id))
-    const result =
-      saved && isDeepStrictEqual(saved.input, input)
-        ? Effect.succeed(saved.html)
-        : renderPreparedPage(input, rendering.shared)
-
-    return result.pipe(
-      Effect.map((html) => {
-        return { input, html }
-      }),
+    const input = rendering.page(
+      document,
+      page.body,
+      HashSet.has(aliasOwners, document.id),
+      config.markdownOutput && !hidden?.has(document.id),
     )
+    const saved = reusable && Option.getOrUndefined(HashMap.get(reusable, document.id))
+    if (saved && isDeepStrictEqual(saved.input, input)) {
+      return Effect.succeed(saved)
+    }
+
+    return Effect.gen(function* () {
+      const html = yield* renderPreparedPage(input, rendering.shared)
+      if (!input.markdownHref) {
+        return { input, html }
+      }
+      const markdown = yield* Effect.try({
+        try: () => {
+          return pageMarkdown(document, page.body)
+        },
+        catch: (cause) => {
+          return new ContentError({
+            source: document.source,
+            detail: `Cannot serialize Markdown: ${cause}`,
+          })
+        },
+      })
+      return { input, html, markdown }
+    })
   })
 
   if (cache) {
@@ -397,6 +442,33 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     resources: [
       ...generated.resources,
       ...aliases.resources,
+      ...(config.markdownOutput
+        ? [
+            {
+              fileName: "llms.txt",
+              contentType: "text/plain; charset=utf-8",
+              content: discoveryIndex(
+                siteTitle,
+                renderedPages.flatMap((page) => {
+                  return page.markdown === undefined ? [] : [page.input.document]
+                }),
+                config.base,
+                origin,
+              ),
+            },
+          ]
+        : []),
+      ...renderedPages.flatMap((page) => {
+        return page.markdown === undefined
+          ? []
+          : [
+              {
+                fileName: `${page.input.document.route.slice(1)}index.md`,
+                contentType: "text/markdown; charset=utf-8",
+                content: page.markdown,
+              },
+            ]
+      }),
       ...(config.themePicker ? [themeResource] : []),
       ...(config.site.url === undefined
         ? []

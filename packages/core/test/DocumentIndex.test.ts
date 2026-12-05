@@ -145,6 +145,11 @@ it.effect("filters drafts and derives groups and explicit page order from one pr
 
 it.effect("detects route and identity collisions before rendering", () => {
   return Effect.gen(function* () {
+    const caseConflict = yield* Effect.flip(
+      buildDocumentIndex([page("A.md", "/A/"), page("b.md", "/a/")], { base: "/" }),
+    )
+    assert.strictEqual(caseConflict.diagnostics[0]?.kind, "route")
+
     const error = yield* Effect.flip(
       buildDocumentIndex([page("guide.md", "/guide/"), page("guide/index.md", "/guide/")], {
         base: "/",

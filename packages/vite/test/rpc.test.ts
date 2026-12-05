@@ -83,6 +83,12 @@ it.effect(
         '"openrpc": "1.3.2"',
       )
 
+      const markdown = yield* fileSystem.readFileString(join(root, "dist/rpc/index.md"))
+      assert.include(markdown, "## Find")
+      assert.include(markdown, "`originalField` · Required")
+      assert.include(markdown, "(/docs/rpc/openrpc.json)")
+      assert.include(markdown, "(/docs/user/index.md)")
+
       yield* fileSystem.writeFileString(
         join(root, "contracts.ts"),
         definitions("originalField", true),

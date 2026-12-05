@@ -70,6 +70,8 @@ Paths ending in `.md` resolve from the referring source file. Other local URLs r
 
 Heading anchors derive from their text. Repeated headings receive unique suffixes; Unicode heading text is supported. Use the heading's `#` link or table of contents to obtain its current address. Renaming a heading can change incoming links.
 
+Routes that differ only by letter case collide on some static hosts. Stato reports both source files during the build.
+
 Stato checks local documents, anchors and public asset targets, and reports duplicate routes and unsafe local paths. External HTTP(S), mail and telephone links are preserved without network checks. Generated definitions can use [stable reference links](./rpc.md#stable-reference-links).
 
 ## Images and downloads

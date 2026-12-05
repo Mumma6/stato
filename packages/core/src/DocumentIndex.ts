@@ -58,12 +58,14 @@ export const buildDocumentIndex = Effect.fn("stato.buildDocumentIndex")(function
     sorted,
     {
       routes: HashMap.empty<string, Document>(),
+      spellings: HashMap.empty<string, Document>(),
       ids: HashSet.empty<string>(),
       references: HashMap.empty<string, Document>(),
       diagnostics: Array.empty<Diagnostic>(),
     },
     (state, document) => {
-      const previous = HashMap.get(state.routes, document.route)
+      const spelling = document.route.toLowerCase()
+      const previous = HashMap.get(state.spellings, spelling)
       const previousReference =
         document.reference === undefined
           ? Option.none<Document>()
@@ -102,6 +104,7 @@ export const buildDocumentIndex = Effect.fn("stato.buildDocumentIndex")(function
 
       return {
         routes: HashMap.set(state.routes, document.route, document),
+        spellings: HashMap.set(state.spellings, spelling, document),
         ids: HashSet.add(state.ids, document.id),
         references:
           document.reference === undefined

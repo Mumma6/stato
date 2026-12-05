@@ -21,6 +21,7 @@ interface SitePresentation {
   readonly identity?: SiteIdentity
   readonly origin?: string
   readonly enhanceContent?: boolean
+  readonly markdownOutput?: boolean
   readonly search?: boolean
   readonly themePicker?: boolean
   readonly base: string
@@ -39,11 +40,19 @@ export const prepareRendering = (index: DocumentIndex, settings: SitePresentatio
 
   return {
     shared,
-    page: (document: Document, body: Page["body"], hasAliases = false) => {
+    page: (
+      document: Document,
+      body: Page["body"],
+      hasAliases = false,
+      markdown = settings.markdownOutput,
+    ) => {
       return {
         document,
         body,
         hasAliases,
+        ...(!document.metadata.draft && markdown
+          ? { markdownHref: `${settings.base}${document.route.slice(1)}index.md` }
+          : {}),
         navigation: navigation(document.route),
         linkedFrom: linkedFromFor(index, document.route),
       }
@@ -87,6 +96,10 @@ export const renderPreparedPage = Effect.fn("stato.renderPreparedPage")(function
       ? `<link rel="canonical" href="${escapeMarkup(canonicalHref)}">`
       : ""
 
+  const alternate = page.markdownHref
+    ? `<link rel="alternate" type="text/markdown" href="${escapeMarkup(page.markdownHref)}">`
+    : ""
+
   const robots = page.document.metadata.draft ? '<meta name="robots" content="noindex">' : ""
 
   const enhancement =
@@ -98,7 +111,7 @@ export const renderPreparedPage = Effect.fn("stato.renderPreparedPage")(function
       ? `<script type="module" src="${contentClientPlaceholder}"></script>`
       : ""
 
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">${rendered.head}${descriptionMarkup}${canonical}${robots}${themeScript(context.base, context.themePicker ?? false)}<link rel="stylesheet" href="${context.base}stato.css"></head><body>${rendered.html}${enhancement}</body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">${rendered.head}${descriptionMarkup}${canonical}${alternate}${robots}${themeScript(context.base, context.themePicker ?? false)}<link rel="stylesheet" href="${context.base}stato.css"></head><body>${rendered.html}${enhancement}</body></html>`
 })
 
 export const renderPage = (

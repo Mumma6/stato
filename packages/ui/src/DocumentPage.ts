@@ -30,6 +30,7 @@ export const DocumentPage = Html.component({
     home: Schema.String,
     themePicker: Schema.optionalKey(Schema.Boolean),
     search: Schema.optionalKey(Schema.Boolean),
+    markdownHref: Schema.optionalKey(Schema.String),
     base: Schema.String,
     sidebar: Schema.Array(NavigationEntry),
     navigation: Schema.optionalKey(PageNavigation),
@@ -144,6 +145,14 @@ export const DocumentPage = Html.component({
                 }),
               ),
             ),
+            html.props.markdownHref &&
+              html.p
+                .class("stato-reference-note")
+                .children(
+                  html.a
+                    .attrs({ href: html.props.markdownHref, type: "text/markdown" })
+                    .children("View Markdown"),
+                ),
             !landing &&
               LinkedFrom(html, { documents: html.props.linkedFrom ?? [], base: html.props.base }),
             !landing &&

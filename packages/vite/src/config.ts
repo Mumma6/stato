@@ -45,6 +45,7 @@ export const loadSiteConfig = Effect.fn("stato.loadSiteConfig")(function* (
       schemaExplorer: undefined,
       httpApiExplorer: undefined,
       search: true,
+      markdownOutput: true,
       enhanceContent: true,
       themePicker: false,
       typescriptReferences: [],

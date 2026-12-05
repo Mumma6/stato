@@ -43,6 +43,14 @@ const checkRegistration = Effect.fnUntraced(function* (root: string, minimum: nu
     return Effect.gen(function* () {
       const html = yield* fileSystem.readFileString(path.join(root, "dist", route, "index.html"))
       assert.include(html, `at least ${minimum} code points`)
+      const markdown = yield* fileSystem.readFileString(path.join(root, "dist", route, "index.md"))
+      assert.include(markdown, `at least ${minimum} code points`)
+      assert.include(markdown, "`name` · Required")
+      if (route === "register") {
+        assert.include(markdown, minimum === 2 ? '"Al"' : '"Ada"')
+        assert.include(markdown, "(/reference/catalog-api/openapi.json)")
+        assert.notInclude(markdown, "::Schema")
+      }
     })
   })
 
@@ -52,6 +60,11 @@ const checkRegistration = Effect.fnUntraced(function* (root: string, minimum: nu
   assert.include(api, `at least ${minimum} Unicode code points`)
   assert.include(api, ">Array of Book</a>")
   assert.include(api, ">RegisterReader</a>")
+  const apiMarkdown = yield* fileSystem.readFileString(
+    path.join(root, "dist/reference/catalog-api/index.md"),
+  )
+  assert.include(apiMarkdown, "## POST /readers")
+  assert.include(apiMarkdown, `at least ${minimum} Unicode code points`)
   const spec = yield* fileSystem
     .readFileString(path.join(root, "dist/reference/catalog-api/openapi.json"))
     .pipe(Effect.flatMap(Schema.decodeUnknownEffect(registrationExport)))
@@ -202,7 +215,12 @@ export default defineConfig({plugins: [plugin()], test: {includeSource: ["conten
     yield* fileSystem.readFileString(path.join(root, "dist/reference/length/index.html")),
     "Count the characters",
   )
+  const typed = yield* fileSystem.readFileString(path.join(root, "dist/reference/length/index.md"))
+  assert.include(typed, "Count the characters")
   if (example === "effect-http-api") {
+    const markdown = yield* fileSystem.readFileString(path.join(root, "dist/borrowing/index.md"))
+    assert.include(markdown, "**28 days**")
+    assert.notInclude(markdown, "21 days")
     const rendered = yield* fileSystem.readFileString(
       path.join(root, "dist/reference/catalog-api/index.html"),
     )

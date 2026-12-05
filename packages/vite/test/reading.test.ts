@@ -110,7 +110,12 @@ it.effect("reserves generated routes, validates site origins and supports disabl
 
     assert.strictEqual(snapshot.assets.length, 1)
     assert.notInclude(snapshot.assets[0]?.html ?? "", "Search documentation")
-    assert.deepEqual(snapshot.resources, [])
+    assert.include(
+      snapshot.resources.find((resource) => {
+        return resource.fileName === "search/index.md"
+      })?.content ?? "",
+      "# Custom search",
+    )
     yield* fileSystem.writeFileString(
       join(root, "stato.config.ts"),
       'export default {site:{title:"Example",url:"https://example.com/path"},search:false}',

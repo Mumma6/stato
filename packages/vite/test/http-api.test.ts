@@ -127,7 +127,11 @@ it.effect(
 
       const published = yield* compileSite(root)
 
-      assert.strictEqual(published.resources.length, 0)
+      assert.isFalse(
+        published.resources.some((resource) => {
+          return resource.fileName.startsWith("api/")
+        }),
+      )
       assert.isFalse(
         Array.some(published.assets, (asset) => {
           return asset.fileName === "api/index.html"
@@ -136,7 +140,11 @@ it.effect(
 
       const development = yield* compileSite(root, {}, true)
 
-      assert.strictEqual(development.resources.length, 1)
+      assert.isTrue(
+        development.resources.some((resource) => {
+          return resource.fileName === "api/openapi.json"
+        }),
+      )
       assert.include(
         Option.getOrThrow(
           Array.findFirst(development.assets, (asset) => {

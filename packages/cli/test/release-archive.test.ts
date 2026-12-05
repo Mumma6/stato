@@ -91,7 +91,7 @@ it.live(
       const originalHome = yield* fileSystem.readFileString(homeFile)
       yield* fileSystem.writeFileString(
         homeFile,
-        `${originalHome}\n## UniqueHeadingToken\n\n## UniqueHeadingToken\n\n[Second occurrence](#uniqueheadingtoken-2)\n`,
+        `${originalHome}\n## UniqueHeadingToken\n\n## UniqueHeadingToken\n\nLäsarens guide · 日本語\n\n[Second occurrence](#uniqueheadingtoken-2)\n`,
       )
 
       yield* runProcess(root, "npm", ["run", "typecheck"])
@@ -146,6 +146,7 @@ it.live(
               old.replace("Make it yours", "Released Markdown"),
             )
             yield* readPage(address, "Released Markdown")
+            yield* readPage(`${address}index.md`, "Released Markdown")
           }),
           launcher,
         ),
@@ -208,6 +209,12 @@ export default {site:{title:"Released docs",footer:"Reader handbook"},aliases:{"
           port,
           readPage(`${address}manual/reference/user/`, "nickname").pipe(
             Effect.andThen(
+              readPage(`${address}manual/llms.txt`, "/manual/reference/user/index.md"),
+            ),
+            Effect.andThen(
+              readPage(`${address}manual/reference/user/index.md`, "`nickname` · Required"),
+            ),
+            Effect.andThen(
               Option.isSome(supplied)
                 ? checkReleaseBrowser(`${address}manual/`, "old-welcome/")
                 : Effect.void,
@@ -215,6 +222,19 @@ export default {site:{title:"Released docs",footer:"Reader handbook"},aliases:{"
           ),
           launcher,
         ),
+      )
+
+      const withdrawn = path.join(root, "content/copy.md")
+      const commandPage = yield* fileSystem.readFileString(withdrawn)
+      yield* fileSystem.writeFileString(
+        withdrawn,
+        commandPage.replace("title: Copy a command", "title: Copy a command\ndraft: true"),
+      )
+      yield* runProcess(root, "npm", ["run", "build"])
+      assert.isFalse(yield* fileSystem.exists(path.join(root, "dist/copy/index.md")))
+      assert.notInclude(
+        yield* fileSystem.readFileString(path.join(root, "dist/llms.txt")),
+        "/copy/index.md",
       )
 
       yield* fileSystem.writeFileString(

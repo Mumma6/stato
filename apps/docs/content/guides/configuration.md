@@ -53,24 +53,25 @@ Run `npm run typecheck` to check the configuration. When you add Effect definiti
 
 All paths below resolve from the project root.
 
-| Option                 | Default     | Purpose                                                                          |
-| ---------------------- | ----------- | -------------------------------------------------------------------------------- |
-| `site.title`           | Required    | Site identity in headers and page titles.                                        |
-| `site.url`             | Unset       | An HTTP(S) origin for canonical URLs and `sitemap.xml`.                          |
-| `contentDir`           | `"content"` | Directory containing authored Markdown.                                          |
-| `base`                 | `"/"`       | Deployment path prefix, with leading/trailing slashes.                           |
-| `navigation`           | Automatic   | One level of named groups selecting existing pages in reading order.             |
-| `navigationTitles`     | `{}`        | Shorter labels for existing page/directory routes.                               |
-| `search`               | `true`      | Generate local search and reserve `/search/`.                                    |
-| `enhanceContent`       | `true`      | Enable progressive copy, tab, theme and explorer interactions where used.        |
-| `themePicker`          | `false`     | Show System, Light and Dark choices. Requires `enhanceContent`.                  |
-| `styles`               | `[]`        | Native CSS files appended after the default theme, in order.                     |
-| `references`           | Unset       | Definition-only module selecting Schema, HttpApi or RPC references.              |
-| `schemaExplorer`       | Unset       | Explicit browser-safe original Schema registrations.                             |
-| `httpApiExplorer`      | Unset       | Explicit browser-safe HttpApi client registrations and targets.                  |
-| `typescriptReferences` | `[]`        | Selected `.ts` files with titles, routes and optional page metadata.             |
-| `verification`         | Unset       | Explicit marked-example sources, tsconfig and Vitest config for a build gate.    |
-| `schemaReferences`     | Unset       | Legacy alias for `references`; when both are set they must select the same file. |
+| Option                 | Default     | Purpose                                                                           |
+| ---------------------- | ----------- | --------------------------------------------------------------------------------- |
+| `site.title`           | Required    | Site identity in headers and page titles.                                         |
+| `site.url`             | Unset       | An HTTP(S) origin for canonical URLs and `sitemap.xml`.                           |
+| `contentDir`           | `"content"` | Directory containing authored Markdown.                                           |
+| `base`                 | `"/"`       | Deployment path prefix, with leading/trailing slashes.                            |
+| `navigation`           | Automatic   | One level of named groups selecting existing pages in reading order.              |
+| `navigationTitles`     | `{}`        | Shorter labels for existing page/directory routes.                                |
+| `markdownOutput`       | `true`      | Publish a processed Markdown file for each page and a site-wide `llms.txt` index. |
+| `search`               | `true`      | Generate local search and reserve `/search/`.                                     |
+| `enhanceContent`       | `true`      | Enable progressive copy, tab, theme and explorer interactions where used.         |
+| `themePicker`          | `false`     | Show System, Light and Dark choices. Requires `enhanceContent`.                   |
+| `styles`               | `[]`        | Native CSS files appended after the default theme, in order.                      |
+| `references`           | Unset       | Definition-only module selecting Schema, HttpApi or RPC references.               |
+| `schemaExplorer`       | Unset       | Explicit browser-safe original Schema registrations.                              |
+| `httpApiExplorer`      | Unset       | Explicit browser-safe HttpApi client registrations and targets.                   |
+| `typescriptReferences` | `[]`        | Selected `.ts` files with titles, routes and optional page metadata.              |
+| `verification`         | Unset       | Explicit marked-example sources, tsconfig and Vitest config for a build gate.     |
+| `schemaReferences`     | Unset       | Legacy alias for `references`; when both are set they must select the same file.  |
 
 Use only the options you need. [Navigation](./reading.md), [customization](./customization.md), [Effect references](./effect-references.md) and [verification](./verified-examples.md) provide complete examples. The generated [StatoConfig reference](/reference/config/) comes from the same Schema used for runtime validation.
 

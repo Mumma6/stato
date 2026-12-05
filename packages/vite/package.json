@@ -40,6 +40,8 @@
     "@stato/theme": "workspace:*",
     "@effect/platform-node": "catalog:",
     "@stato/search": "workspace:*",
+    "mdast-util-to-markdown": "catalog:",
+    "mdast-util-gfm": "catalog:",
     "shiki": "catalog:"
   },
   "devDependencies": {
@@ -47,6 +49,7 @@
     "vite": "catalog:",
     "vitest": "catalog:",
     "@effect/vitest": "catalog:",
+    "@types/mdast": "catalog:",
     "@types/node": "catalog:",
     "happy-dom": "catalog:",
     "@stato/docgen": "workspace:*"

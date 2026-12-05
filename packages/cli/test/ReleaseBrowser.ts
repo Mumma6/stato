@@ -242,4 +242,12 @@ export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(functio
       return navigation.isVisible()
     }),
   )
+  const markdown = mobile.getByRole("link", { name: "View Markdown" })
+  const reading = yield* Effect.tryPromise(async () => {
+    await markdown.focus()
+    await markdown.press("Enter")
+    await mobile.waitForURL(`${base}index.md`)
+    return mobile.locator("body").textContent()
+  })
+  assert.include(reading ?? "", "Läsarens guide · 日本語")
 })
