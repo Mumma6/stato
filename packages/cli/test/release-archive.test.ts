@@ -74,6 +74,19 @@ it.live(
       assert.isFalse(yield* fileSystem.exists(path.join(root, "node_modules/@effect/docgen")))
       assert.isFalse(yield* fileSystem.exists(path.join(root, "node_modules/@effect/doctest")))
 
+      yield* fileSystem.writeFileString(
+        path.join(root, "content/copy.md"),
+        [
+          "---",
+          "title: Copy a command",
+          "---",
+          "",
+          "```sh",
+          'echo "<ready> & done"',
+          "```",
+          "",
+        ].join("\n"),
+      )
       const homeFile = path.join(root, "content/index.md")
       const originalHome = yield* fileSystem.readFileString(homeFile)
       yield* fileSystem.writeFileString(
@@ -150,6 +163,7 @@ export default { schemas: [{name:"User",title:"User",route:"/reference/user/",sc
         path.join(root, "explorers.ts"),
         `import { schemaExplorer } from "stato-docs/explorer"
 import { User } from "./references.js"
+if ("document" in globalThis) { Reflect.set(globalThis, "statoSchemaFixtureLoaded", true) }
 export default { "schema:User": schemaExplorer(User) }
 `,
       )

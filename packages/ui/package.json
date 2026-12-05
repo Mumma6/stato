@@ -41,6 +41,10 @@
     "./http-api-explorer": {
       "types": "./dist/HttpApiExplorerDefinition.d.ts",
       "default": "./dist/HttpApiExplorerDefinition.js"
+    },
+    "./browser-clipboard": {
+      "types": "./dist/BrowserClipboard.d.ts",
+      "default": "./dist/BrowserClipboard.js"
     }
   },
   "scripts": {

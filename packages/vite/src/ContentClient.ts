@@ -7,12 +7,21 @@ export const contentClientPlaceholder = "__STATO_CONTENT_CLIENT__"
 export const contentClientSource = (explorer?: string, httpApiExplorer?: string): string => {
   const entry = JSON.stringify(fileURLToPath(import.meta.resolve("@stato/ui/browser")))
 
-  const schemaImport =
-    explorer === undefined ? "" : `import definitions from ${JSON.stringify(explorer)};`
-  const httpImport =
-    httpApiExplorer === undefined
-      ? ""
-      : `import httpDefinitions from ${JSON.stringify(httpApiExplorer)};`
+  const clipboard = JSON.stringify(
+    fileURLToPath(import.meta.resolve("@stato/ui/browser-clipboard")),
+  )
 
-  return `import {launchContentBrowser} from ${entry};${schemaImport}${httpImport}launchContentBrowser(${explorer === undefined ? "{}" : "definitions"},${httpApiExplorer === undefined ? "{}" : "httpDefinitions"});`
+  const registry = (file: string | undefined, selector: string) => {
+    return file === undefined
+      ? "undefined"
+      : `document.querySelector(${JSON.stringify(selector)}) ? (await import(${JSON.stringify(file)})).default : undefined`
+  }
+
+  return `import { enableCopyControls } from ${clipboard};
+if (document.querySelector("[data-stato-tabs], [data-stato-explorer], [data-stato-http-api]")) {
+  const { launchContentBrowser } = await import(${entry});
+  launchContentBrowser(${registry(explorer, "[data-stato-explorer]")}, ${registry(httpApiExplorer, "[data-stato-http-api]")});
+} else {
+  enableCopyControls(document);
+}`
 }

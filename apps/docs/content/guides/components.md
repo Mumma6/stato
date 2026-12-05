@@ -14,7 +14,7 @@ import { Effect } from "effect"
 const greeting = Effect.succeed("Hello, Stato")
 ```
 
-The copy button appears when JavaScript is available. If clipboard access is unavailable, the button reports that you can select and copy manually. Highlighting and reading require no JavaScript.
+Highlighting and reading work without JavaScript. A guide with ordinary code fences loads a small clipboard helper for the **Copy** button. If the browser denies clipboard access, the control explains how to copy manually. Pages with tabs or interactive references also load the content runtime.
 
 ## Show a source file
 

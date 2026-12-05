@@ -48,6 +48,18 @@ jobs:
           export STATO_RELEASE_ARCHIVE="$RUNNER_TEMP/stato-release/stato-docs-$RELEASE_VERSION.tgz"
           test -f "$STATO_RELEASE_ARCHIVE"
           pnpm --filter @stato/cli exec vitest run test/release-archive.test.ts test/release-examples.test.ts
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "26"
+          package-manager-cache: false
+      - name: Verify the same archive with Node 26 consumers
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          node --version
+          export STATO_RELEASE_ARCHIVE="$RUNNER_TEMP/stato-release/stato-docs-$RELEASE_VERSION.tgz"
+          test -f "$STATO_RELEASE_ARCHIVE"
+          pnpm --filter @stato/cli exec vitest run test/release-archive.test.ts test/release-examples.test.ts
       - uses: actions/upload-artifact@v7
         with:
           name: stato-npm-archive

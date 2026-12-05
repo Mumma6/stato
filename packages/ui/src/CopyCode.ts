@@ -2,6 +2,8 @@ import { Context, Data, Effect, Layer, Schema } from "effect"
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 
+import { copyFeedback, writeClipboard } from "./BrowserClipboard.js"
+
 export class ClipboardFailure extends Data.TaggedError("ClipboardFailure")<{
   readonly cause: unknown
 }> {}
@@ -18,7 +20,7 @@ export class Clipboard extends Context.Service<
       write: Effect.fn("Clipboard.write")(function* (value: string) {
         return yield* Effect.tryPromise({
           try: () => {
-            return navigator.clipboard.writeText(value)
+            return writeClipboard(value)
           },
           catch: (cause) => {
             return new ClipboardFailure({ cause })
@@ -83,22 +85,18 @@ export const CopyCode = Html.component({
       },
     },
     view: (html, model) => {
-      return html.div.class("stato-copy-control").children(
-        html.button
-          .attrs({ type: "button", "aria-label": "Copy code" })
-          .disabled(html.isRunning(WriteClipboard))
-          .on("click", CopyCodeMessage.RequestedCopy())
-          .children(model.status === "copied" ? "Copied" : "Copy"),
-        html.span
-          .attrs({ role: "status", "aria-live": "polite" })
-          .children(
-            model.status === "failed"
-              ? "Copy failed. Select and copy the code manually."
-              : model.status === "copied"
-                ? "Code copied."
-                : "",
-          ),
-      )
+      return html.div
+        .class("stato-copy-control")
+        .children(
+          html.button
+            .attrs({ type: "button", "aria-label": "Copy code" })
+            .disabled(html.isRunning(WriteClipboard))
+            .on("click", CopyCodeMessage.RequestedCopy())
+            .children(copyFeedback[model.status].label),
+          html.span
+            .attrs({ role: "status", "aria-live": "polite" })
+            .children(copyFeedback[model.status].announcement),
+        )
     },
   })
   .pipe(Component.provide(WriteClipboard.layer.pipe(Layer.provide(Clipboard.browserLayer))))

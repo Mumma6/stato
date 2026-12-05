@@ -1,6 +1,73 @@
 import { assert } from "@effect/vitest"
 import { Effect } from "effect"
-import { chromium } from "playwright-core"
+import { chromium, type Page } from "playwright-core"
+
+const checkCopyOnlyPage = Effect.fn("test.checkCopyOnlyPage")(function* (page: Page, base: string) {
+  yield* Effect.tryPromise(() => {
+    return page.goto(`${base}copy/`, { waitUntil: "networkidle" })
+  })
+
+  const copy = page.getByRole("button", { name: "Copy code" })
+  yield* Effect.tryPromise(() => {
+    return copy.focus()
+  })
+  yield* Effect.tryPromise(() => {
+    return page.keyboard.press("Enter")
+  })
+  yield* Effect.tryPromise(() => {
+    return page.getByRole("status").filter({ hasText: "Code copied." }).waitFor()
+  })
+  const copied = yield* Effect.tryPromise(() => {
+    return page.evaluate(() => {
+      return navigator.clipboard.readText()
+    })
+  })
+  assert.strictEqual(copied, 'echo "<ready> & done"')
+
+  const scriptBytes = yield* Effect.tryPromise(() => {
+    return page.evaluate(() => {
+      return performance.getEntriesByType("resource").reduce((bytes, entry) => {
+        return entry instanceof PerformanceResourceTiming &&
+          new URL(entry.name).pathname.endsWith(".js")
+          ? bytes + entry.decodedBodySize
+          : bytes
+      }, 0)
+    })
+  })
+  assert.isFalse(
+    yield* Effect.tryPromise(() => {
+      return page.evaluate(() => {
+        return "statoSchemaFixtureLoaded" in globalThis
+      })
+    }),
+  )
+
+  assert.isAbove(scriptBytes, 0)
+  assert.isBelow(
+    scriptBytes,
+    12 * 1024,
+    "A static code block should only load its small clipboard helper",
+  )
+  yield* Effect.tryPromise(() => {
+    return page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true })
+    })
+  })
+  yield* Effect.tryPromise(() => {
+    return copy.click()
+  })
+  yield* Effect.tryPromise(() => {
+    return page
+      .getByRole("status")
+      .filter({ hasText: "Copy failed. Select and copy the code manually." })
+      .waitFor()
+  })
+  assert.isTrue(
+    yield* Effect.tryPromise(() => {
+      return copy.isEnabled()
+    }),
+  )
+})
 
 /** Exercise reader-visible behavior in the production preview of the installed archive. */
 export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(function* (base: string) {
@@ -17,7 +84,7 @@ export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(functio
   )
 
   const page = yield* Effect.tryPromise(() => {
-    return browser.newPage()
+    return browser.newPage({ permissions: ["clipboard-read", "clipboard-write"] })
   })
   yield* Effect.tryPromise(() => {
     return page.goto(`${base}search/`, { waitUntil: "networkidle" })
@@ -64,6 +131,24 @@ export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(functio
     }),
     1,
   )
+
+  if (
+    yield* Effect.tryPromise(() => {
+      return page.locator("[data-stato-explorer]").count()
+    })
+  ) {
+    yield* Effect.tryPromise(() => {
+      return page.getByRole("button", { name: "Try this schema" }).click()
+    })
+    assert.isTrue(
+      yield* Effect.tryPromise(() => {
+        return page.evaluate(() => {
+          return "statoSchemaFixtureLoaded" in globalThis
+        })
+      }),
+    )
+  }
+  yield* checkCopyOnlyPage(page, base)
 
   const mobile = yield* Effect.tryPromise(() => {
     return browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
