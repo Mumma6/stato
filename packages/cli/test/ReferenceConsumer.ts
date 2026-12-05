@@ -39,7 +39,7 @@ export const installReferences = Effect.fn("test.installReferences")(function* (
     "-D",
     parameters.archive,
     parameters.effect,
-    "--offline",
+    "--prefer-offline",
     "--store-dir",
     store,
     "--ignore-scripts",

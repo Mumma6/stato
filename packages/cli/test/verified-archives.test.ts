@@ -70,7 +70,7 @@ it.live(
         "add",
         "-D",
         ...packages,
-        "--offline",
+        "--prefer-offline",
         "--store-dir",
         store,
         "--ignore-scripts",

@@ -23,7 +23,7 @@ it.live(
       yield* initializer.create(root)
       yield* runProcess(root, "pnpm", [
         "install",
-        "--offline",
+        "--prefer-offline",
         "--ignore-workspace",
         "--ignore-scripts",
       ])

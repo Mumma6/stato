@@ -71,7 +71,7 @@ export const installArchiveConsumer = Effect.fn("test.installArchiveConsumer")(f
   const install = (directory: string) => {
     return runProcess(directory, "pnpm", [
       "install",
-      "--offline",
+      "--prefer-offline",
       "--store-dir",
       store,
       "--ignore-workspace",
