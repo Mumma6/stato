@@ -53,6 +53,7 @@ export const resolveLink = (
   byRoute: HashMap.HashMap<string, Document>,
   options: IndexOptions,
   byReference: HashMap.HashMap<string, Document> = HashMap.empty(),
+  resourceAliases: HashMap.HashMap<string, string> = HashMap.empty(),
 ): ResolvedLink => {
   const link = Struct.omit(input, ["documentId"])
 
@@ -94,6 +95,7 @@ export const resolveLink = (
         byRoute,
         options,
         byReference,
+        resourceAliases,
       )
 
       return {
@@ -146,7 +148,10 @@ export const resolveLink = (
     const suffix = `${query}${decoded.fragment === undefined ? "" : `#${encodeURIComponent(decoded.fragment)}`}`
 
     if (link.image || Option.isNone(destination)) {
-      if (!Array.contains(options.assets ?? [], resolved)) {
+      const resource = Option.getOrElse(HashMap.get(resourceAliases, resolved), () => {
+        return resolved
+      })
+      if (!Array.contains(options.assets ?? [], resource)) {
         return {
           link,
           diagnostics: [
@@ -159,7 +164,7 @@ export const resolveLink = (
       }
 
       return {
-        link: { ...link, href: `${options.base}${resolved.slice(1)}${suffix}` },
+        link: { ...link, href: `${options.base}${resource.slice(1)}${suffix}` },
         diagnostics: [],
       }
     }

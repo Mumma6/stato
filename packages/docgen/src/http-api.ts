@@ -214,7 +214,38 @@ export const generateHttpApiReference = Effect.fn("stato.generateHttpApiReferenc
           ...(definition.order === undefined ? {} : { order: definition.order }),
           ...(definition.draft === undefined ? {} : { draft: definition.draft }),
         },
-        headings,
+        headings: Array.map(headings, (heading, index) => {
+          const operation = content.operations[index]
+
+          if (operation === undefined) {
+            return heading
+          }
+
+          const endpoint = `${operation.method} ${operation.path}`
+
+          return {
+            ...heading,
+            declarations: [
+              {
+                name: operation.operationId,
+                detail: [endpoint, operation.summary].filter(Boolean).join(" · "),
+              },
+              ...Array.map(operation.parameters, (parameter) => {
+                return {
+                  name: parameter.name,
+                  detail: [
+                    endpoint,
+                    parameter.location,
+                    parameter.required ? "Required" : "Optional",
+                    parameter.description,
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                }
+              }),
+            ],
+          }
+        }),
         links,
         text: Array.join(
           [

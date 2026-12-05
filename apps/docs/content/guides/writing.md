@@ -102,8 +102,26 @@ Removing a page, image or download also requires removing or replacing links to 
 
 Development can include unfinished drafts. Before publishing, run `npm run build`: a guide or explicit navigation item pointing at a draft cannot be published merely because it worked in dev. Fix the source named in the error or publish the intended target with `draft: false`.
 
+## Keep existing bookmarks working
+
+In the updated package, add former addresses to `aliases` when you move a published page. Use its current route or the stable name of a generated reference as the destination:
+
+```ts
+export default {
+  site: { title: "Book catalog" },
+  aliases: {
+    "/install/": "/setup/",
+    "/api/v1/catalog/": "@ref/http-api:CatalogApi",
+  },
+}
+```
+
+A bookmark ending in `/api/v1/catalog/#post-readers` still opens the operation. With JavaScript enabled, the browser replaces the old address with the current one and keeps the query string and fragment. With JavaScript disabled, the old address serves the complete current page. Section names must still exist. Internal links, navigation, search and sitemap entries use the current route.
+
+Stato also serves a reference’s OpenAPI or OpenRPC download at its former path. This preserves existing URLs to the **current contract**. Use versioned sites when readers need an older contract. These aliases are static files and work under the configured `base`; a host-level permanent HTTP redirect can be configured separately. Version 0.1.0 does not support this setting.
+
 ## Richer content
 
-Ordinary headings, lists, emphasis, links, blockquotes, tables and code fences are supported. Add [source-backed code, tabs, callouts, cards and steps](./components.md) when they clarify an explanation. Raw HTML, arbitrary component imports and custom Markdown directives are not supported.
+Ordinary headings, lists, emphasis, links, blockquotes, tables and code fences are supported. Add [source-backed code, tabs, callouts, cards and steps](./components.md) when they clarify an explanation. Register [project-specific Markdown components](./components.md#project-components) in your site configuration to reuse project data in guides.
 
 Next, [organize navigation and search](./reading.md) or [build and publish](./publishing.md).

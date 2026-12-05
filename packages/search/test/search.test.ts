@@ -14,7 +14,7 @@ it.effect(
               id: "markdown:guide",
               title: "Schema guide",
               route: "/guide/",
-              text: "Introduction",
+              text: "Introduction to pageSize",
               headings: [],
               draft: false,
             },
@@ -23,7 +23,14 @@ it.effect(
               title: "User",
               route: "/user/",
               text: "Schema string fields",
-              headings: [{ id: "fields", text: "Schema fields", level: 2 }],
+              headings: [
+                {
+                  id: "fields",
+                  text: "Schema fields",
+                  level: 2,
+                  declarations: [{ name: "pageSize", detail: "number · Required · 1–100" }],
+                },
+              ],
               draft: false,
             },
             {
@@ -76,6 +83,20 @@ it.effect(
         }),
         ["User"],
       )
+      const fieldMatches = searchDocuments(entries, "PAGESIZE")
+      assert.deepEqual(
+        Array.map(fieldMatches, ({ title, url, excerpt }) => {
+          return { title, url, excerpt }
+        }),
+        [
+          {
+            title: "User › pageSize",
+            url: "/docs/user/#fields",
+            excerpt: "number · Required · 1–100",
+          },
+          { title: "Schema guide", url: "/docs/guide/", excerpt: "Introduction to pageSize" },
+        ],
+      )
       assert.deepEqual(searchDocuments(entries, "secret"), [])
       assert.deepEqual(searchDocuments(entries, "  "), [])
       assert.deepEqual(searchDocuments(entries, "unknown"), [])
@@ -84,3 +105,67 @@ it.effect(
     })
   },
 )
+
+it("recovers a reader's intended section and keeps unrelated operations and literal numbers apart", () => {
+  const entries = [
+    {
+      id: "catalog",
+      title: "Catalog",
+      url: "/manual/catalog/",
+      description: "Library service",
+      text: "GET POST 503",
+      headings: [
+        {
+          title: "GET /books",
+          url: "/manual/catalog/#books",
+          declarations: [{ name: "catalog.listBooks", detail: "GET /books · List books" }],
+        },
+        {
+          title: "POST /readers",
+          url: "/manual/catalog/#register",
+          declarations: [{ name: "card503", detail: "A literal identifier" }],
+        },
+      ],
+    },
+    {
+      id: "guide",
+      title: "Schema guide",
+      url: "/manual/guide/",
+      description: "",
+      text: "operations",
+      headings: [],
+    },
+  ]
+
+  for (const query of ["GET listBokos", "listBoks", "listBoooks", "listBooxs"]) {
+    const results = searchDocuments(entries, query)
+    assert.lengthOf(results, 1)
+    assert.strictEqual(results[0]?.url, "/manual/catalog/#books")
+    assert.strictEqual(results[0]?.matchedTerm, "listBooks")
+  }
+
+  assert.strictEqual(searchDocuments(entries, "schmea guide")[0]?.matchedTerm, "Schema")
+  assert.strictEqual(searchDocuments(entries, "listBooks")[0]?.matchedTerm, undefined)
+  assert.strictEqual(searchDocuments(entries, "schem")[0]?.matchedTerm, undefined)
+  assert.strictEqual(
+    searchDocuments(
+      [
+        {
+          ...entries[0],
+          id: "literal",
+          title: "listBokos",
+          url: "/literal/",
+          description: "",
+          text: "",
+          headings: [],
+        },
+        ...entries,
+      ],
+      "listBokos",
+    ).length,
+    1,
+  )
+  for (const query of ["POST listBokos", "504", "card504", "shcmae", "gte"]) {
+    assert.isEmpty(searchDocuments(entries, query))
+  }
+})

@@ -2,14 +2,16 @@ import * as path from "node:path"
 import { fileURLToPath } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 import { buildDocumentIndex } from "@stato/core"
-import { Array, Effect, FileSystem, HashMap, Option, Ref } from "effect"
+import { Array, Effect, FileSystem, HashMap, HashSet, Option, Ref } from "effect"
 import { loadCodeSources } from "./CodeSources.js"
 import { loadSiteConfig, type StatoOptions } from "./config.js"
 import { ContentError, discoverFiles, discoverPages } from "./content.js"
 import { highlightPages } from "./Highlighting.js"
 import { attachHttpApiExplorers, loadHttpApiExplorers } from "./HttpApiExplorers.js"
+import { loadMarkdownComponents } from "./MarkdownComponents.js"
 import { sitemapFor } from "./Metadata.js"
 import { renderNotFoundPage } from "./NotFoundRendering.js"
+import { aliasClient, pageAliasOutput } from "./PageAliasOutput.js"
 import { loadReferences } from "./references.js"
 import { prepareRendering, renderPreparedPage } from "./render.js"
 import { embedSchemaReferences, publishSchemaEmbeddings } from "./SchemaEmbeddings.js"
@@ -69,6 +71,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     publicDir,
     fileURLToPath(import.meta.resolve("@stato/theme/style.css")),
     ...sourceDependencies,
+    ...(config.components ? [path.resolve(root, config.components)] : []),
     ...(config.schemaExplorer === undefined ? [] : [path.resolve(root, config.schemaExplorer)]),
     ...(config.httpApiExplorer === undefined ? [] : [path.resolve(root, config.httpApiExplorer)]),
     ...Array.map(config.styles, (file) => {
@@ -110,7 +113,27 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     return onDependencies([...dependencies, ...generated.dependencies, ...typeDependencies])
   })
 
+  const components = config.components
+    ? yield* loadMarkdownComponents(
+        root,
+        config.components,
+        {
+          command: development ? "serve" : "build",
+          mode: development ? "development" : "production",
+        },
+        (paths) => {
+          return onDependencies([
+            ...dependencies,
+            ...generated.dependencies,
+            ...typeDependencies,
+            ...paths,
+          ])
+        },
+      )
+    : undefined
+
   const authored = yield* discoverPages(content, {
+    components: components?.definitions,
     allowEmpty: config.references !== undefined || config.typescriptReferences.length > 0,
   })
 
@@ -134,6 +157,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     ...dependencies,
     ...generated.dependencies,
     ...typeDependencies,
+    ...(components?.dependencies ?? []),
     ...explorers.dependencies,
     ...httpApiExplorers.dependencies,
   ]
@@ -180,6 +204,27 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     })
   }
 
+  const { title: siteTitle, url: origin, ...identity } = config.site
+  if (
+    Object.keys(config.aliases).length &&
+    config.enhanceContent &&
+    assets.some((file) => {
+      return file === aliasClient.fileName || file.startsWith(`${aliasClient.fileName}/`)
+    })
+  ) {
+    return yield* new ContentError({
+      source: publicDir,
+      detail: `${aliasClient.fileName} is reserved for page aliases.`,
+    })
+  }
+
+  if (identity.logo && !assets.includes(identity.logo.slice(1))) {
+    return yield* new ContentError({
+      source: path.resolve(root, options.configFile ?? "stato.config.ts"),
+      detail: `site.logo must identify an existing file in public/: ${identity.logo}`,
+    })
+  }
+
   const index = yield* buildDocumentIndex(
     Array.map(pages, (page) => {
       return page.document
@@ -187,6 +232,12 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     {
       base: config.base,
       navigationTitles: config.navigationTitles,
+      aliases: config.aliases,
+      downloads: Object.fromEntries(
+        Array.map(generated.resources, (resource) => {
+          return [resource.owner, path.posix.basename(resource.fileName)]
+        }),
+      ),
       navigation: config.navigation,
       configurationSource: path.resolve(root, options.configFile ?? "stato.config.ts"),
       development,
@@ -230,7 +281,13 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     ? [
         {
           fileName: "search/index.html",
-          html: yield* renderSearchPage(index, config.site.title, config.base, config.themePicker),
+          html: yield* renderSearchPage(
+            index,
+            siteTitle,
+            config.base,
+            config.themePicker,
+            identity,
+          ),
         },
       ]
     : []
@@ -261,17 +318,23 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
   )
 
   const rendering = prepareRendering(index, {
-    siteTitle: config.site.title,
+    siteTitle,
+    identity,
     base: config.base,
     search: config.search,
     enhanceContent: config.enhanceContent,
     themePicker: config.themePicker,
-    ...(config.site.url === undefined ? {} : { origin: config.site.url }),
+    ...(origin === undefined ? {} : { origin }),
   })
   const previous = cache ? yield* Ref.get(cache) : undefined
   const reusable =
     previous && isDeepStrictEqual(previous.shared, rendering.shared) ? previous.pages : undefined
 
+  const aliasOwners = HashSet.fromIterable(
+    Array.map(Array.fromIterable(HashMap.values(index.aliases.pages)), (page) => {
+      return page.id
+    }),
+  )
   const renderedPages = yield* Effect.forEach(index.documents, (document) => {
     const page = Option.getOrUndefined(HashMap.get(artifacts, document.id))
 
@@ -284,7 +347,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       )
     }
 
-    const input = rendering.page(document, page.body)
+    const input = rendering.page(document, page.body, HashSet.has(aliasOwners, document.id))
     const saved = reusable && Option.getOrUndefined(HashMap.get(reusable, document.id))
     const result =
       saved && isDeepStrictEqual(saved.input, input)
@@ -312,19 +375,28 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
   const output = Array.map(renderedPages, ({ input, html }) => {
     return { fileName: `${input.document.route.slice(1)}index.html`, html }
   })
+  const aliases = pageAliasOutput(
+    index.aliases,
+    output,
+    generated.resources,
+    config.base,
+    config.enhanceContent,
+  )
 
   return {
-    assets: [...output, ...search],
+    assets: [...output, ...aliases.pages, ...search],
     notFoundHtml: yield* renderNotFoundPage(
       index,
       config.site.title,
       config.base,
       config.themePicker,
       config.search,
+      identity,
     ),
     search: config.search,
     resources: [
       ...generated.resources,
+      ...aliases.resources,
       ...(config.themePicker ? [themeResource] : []),
       ...(config.site.url === undefined
         ? []

@@ -1,4 +1,4 @@
-import { type DocumentIndex, homePageFor } from "@stato/core"
+import { type DocumentIndex, homePageFor, type SiteIdentity } from "@stato/core"
 import { createSearchIndex } from "@stato/search"
 import { SearchPage, SearchRoute } from "@stato/ui"
 import { Effect, Option } from "effect"
@@ -17,10 +17,12 @@ export const renderSearchPage = Effect.fn("stato.renderSearchPage")(function* (
   siteTitle: string,
   base: string,
   themePicker: boolean,
+  identity?: SiteIdentity,
 ) {
   const rendered = yield* HtmlServer.renderToHtml(
     SearchPage,
     {
+      ...(identity ? { identity } : {}),
       entries: createSearchIndex(index, base),
       siteTitle,
       themePicker,

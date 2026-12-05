@@ -67,6 +67,7 @@ a:hover {
 }
 .stato-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--stato-space-6);
   padding: var(--stato-space-4) max(var(--stato-space-6), calc((100% - 70rem) / 2));
@@ -79,6 +80,20 @@ a:hover {
   font-weight: 750;
   letter-spacing: -0.07em;
   line-height: 1.4;
+}
+.stato-brand:has(.stato-brand-logo) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.stato-brand-logo {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+.stato-project-link {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
 }
 .stato-brand span {
   color: var(--stato-accent);

@@ -65,6 +65,37 @@ it.effect(
       const spec = JSON.parse(yield* fileSystem.readFileString(join(root, "dist/api/openapi.json")))
 
       assert.strictEqual(spec.openapi, "3.1.0")
+      const configFile = join(root, "stato.config.ts")
+      const originalConfig = yield* fileSystem.readFileString(configFile)
+      yield* fileSystem.writeFileString(
+        configFile,
+        originalConfig.replace(
+          "export default {",
+          'export default {aliases:{"/legacy-api/":"@ref/http-api:Api"},',
+        ),
+      )
+      yield* fileSystem.writeFileString(
+        join(root, "content/guide.md"),
+        "---\ntitle: Guide\n---\n[API](/legacy-api/#post-users) · [OpenAPI](/legacy-api/openapi.json)",
+      )
+      const moved = yield* compileSite(root)
+      const download = (name: string) => {
+        return moved.resources.find((resource) => {
+          return resource.fileName === name
+        })?.content
+      }
+      assert.isDefined(download("api/openapi.json"))
+      assert.strictEqual(download("legacy-api/openapi.json"), download("api/openapi.json"))
+      const guide = moved.assets.find((asset) => {
+        return asset.fileName === "guide/index.html"
+      })
+      assert.include(guide?.html ?? "", 'href="/docs/api/openapi.json"')
+      assert.include(guide?.html ?? "", 'href="/docs/api/#post-users"')
+      yield* fileSystem.writeFileString(configFile, originalConfig)
+      yield* fileSystem.writeFileString(
+        join(root, "content/guide.md"),
+        "---\ntitle: Guide\n---\n[API](/api/#post-users)",
+      )
       yield* fileSystem.makeDirectory(join(root, "public/api"), { recursive: true })
       yield* fileSystem.writeFileString(join(root, "public/api/openapi.json"), "{}")
       assert.include((yield* Effect.flip(compileSite(root))).message, "collides")

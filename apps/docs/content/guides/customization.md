@@ -8,6 +8,29 @@ order: 8
 
 Stato ships a responsive Slate/blue theme with readable typography, subtle borders, visible focus states and system light/dark mode. It uses native CSS; you do not need a component library or CSS framework.
 
+## Put your project in the header
+
+Place your logo in `public/library-mark.png`. In the next Stato release, the same site settings apply to articles, generated references, search and missing pages:
+
+```ts
+import type { StatoConfig } from "stato-docs"
+
+export default {
+  site: {
+    title: "Book catalog",
+    logo: "/library-mark.png",
+    projectLink: { label: "Library website", url: "https://library.example.org/" },
+    footer: "Book catalog · Library developer documentation",
+  },
+} satisfies StatoConfig
+```
+
+The logo sits beside the site title. Their link returns to the manual's home page. The separate project link opens the product or repository in the same tab. Stato adds the deployment base to the logo path and checks that the file exists. Use a public image that works against both light and dark backgrounds.
+
+Set `site.footer` to your own text or `false` to omit the footer. Omit these options to keep the default appearance. These settings require the updated package and are unavailable in npm version 0.1.0.
+
+The [downloadable library project](/stato-example-effect-http-api-1.0.0.tgz) includes the complete configuration in `presentation/stato.config.ts`, its logo in `public/` and a matching light/dark palette. With the updated package installed, copy that configuration over the example’s `stato.config.ts` to try it.
+
 ## Add an override file
 
 Create `styles.css` beside `stato.config.ts`, then register it:

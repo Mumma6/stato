@@ -112,7 +112,7 @@ export const loadReferences = Effect.fn("stato.loadReferences")(function* (
         return env.command === "serve" || !api.document.metadata.draft
       }),
       (api) => {
-        return api.resource
+        return { ...api.resource, owner: api.document.route }
       },
     ),
     dependencies: [file, ...loaded.dependencies],

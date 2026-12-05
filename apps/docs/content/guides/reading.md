@@ -24,6 +24,10 @@ Follow **Search documentation** in the header to open the page directory. Produc
 
 Try filtering in [Stato's documentation search](/search/). It searches titles, headings, descriptions and page text in the browser. Every query term must match. Titles and headings rank higher, and results can link directly to a matching heading. Share a query using the `?q=...` address.
 
+Search for [`pageSize`](/search/?q=pageSize) to see its type, whether it is required, and its validation rules. Select the result to open the Schema section that declares the field. You can also search by HttpApi operation ID or parameter name to jump to the endpoint that uses it.
+
+In the local release candidate, a query with no ordinary results can still lead to a guide or declaration. Try [`pageSzie`](/search/?q=pageSzie). A close match shows the spelling from the reference and links to the declaring section. Stato allows one missing, extra, substituted or swapped letter in a word of at least four characters. Other terms must match the same title, section or declaration context. The search keeps your original query, including in the shareable URL.
+
 Sites built with `stato-docs@0.1.0` serve the browsable directory. See [troubleshooting](./troubleshooting.md#markdown-navigation-and-links) if typing has no effect on a site you maintain.
 
 Search is enabled by default and reserves `/search/`. Disable it when supplying your own search page:

@@ -2,10 +2,13 @@
   "compilerOptions": {
     "target": "ES2024",
     "module": "NodeNext",
+    "types": ["node"],
     "strict": true,
     "exactOptionalPropertyTypes": true,
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true
   },
-  "include": ["*.ts", "definitions/**/*.ts"]
+  "include": ["*.ts", "definitions/**/*.ts", "requests/**/*.ts"]
 }

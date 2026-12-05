@@ -22,12 +22,13 @@
   },
   "type": "module",
   "scripts": {
-    "build": "stato build",
-    "dev": "stato dev --port 5173",
+    "build": "pnpm run pack:example && stato build",
+    "dev": "pnpm run pack:example && stato dev --port 5173",
     "preview": "stato preview",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "dev:api": "tsx fixtures/explorer-server.ts"
+    "dev:api": "tsx fixtures/explorer-server.ts",
+    "pack:example": "npm pack ../../examples/effect-http-api --ignore-scripts --pack-destination public --cache node_modules/.cache/pack --silent"
   },
   "devDependencies": {
     "@stato/core": "workspace:*",

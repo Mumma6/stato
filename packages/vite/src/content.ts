@@ -7,18 +7,14 @@ import {
   type PageBody,
   validateContentComponents,
 } from "@stato/ui"
-import { Array, Data, Effect, FileSystem, Option, Order, Schema } from "effect"
+import { Array, Effect, FileSystem, Option, Order, Schema } from "effect"
 import type { PlatformError } from "effect/PlatformError"
 import { MarkdownParser } from "effect/ui/html"
 
-export class ContentError extends Data.TaggedError("ContentError")<{
-  readonly source: string
-  readonly detail: string
-}> {
-  override get message() {
-    return `${this.source}: ${this.detail}`
-  }
-}
+import { ContentError } from "./ContentError.js"
+import { type ComponentRegistry, componentIslands, expandComponents } from "./MarkdownComponents.js"
+
+export { ContentError } from "./ContentError.js"
 
 export interface Page {
   readonly document: Document
@@ -34,13 +30,21 @@ const Frontmatter = Schema.Struct({
   layout: Schema.optionalKey(PageLayout),
 })
 
-export const parsePage = Effect.fn("stato.parsePage")(function* (source: string, markdown: string) {
+export const parsePage = Effect.fn("stato.parsePage")(function* (
+  source: string,
+  markdown: string,
+  components?: ComponentRegistry,
+) {
   const parsed = yield* Effect.try({
     try: () => {
-      return MarkdownParser.parseMarkdownWithFrontmatter(markdown, {
+      const page = MarkdownParser.parseMarkdownWithFrontmatter(markdown, {
         frontmatter: Frontmatter,
-        islands: ContentIslands,
+        islands: components ? componentIslands(components) : ContentIslands,
       })
+
+      return components
+        ? { ...page, document: { blocks: expandComponents(page.document.blocks, components) } }
+        : page
     },
     catch: (cause) => {
       return new ContentError({
@@ -130,7 +134,10 @@ export const discoverFiles = Effect.fn("stato.discoverFiles")(function* (root: s
 
 export const discoverPages = Effect.fn("stato.discoverPages")(function* (
   root: string,
-  options: { readonly allowEmpty?: boolean } = {},
+  options: {
+    readonly allowEmpty?: boolean
+    readonly components?: ComponentRegistry | undefined
+  } = {},
 ) {
   const fileSystem = yield* FileSystem.FileSystem
 
@@ -152,7 +159,7 @@ export const discoverPages = Effect.fn("stato.discoverPages")(function* (
         return new ContentError({ source, detail: cause.message })
       }),
       Effect.flatMap((markdown) => {
-        return parsePage(source, markdown)
+        return parsePage(source, markdown, options.components)
       }),
     )
   })

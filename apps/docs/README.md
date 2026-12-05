@@ -19,6 +19,8 @@ Root dev starts only this site on port 5173 with named terminal logs. Preview se
 
 To exercise the HttpApi explorer against the local fixture, build the workspaces and run `STATO_LOCAL_HTTP_API_DEMO=true pnpm --filter @stato/docs dev`. Start `pnpm --filter @stato/docs dev:api` in another terminal and open the **Create a user** operation on the local Users API reference. The fixture listens on 127.0.0.1:4174 and returns deterministic data. The public site serves the static contract and OpenAPI download.
 
+The docs dev and build commands assemble the [downloadable library project](../../examples/effect-http-api/) from its source files. Re-run the command after changing the example to refresh the download.
+
 ## Writing documentation
 
 Start with a reader task and a copyable, complete example. Use `stato-docs` and its published subpaths in consumer examples. Keep `@stato/*` imports in this app's workspace code and checkout instructions in [Develop from source](content/guides/try-locally.md). Explain behavior available in the published package and show how to configure optional features. Add pages to configured navigation when they belong in the sidebar. Build to catch broken page links, anchors, draft links and stable references.

@@ -45,6 +45,10 @@
     "./browser-clipboard": {
       "types": "./dist/BrowserClipboard.d.ts",
       "default": "./dist/BrowserClipboard.js"
+    },
+    "./components": {
+      "types": "./dist/MarkdownComponent.d.ts",
+      "default": "./dist/MarkdownComponent.js"
     }
   },
   "scripts": {

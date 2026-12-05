@@ -5,6 +5,14 @@ export const Heading = Schema.Struct({
   id: Schema.String,
   text: Schema.String,
   level: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 6 })),
+  declarations: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        name: Schema.String,
+        detail: Schema.String,
+      }),
+    ),
+  ),
 })
 
 export type Heading = typeof Heading.Type

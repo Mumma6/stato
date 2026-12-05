@@ -18,6 +18,11 @@ export const ContentIslands = {
   Tab: Schema.Struct({ title: Schema.Trim.check(Schema.isNonEmpty()) }),
 }
 
+export const RenderedContentIslands = {
+  ...ContentIslands,
+  ProjectComponent: Schema.Struct({ name: Schema.String }),
+}
+
 /** Portable compiled reading, never an executable Effect Schema or source module. */
 export class EmbeddedSchema extends Schema.Class<EmbeddedSchema>("EmbeddedSchema")({
   identity: Schema.String,

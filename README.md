@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/docs/media/stato-mark.svg" width="68" height="68" alt="" />
+  <img src="apps/docs/public/stato-mark.svg" width="68" height="68" alt="" />
 </p>
 
 <h1 align="center">Stato</h1>
@@ -23,7 +23,7 @@
   <a href="https://www.npmjs.com/package/stato-docs">npm</a>
 </p>
 
-![Stato’s homepage showing how a Markdown file becomes a documentation page](apps/docs/media/stato-landing.jpg)
+![Stato’s homepage showing how an API contract change affects a reader registration request](apps/docs/media/stato-landing.jpg)
 
 - **Start with Markdown.** Add pages to your repo and get file-based routes, checked links, syntax highlighting and a default theme.
 - **Keep references tied to your code.** Generate linked pages from Effect Schema, HttpApi and RPC definitions. Each build picks up changes to the definitions you selected.
@@ -67,6 +67,8 @@ Explain what your project does.
 Open the printed URL. Save a new Markdown file to add another page. Run `pnpm build` to validate and write the site to `dist/`.
 
 ## Document your Effect app
+
+[Try changing a real API contract](examples/effect-http-api/). Tighten a reader name from two characters to three. Watch the guide and OpenAPI update, then build to find the documented request that became invalid.
 
 Once your site works, [connect your Effect app](https://stato-docs.moarte6.workers.dev/guides/document-an-effect-api/). Select your existing contracts in `references.ts`, then point `stato.config.ts` at that file. Stato builds the reference from the definition. Your Markdown guide can link to it by name, and changes to the contract appear on the next build.
 

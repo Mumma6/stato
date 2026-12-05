@@ -1,4 +1,10 @@
-import { Document, NavigationEntry, PageNavigation, RelatedDocument } from "@stato/core"
+import {
+  Document,
+  NavigationEntry,
+  PageNavigation,
+  RelatedDocument,
+  SiteIdentity,
+} from "@stato/core"
 import { Array, Match, Schema } from "effect"
 import { Head } from "effect/ui"
 import { Html } from "effect/ui/html"
@@ -11,6 +17,7 @@ import { Breadcrumbs, Pagination } from "./ReadingNavigation.js"
 import { RpcView } from "./RpcView.js"
 import { SchemaReferenceView } from "./SchemaReferenceView.js"
 import { SectionLink } from "./SectionLink.js"
+import { ProjectLink, SiteBrand, SiteFooter } from "./SiteIdentity.js"
 import { ThemePicker } from "./ThemePicker.js"
 
 export const DocumentPage = Html.component({
@@ -19,6 +26,7 @@ export const DocumentPage = Html.component({
     document: Document,
     body: PageBody,
     siteTitle: Schema.String,
+    identity: Schema.optionalKey(SiteIdentity),
     home: Schema.String,
     themePicker: Schema.optionalKey(Schema.Boolean),
     search: Schema.optionalKey(Schema.Boolean),
@@ -69,13 +77,8 @@ export const DocumentPage = Html.component({
     return html.div.class(landing ? "stato-site stato-landing" : "stato-site").children(
       html.a.attrs({ href: "#content", class: "stato-skip" }).children("Skip to content"),
       html.header.class("stato-header").children(
-        html.a
-          .attrs({
-            href: html.props.home,
-            class: "stato-brand",
-            "aria-label": `${html.props.siteTitle} home`,
-          })
-          .children(html.props.siteTitle, html.span(".")),
+        SiteBrand(html, html.props),
+        ProjectLink(html, html.props.identity),
         landing &&
           next &&
           html.a
@@ -156,9 +159,7 @@ export const DocumentPage = Html.component({
           tableOfContents.length > 0 &&
           TableOfContents(html, { key: "sidebar-toc", props: { headings: tableOfContents } }),
       ),
-      html.footer
-        .class("stato-footer")
-        .children("Built with Stato", html.span("The Effect-native documentation framework.")),
+      SiteFooter(html, html.props.identity),
     )
   },
 })

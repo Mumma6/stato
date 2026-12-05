@@ -3,7 +3,7 @@ import { Schema } from "effect"
 const NonEmpty = Schema.Trim.check(Schema.isNonEmpty())
 
 /** A page route or an existing stable reference; fragments and assets are not page selections. */
-const NavigationTarget = NonEmpty.check(
+export const NavigationTarget = NonEmpty.check(
   Schema.isPattern(/^(?:\/(?:[A-Za-z0-9_-]+\/)*|@ref\/[^\s?#]+)$/),
 )
 

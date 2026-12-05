@@ -1,7 +1,12 @@
 import type { StatoConfig } from "@stato/core"
 
 export default {
-  site: { title: "Stato", url: "https://stato-docs.moarte6.workers.dev" },
+  site: {
+    title: "Stato",
+    url: "https://stato-docs.moarte6.workers.dev",
+    logo: "/stato-mark.svg",
+    projectLink: { label: "GitHub", url: "https://github.com/Mumma6/stato" },
+  },
   verification: {
     sources: ["content/guides/verified-examples.md", "fixtures/greeting.ts"],
     tsconfig: "tsconfig.json",
@@ -16,7 +21,13 @@ export default {
   navigation: [
     {
       title: "Get started",
-      pages: ["/", "/guides/getting-started/", "/guides/", "/guides/features/"],
+      pages: [
+        "/",
+        "/guides/change-an-api-contract/",
+        "/guides/getting-started/",
+        "/guides/",
+        "/guides/features/",
+      ],
     },
     {
       title: "Write and organize",

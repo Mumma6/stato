@@ -7,4 +7,6 @@ Use [List catalog books](@ref/http-api:CatalogApi#get-books) to fetch the catalo
 
 If the catalog is unavailable, the endpoint responds with [Catalog unavailable](@ref/schema:CatalogUnavailable) and HTTP status `503`.
 
+To issue a library card, [register a reader](./register.md).
+
 [Download the OpenAPI contract](/reference/catalog-api/openapi.json).

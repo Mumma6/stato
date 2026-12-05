@@ -1,6 +1,8 @@
+import { SiteIdentity } from "@stato/core"
 import { Schema } from "effect"
 import { Head } from "effect/ui"
 import { Html } from "effect/ui/html"
+import { ProjectLink, SiteBrand, SiteFooter } from "./SiteIdentity.js"
 import { ThemePicker } from "./ThemePicker.js"
 
 /** Recovery is ordinary static navigation, independent of browser hydration. */
@@ -8,6 +10,7 @@ export const NotFoundPage = Html.component({
   name: "NotFoundPage",
   props: Schema.Struct({
     siteTitle: Schema.String,
+    identity: Schema.optionalKey(SiteIdentity),
     home: Schema.String,
     themePicker: Schema.optionalKey(Schema.Boolean),
     base: Schema.String,
@@ -33,9 +36,8 @@ export const NotFoundPage = Html.component({
         html.header
           .class("stato-header")
           .children(
-            html.a
-              .attrs({ href: html.props.home, class: "stato-brand" })
-              .children(html.props.siteTitle, html.span(".")),
+            SiteBrand(html, html.props),
+            ProjectLink(html, html.props.identity),
             html.span.class("stato-header-label").children("Documentation"),
             html.props.themePicker && ThemePicker(html),
           ),
@@ -53,9 +55,7 @@ export const NotFoundPage = Html.component({
                 html.a.attr("href", `${html.props.base}search/`).children("Search documentation"),
               ),
           ),
-        html.footer
-          .class("stato-footer")
-          .children("Built with Stato", html.span("The Effect-native documentation framework.")),
+        SiteFooter(html, html.props.identity),
       )
   },
 })

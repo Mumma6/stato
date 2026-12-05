@@ -1,5 +1,6 @@
 {
   "name": "stato-example-effect-http-api",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -7,14 +8,28 @@
   },
   "scripts": {
     "dev": "stato dev",
-    "build": "stato build",
-    "typecheck": "tsc --noEmit"
+    "build": "npm run check:requests && stato build",
+    "typecheck": "tsc --noEmit",
+    "check:requests": "node --test requests/register-reader.test.ts",
+    "preview": "stato preview"
   },
   "dependencies": {
     "effect": "4.2.0"
   },
   "devDependencies": {
     "stato-docs": "^0.1.0",
-    "typescript": "7.0.2"
-  }
+    "typescript": "7.0.2",
+    "@types/node": "24.19.4"
+  },
+  "files": [
+    "content",
+    "definitions",
+    "references.ts",
+    "schema-explorers.ts",
+    "stato.config.ts",
+    "tsconfig.json",
+    "requests",
+    "public",
+    "presentation"
+  ]
 }

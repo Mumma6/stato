@@ -176,7 +176,7 @@ export default { "schema:User": schemaExplorer(User) }
       yield* fileSystem.writeFileString(
         path.join(root, "stato.config.ts"),
         `import type { StatoConfig } from "stato-docs"
-export default {site:{title:"Released docs"},references:"references.ts",schemaExplorer:"explorers.ts",base:"/manual/"} satisfies StatoConfig
+export default {site:{title:"Released docs",footer:"Reader handbook"},aliases:{"/old-welcome/":"/"},references:"references.ts",schemaExplorer:"explorers.ts",base:"/manual/"} satisfies StatoConfig
 `,
       )
       const tsconfig = path.join(root, "tsconfig.json")
@@ -208,7 +208,9 @@ export default {site:{title:"Released docs"},references:"references.ts",schemaEx
           port,
           readPage(`${address}manual/reference/user/`, "nickname").pipe(
             Effect.andThen(
-              Option.isSome(supplied) ? checkReleaseBrowser(`${address}manual/`) : Effect.void,
+              Option.isSome(supplied)
+                ? checkReleaseBrowser(`${address}manual/`, "old-welcome/")
+                : Effect.void,
             ),
           ),
           launcher,

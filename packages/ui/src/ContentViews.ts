@@ -4,18 +4,18 @@ import type { View } from "effect/ui"
 import { type Html, Markdown } from "effect/ui/html"
 import {
   type CodeHighlight,
-  ContentIslands,
   ContentPanel,
   ContentTabsProperties,
   type EmbeddedSchema,
+  RenderedContentIslands,
 } from "./ContentModels.js"
 import { contentIslands } from "./ContentValidation.js"
 import { SchemaReferenceView } from "./SchemaReferenceView.js"
 
 type ContentIslandViews<Message> = {
-  readonly [Name in keyof typeof ContentIslands]: (
+  readonly [Name in keyof typeof RenderedContentIslands]: (
     html: Html.H<Message>,
-    attributes: (typeof ContentIslands)[Name]["Type"],
+    attributes: (typeof RenderedContentIslands)[Name]["Type"],
     content: ReadonlyArray<View.Content<Message>>,
     occurrence: number,
   ) => View.Content<Message>
@@ -34,6 +34,9 @@ export const contentViews = <Message>(
   })
 
   const views = {
+    ProjectComponent: (html, attributes, content) => {
+      return html.div.attr("data-stato-component", attributes.name).children(content)
+    },
     Schema: (html, attributes) => {
       const embedded = Option.getOrThrow(
         Array.findFirst(embeddings, (entry) => {
@@ -139,5 +142,8 @@ export const contentViews = <Message>(
     },
   } satisfies ContentIslandViews<Message>
 
-  return Markdown.islandsFor<typeof ContentIslands, Message, typeof views>(ContentIslands, views)
+  return Markdown.islandsFor<typeof RenderedContentIslands, Message, typeof views>(
+    RenderedContentIslands,
+    views,
+  )
 }

@@ -8,6 +8,50 @@ import { runProcess } from "./ConsumerProcess.js"
 const archive = process.env.STATO_RELEASE_ARCHIVE
 const Manifest = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
 
+const registrationExport = Schema.fromJsonString(
+  Schema.Struct({
+    paths: Schema.Struct({
+      "/readers": Schema.Struct({
+        post: Schema.Struct({
+          requestBody: Schema.Struct({
+            content: Schema.Struct({
+              "application/json": Schema.Struct({
+                schema: Schema.Struct({
+                  $ref: Schema.Literal("#/components/schemas/RegisterReader"),
+                }),
+              }),
+            }),
+          }),
+        }),
+      }),
+    }),
+    components: Schema.Struct({
+      schemas: Schema.Struct({
+        RegisterReader: Schema.Struct({
+          properties: Schema.Struct({ name: Schema.Struct({ minLength: Schema.Number }) }),
+        }),
+      }),
+    }),
+  }),
+)
+
+const checkRegistration = Effect.fnUntraced(function* (root: string, minimum: number) {
+  const fileSystem = yield* FileSystem.FileSystem
+  const path = yield* Path.Path
+
+  yield* Effect.forEach(["register", "reference/reader-registration"], (route) => {
+    return Effect.gen(function* () {
+      const html = yield* fileSystem.readFileString(path.join(root, "dist", route, "index.html"))
+      assert.include(html, `at least ${minimum} code points`)
+    })
+  })
+
+  const spec = yield* fileSystem
+    .readFileString(path.join(root, "dist/reference/catalog-api/openapi.json"))
+    .pipe(Effect.flatMap(Schema.decodeUnknownEffect(registrationExport)))
+  assert.strictEqual(spec.components.schemas.RegisterReader.properties.name.minLength, minimum)
+})
+
 const verifyExample = Effect.fn("test.verifyReleaseExample")(function* (
   manager: "npm" | "pnpm",
   example: "effect-http-api" | "effect-schema",
@@ -22,8 +66,15 @@ const verifyExample = Effect.fn("test.verifyReleaseExample")(function* (
   // Copy only author-owned inputs. Local installs and generated output must never reach this project.
   const files = (yield* fileSystem.readDirectory(fixture)).filter((name) => {
     return (
-      ["content", "definitions", "public", "package.json", "tsconfig.json"].includes(name) ||
-      name.endsWith(".ts")
+      [
+        "content",
+        "definitions",
+        "presentation",
+        "public",
+        "requests",
+        "package.json",
+        "tsconfig.json",
+      ].includes(name) || name.endsWith(".ts")
     )
   })
   yield* Effect.forEach(files, (name) => {
@@ -56,7 +107,43 @@ const verifyExample = Effect.fn("test.verifyReleaseExample")(function* (
   assert.include(article, example === "effect-http-api" ? "List catalog books" : "notifications")
   if (example === "effect-http-api") {
     const contract = path.join(root, "definitions/catalog-api.ts")
-    const original = yield* fileSystem.readFileString(contract)
+    yield* checkRegistration(root, 2)
+    yield* fileSystem.copy(
+      path.join(root, "presentation/stato.config.ts"),
+      path.join(root, "stato.config.ts"),
+      { overwrite: true },
+    )
+    yield* fileSystem.copy(
+      path.join(root, "presentation/borrowing.md"),
+      path.join(root, "content/borrowing.md"),
+    )
+    const compiler = path.join(root, "tsconfig.json")
+    const options = yield* fileSystem.readFileString(compiler)
+    yield* fileSystem.writeFileString(
+      compiler,
+      options.replace('"*.ts"', '"*.ts", "presentation/**/*.ts"'),
+    )
+    yield* runProcess(root, manager, ["run", "typecheck"])
+    const previous = yield* fileSystem.readFileString(contract)
+    const original = previous.replace("isMinCodePoints(2)", "isMinCodePoints(3)")
+    yield* fileSystem.writeFileString(contract, original)
+    const stale = yield* runProcess(root, manager, ["run", "build"], 1)
+    assert.include(stale, "requests/register-reader.json")
+    assert.include(stale, "at least 3 code points")
+
+    yield* fileSystem.writeFileString(
+      path.join(root, "requests/register-reader.json"),
+      '{"name":"Ada"}\n',
+    )
+    yield* runProcess(root, manager, ["run", "build"])
+    yield* checkRegistration(root, 3)
+    const borrowing = yield* fileSystem.readFileString(path.join(root, "dist/borrowing/index.html"))
+    assert.include(borrowing, 'data-stato-component="LoanTerms"')
+    assert.include(borrowing, 'id="magazines"')
+    assert.include(borrowing, "<strong>21 days</strong>")
+    const policy = path.join(root, "presentation/loan-policy.ts")
+    const before = yield* fileSystem.readFileString(policy)
+    yield* fileSystem.writeFileString(policy, before.replace("days: 21", "days: 28"))
     yield* fileSystem.writeFileString(
       contract,
       original.replace(
@@ -118,6 +205,9 @@ export default defineConfig({plugins: [plugin()], test: {includeSource: ["conten
     )
     assert.match(rendered, /<code>edition-header<\/code><span>header · Required<\/span>/)
     assert.include(json, "edition-header")
+    const borrowing = yield* fileSystem.readFileString(path.join(root, "dist/borrowing/index.html"))
+    assert.include(borrowing, "<strong>28 days</strong>")
+    assert.notInclude(borrowing, "<strong>21 days</strong>")
   }
   yield* fileSystem.writeFileString(snippet, valid.replace('length("word")', "length(42)"))
   const invalid = yield* runProcess(root, manager, ["run", "build"], 1)

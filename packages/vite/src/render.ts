@@ -4,6 +4,7 @@ import {
   homePageFor,
   linkedFromFor,
   makePageNavigator,
+  type SiteIdentity,
 } from "@stato/core"
 import { DocumentPage } from "@stato/ui"
 import { Effect, Option } from "effect"
@@ -17,6 +18,7 @@ export type RenderablePage = Pick<Page, "document" | "body">
 
 interface SitePresentation {
   readonly siteTitle: string
+  readonly identity?: SiteIdentity
   readonly origin?: string
   readonly enhanceContent?: boolean
   readonly search?: boolean
@@ -37,10 +39,11 @@ export const prepareRendering = (index: DocumentIndex, settings: SitePresentatio
 
   return {
     shared,
-    page: (document: Document, body: Page["body"]) => {
+    page: (document: Document, body: Page["body"], hasAliases = false) => {
       return {
         document,
         body,
+        hasAliases,
         navigation: navigation(document.route),
         linkedFrom: linkedFromFor(index, document.route),
       }
@@ -74,10 +77,15 @@ export const renderPreparedPage = Effect.fn("stato.renderPreparedPage")(function
       ? ""
       : `<meta name="description" content="${escapeMarkup(description)}">`
 
+  const canonicalHref = context.origin
+    ? canonicalUrl(context.origin, context.base, page.document.route)
+    : page.hasAliases
+      ? `${context.base}${page.document.route.slice(1)}`
+      : undefined
   const canonical =
-    context.origin === undefined || page.document.metadata.draft
-      ? ""
-      : `<link rel="canonical" href="${escapeMarkup(canonicalUrl(context.origin, context.base, page.document.route))}">`
+    canonicalHref && !page.document.metadata.draft
+      ? `<link rel="canonical" href="${escapeMarkup(canonicalHref)}">`
+      : ""
 
   const robots = page.document.metadata.draft ? '<meta name="robots" content="noindex">' : ""
 

@@ -110,7 +110,30 @@ export const generateSchemaReference = Effect.fn("stato.generateSchemaReference"
           ...(definition.draft === undefined ? {} : { draft: definition.draft }),
           ...(definition.order === undefined ? {} : { order: definition.order }),
         },
-        headings,
+        headings: Array.map(headings, (heading, index) => {
+          const fields = reference.sections[index]?.fields ?? []
+
+          if (fields.length === 0) {
+            return heading
+          }
+
+          return {
+            ...heading,
+            declarations: Array.map(fields, (field) => {
+              return {
+                name: field.name,
+                detail: [
+                  field.type,
+                  field.required ? "Required" : "Optional",
+                  field.description,
+                  ...field.constraints,
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              }
+            }),
+          }
+        }),
         links: [
           ...links,
           ...(definition.guide === undefined ? [] : [{ target: definition.guide, image: false }]),

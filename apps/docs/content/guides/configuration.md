@@ -4,6 +4,8 @@ description: Set site identity and choose the capabilities your project needs.
 order: 3
 ---
 
+For project logos, header links and footers, see [Customize the theme](./customization.md#put-your-project-in-the-header). To preserve old URLs when moving pages, see [Keep existing bookmarks working](./writing.md#keep-existing-bookmarks-working).
+
 ## Define the site
 
 Edit `stato.config.ts` in the project root. Add the configuration type to get editor completion and type checking:
@@ -115,3 +117,7 @@ Reading, navigation, highlighted code, static references and all tab panels rema
 Content, public assets, source-backed code, styles and imported configuration/reference dependencies participate in reload. Valid changes refresh the page. A failed compilation names its source and retains the last successful page with an error overlay; fixing the file recovers the preview.
 
 For direct Vite integration or working on another project directory, see the [CLI and Vite guide](./cli.md). To serve generated files, continue to [publishing](./publishing.md).
+
+## Markdown component module
+
+Set `components` to the project-relative path of a module exporting named [project components](./components.md#project-components).

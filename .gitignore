@@ -9,3 +9,6 @@ coverage/
 
 # Local planning, design and release notes
 /docs/
+
+# Downloadable consumer project assembled by the docs app
+/apps/docs/public/stato-example-effect-http-api-*.tgz

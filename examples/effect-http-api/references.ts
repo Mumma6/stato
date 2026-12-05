@@ -1,5 +1,5 @@
 import type { References } from "stato-docs/references"
-import { Book, CatalogApi, CatalogUnavailable } from "./definitions/catalog-api.js"
+import { Book, CatalogApi, CatalogUnavailable, RegisterReader } from "./definitions/catalog-api.js"
 
 export default {
   apis: [
@@ -12,6 +12,13 @@ export default {
     },
   ],
   schemas: [
+    {
+      name: "RegisterReader",
+      title: "Reader registration",
+      route: "/reference/reader-registration/",
+      schema: RegisterReader,
+      guide: "/register/",
+    },
     { name: "Book", title: "Book", route: "/reference/book/", schema: Book },
     {
       name: "CatalogUnavailable",

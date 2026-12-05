@@ -3,6 +3,8 @@ title: Document an Effect API
 description: Turn an existing HttpApi contract into a reference with linked Schemas and a guide for your API users.
 ---
 
+To try the maintenance workflow on a ready-made project first, [change a request rule in the library example](./change-an-api-contract.md).
+
 ## See the finished result
 
 Open [Create a user](@ref/http-api:UsersApi#post-users). The operation documents the request body and the 201 response from the existing Effect contract. The [CreateUser Schema](@ref/schema:CreateUser) shows which fields callers can send and how they are checked. The API reference also provides [OpenAPI JSON](/reference/users-api/openapi.json).

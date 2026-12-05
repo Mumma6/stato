@@ -77,7 +77,10 @@ const checkCopyOnlyPage = Effect.fn("test.checkCopyOnlyPage")(function* (
 })
 
 /** Exercise reader-visible behavior in the production preview of the installed archive. */
-export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(function* (base: string) {
+export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(function* (
+  base: string,
+  alias?: string,
+) {
   const browser = yield* Effect.acquireRelease(
     Effect.tryPromise(() => {
       const executablePath = process.env.STATO_BROWSER_EXECUTABLE
@@ -127,6 +130,18 @@ export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(functio
     1,
   )
   yield* Effect.tryPromise(() => {
+    return page.getByRole("searchbox").fill("UniqueHedaingToken")
+  })
+  yield* Effect.tryPromise(() => {
+    return page
+      .getByRole("status")
+      .filter({ hasText: /^1 close match$/ })
+      .waitFor()
+  })
+  yield* Effect.tryPromise(() => {
+    return page.getByText("Matched “UniqueHeadingToken”", { exact: true }).waitFor()
+  })
+  yield* Effect.tryPromise(() => {
     return results.first().click()
   })
   yield* Effect.tryPromise(() => {
@@ -163,6 +178,32 @@ export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(functio
   yield* Effect.tryPromise(() => {
     return mobile.goto(page.url())
   })
+  if (alias) {
+    const suffix = "?from=bookmark#uniqueheadingtoken-2"
+    yield* Effect.tryPromise(() => {
+      return page.goto(`${base}${alias}${suffix}`)
+    })
+    yield* Effect.tryPromise(() => {
+      return page.waitForURL(`${base}${suffix}`)
+    })
+    yield* Effect.tryPromise(() => {
+      return mobile.goto(`${base}${alias}${suffix}`)
+    })
+    assert.strictEqual(mobile.url(), `${base}${alias}${suffix}`)
+    assert.strictEqual(
+      yield* Effect.tryPromise(() => {
+        return mobile.locator(":target").getAttribute("id")
+      }),
+      "uniqueheadingtoken-2",
+    )
+    assert.strictEqual(
+      yield* Effect.tryPromise(() => {
+        return mobile.locator("footer").textContent()
+      }),
+      "Reader handbook",
+    )
+  }
+
   const menu = mobile.locator("summary", { hasText: "Browse docs" })
   const navigation = mobile.getByRole("navigation", {
     name: "Documentation pages",

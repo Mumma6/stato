@@ -34,18 +34,6 @@
   font-weight: 800;
   letter-spacing: -0.07em;
 }
-.stato-brand::before {
-  content: "";
-  width: 0.9rem;
-  aspect-ratio: 1;
-  margin-inline-end: 0.55rem;
-  border: 2px solid var(--stato-accent);
-  border-radius: 0.26rem 0.26rem 0.26rem 0;
-  box-shadow:
-    inset 0 0 0 2px var(--stato-bg),
-    inset 0 0 0 3px var(--stato-accent);
-  transform: rotate(-12deg);
-}
 .stato-landing-guide {
   margin-inline-start: auto;
   font-size: var(--stato-small-size);

@@ -1,9 +1,10 @@
-import type { DocumentIndex } from "@stato/core"
+import { type DocumentIndex, Heading } from "@stato/core"
 import { Array, Schema } from "effect"
 
 export class SearchHeading extends Schema.Class<SearchHeading>("SearchHeading")({
   title: Schema.String,
   url: Schema.String,
+  declarations: Heading.fields.declarations,
 }) {}
 
 export class SearchEntry extends Schema.Class<SearchEntry>("SearchEntry")({
@@ -32,6 +33,7 @@ export const createSearchIndex = (
       headings: Array.map(document.headings, (heading) => {
         return new SearchHeading({
           title: heading.text,
+          ...(heading.declarations === undefined ? {} : { declarations: heading.declarations }),
           url: `${url}#${encodeURIComponent(heading.id)}`,
         })
       }),

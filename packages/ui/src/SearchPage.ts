@@ -1,8 +1,10 @@
+import { SiteIdentity } from "@stato/core"
 import { SearchEntry, searchDocuments } from "@stato/search"
 import { Array, Schema } from "effect"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { SearchRoute } from "./SearchRoute.js"
+import { ProjectLink, SiteBrand, SiteFooter } from "./SiteIdentity.js"
 import { ThemePicker } from "./ThemePicker.js"
 
 const SearchMessage = UiSchema.TaggedEnum({
@@ -15,6 +17,7 @@ export const SearchPage = Html.component({
   props: Schema.Struct({
     entries: Schema.Array(SearchEntry),
     siteTitle: Schema.String,
+    identity: Schema.optionalKey(SiteIdentity),
     home: Schema.String,
     themePicker: Schema.optionalKey(Schema.Boolean),
     base: Schema.String,
@@ -50,6 +53,15 @@ export const SearchPage = Html.component({
 
     const results = searchDocuments(html.props.entries, query)
 
+    const closeMatches = results[0]?.matchedTerm !== undefined
+    const resultLabel = closeMatches
+      ? results.length === 1
+        ? "close match"
+        : "close matches"
+      : results.length === 1
+        ? "result"
+        : "results"
+
     const hasQuery = query.trim().length > 0
 
     return html.div.class("stato-site").children(
@@ -59,9 +71,8 @@ export const SearchPage = Html.component({
       html.header
         .class("stato-header")
         .children(
-          html.a
-            .attrs({ href: html.props.home, class: "stato-brand" })
-            .children(html.props.siteTitle, html.span(".")),
+          SiteBrand(html, html.props),
+          ProjectLink(html, html.props.identity),
           html.a.attr("href", html.props.home).children("Back to docs"),
           html.props.themePicker && ThemePicker(html),
         ),
@@ -85,7 +96,7 @@ export const SearchPage = Html.component({
           .attrs({ role: "status", "aria-live": "polite", "aria-atomic": "true" })
           .children(
             hasQuery
-              ? `${results.length} ${results.length === 1 ? "result" : "results"}${results.length === 30 ? " (showing the first 30)" : ""}`
+              ? `${results.length} ${resultLabel}${results.length === 30 ? " (showing the first 30)" : ""}`
               : "Browse all pages below. Filtering requires JavaScript.",
           ),
         html.div.attr("id", "search-results").children(
@@ -94,12 +105,16 @@ export const SearchPage = Html.component({
             Array.map(hasQuery ? results : html.props.entries, (result) => {
               return html.li(
                 html.a.attr("href", result.url).children(result.title),
+                "matchedTerm" in result &&
+                  result.matchedTerm !== undefined &&
+                  html.p.children(`Matched “${result.matchedTerm}”`),
                 html.p("excerpt" in result ? result.excerpt : result.description),
               )
             }),
           ),
         ),
       ),
+      html.props.identity?.footer && SiteFooter(html, html.props.identity),
     )
   },
 })

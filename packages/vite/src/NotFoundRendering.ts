@@ -1,4 +1,4 @@
-import { type DocumentIndex, homePageFor } from "@stato/core"
+import { type DocumentIndex, homePageFor, type SiteIdentity } from "@stato/core"
 import { NotFoundPage } from "@stato/ui"
 import { Effect, Option } from "effect"
 import { HtmlServer } from "effect/ui/html"
@@ -11,6 +11,7 @@ export const renderNotFoundPage = Effect.fn("stato.renderNotFoundPage")(function
   base: string,
   themePicker: boolean,
   search: boolean,
+  identity?: SiteIdentity,
 ) {
   const home = homePageFor(index).pipe(
     Option.map((page) => {
@@ -23,7 +24,7 @@ export const renderNotFoundPage = Effect.fn("stato.renderNotFoundPage")(function
 
   const rendered = yield* HtmlServer.renderToHtml(
     NotFoundPage,
-    { siteTitle, base, search, home, themePicker },
+    { siteTitle, base, search, home, themePicker, ...(identity ? { identity } : {}) },
     { static: true },
   )
 

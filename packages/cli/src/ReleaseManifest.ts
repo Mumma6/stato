@@ -85,6 +85,7 @@ export const releaseManifest = Effect.fnUntraced(function* (
 
   const exported = {
     ".": "#stato/core",
+    "./components": "#stato/ui/components",
     "./references": "#stato/docgen/references",
     "./explorer": "#stato/ui/explorer",
     "./http-api-explorer": "#stato/ui/http-api-explorer",

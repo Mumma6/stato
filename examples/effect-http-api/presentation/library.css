@@ -1,0 +1,16 @@
+:root {
+  --stato-bg: light-dark(#fffdf7, #101d1a);
+  --stato-surface: light-dark(#f4f3e8, #1a2a25);
+  --stato-text: light-dark(#182c25, #eff4e8);
+  --stato-muted: light-dark(#495d51, #b3c5b7);
+  --stato-border: light-dark(#ced6c8, #354a40);
+  --stato-accent: light-dark(#216048, #a4d8b7);
+  --stato-accent-soft: light-dark(#e2efe2, #223e32);
+  --stato-radius: 0.3rem;
+}
+
+[data-stato-component="LoanTerms"] {
+  border-inline-start: 0.2rem solid var(--stato-accent);
+  padding-inline-start: 1.25rem;
+  margin-block: 2rem;
+}

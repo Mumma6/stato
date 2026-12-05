@@ -83,6 +83,36 @@ npm run dev
 
 This initial vocabulary does not support nested Tabs or headings inside panels. Keep navigation headings outside the group so links and the table of contents remain reachable. Invalid structure or attributes fail with the source file and problem.
 
+## Project components
+
+A project component can turn changing application data into a table, instructions or a policy that appears in several guides. This feature is available in the local release candidate. Set `components: "components.ts"` in `stato.config.ts`. In that module, export your named components:
+
+```ts
+import { Schema } from "effect"
+import { defineMarkdownComponent } from "stato-docs/components"
+
+const loans = { book: 21, magazine: 7 }
+
+export default {
+  LoanTerms: defineMarkdownComponent(
+    Schema.Struct({ format: Schema.Literals(["book", "magazine"]) }),
+    ({ format }) => {
+      return `Borrow this ${format} for **${loans[format]} days**.`
+    },
+  ),
+}
+```
+
+Use the component on its own line in any guide:
+
+```md
+::LoanTerms{format="book"}
+```
+
+Stato checks each attribute against the component's Effect Schema. The renderer receives the decoded values. Return a Markdown string using the same headings, links, tables and built-in components as an authored guide. Headings appear in the page outline, links resolve from the calling page and readers can search the rendered text. Style the result with `[data-stato-component="LoanTerms"]` in your site's stylesheet.
+
+The module runs at build time with the same permissions as your site configuration. Import data suitable for publication and treat interpolated strings as Markdown. Use a fresh PascalCase name for each component. Components take attributes only. Their output may use built-in directives. Calls to other project components, including recursive calls, fail during compilation.
+
 ## Styling and static delivery
 
 The theme uses semantic CSS variables, including `--stato-code-token-keyword`, `--stato-code-token-string` and `--stato-code-token-comment`. Components contain no hardcoded colors. Light and dark themes use the same token names.

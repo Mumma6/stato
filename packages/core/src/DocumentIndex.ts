@@ -5,6 +5,7 @@ import { incomingLinksFor } from "./DocumentRelations.js"
 import type { IndexOptions } from "./IndexOptions.js"
 import { resolveLink } from "./LinkResolution.js"
 import type { NavigationEntry } from "./Navigation.js"
+import { resolvePageAliases } from "./PageAliases.js"
 
 export { allocateHeadings } from "./Headings.js"
 
@@ -131,13 +132,24 @@ export const buildDocumentIndex = Effect.fn("stato.buildDocumentIndex")(function
     }),
   )
 
+  const aliases = resolvePageAliases(state.routes, state.references, options)
+  const linkRoutes = HashMap.union(state.routes, aliases.pages)
+
   const resolved = Array.map(
     Array.filter(sorted, (document) => {
       return options.development || !document.metadata.draft
     }),
     (document) => {
       const links = Array.map(document.links, (link) => {
-        return resolveLink(document, link, bySource, state.routes, options, state.references)
+        return resolveLink(
+          document,
+          link,
+          bySource,
+          linkRoutes,
+          options,
+          state.references,
+          aliases.resources,
+        )
       })
 
       return {
@@ -160,6 +172,7 @@ export const buildDocumentIndex = Effect.fn("stato.buildDocumentIndex")(function
   const navigation = configuredNavigationFor(documents, sorted, options)
 
   const diagnostics = [
+    ...aliases.diagnostics,
     ...navigation.diagnostics,
     ...state.diagnostics,
     ...Array.flatMap(resolved, (entry) => {
@@ -173,6 +186,7 @@ export const buildDocumentIndex = Effect.fn("stato.buildDocumentIndex")(function
 
   return {
     documents,
+    aliases,
     incomingLinks: incomingLinksFor(documents),
     byId: HashMap.fromIterable(
       Array.map(documents, (document) => {
@@ -190,5 +204,5 @@ export const buildDocumentIndex = Effect.fn("stato.buildDocumentIndex")(function
         return document.reference === undefined ? [] : [[document.reference, document] as const]
       }),
     ),
-  } satisfies DocumentIndex
+  } satisfies DocumentIndex & { readonly aliases: typeof aliases }
 })

@@ -142,3 +142,47 @@ it.effect("rejects malformed or empty navigation rather than dropping invalid se
     assert.isUndefined(config.navigation)
   })
 })
+
+it.effect(
+  "rejects aliases that shadow files or documents, form chains, or target unpublished sections",
+  () => {
+    return Effect.gen(function* () {
+      const draft = { ...guide, metadata: { ...guide.metadata, draft: true } }
+      const options = {
+        base: "/",
+        assets: ["/search", "/manual/file", "/old/openapi.json", "/reference/person/openapi.json"],
+        downloads: { "/reference/person/": "openapi.json" },
+      }
+      yield* Effect.forEach(
+        [
+          { "/": reference.route },
+          { "/old/": "/missing/" },
+          { "/REFERENCE/PERSON/": "/" },
+          { "/legacy/": "/", "/Legacy/": reference.route },
+          { "/old/": draft.route },
+          { "/a/": "/b/", "/b/": "/a/" },
+          { "/manual/file/previous/": reference.route },
+          { "/search/": "/" },
+          { "/old/": reference.route },
+          { "/../invalid/": "/" },
+        ],
+        (aliases) => {
+          return Effect.gen(function* () {
+            const failure = yield* Effect.flip(
+              buildDocumentIndex([home, draft, reference], { ...options, aliases }),
+            )
+            assert.include(failure.message, "stato.config.ts:aliases")
+          })
+        },
+      )
+      const broken = { ...home, links: [{ target: "/prior/#unknown", image: false }] }
+      const error = yield* Effect.flip(
+        buildDocumentIndex([broken, reference], {
+          ...options,
+          aliases: { "/prior/": "@ref/schema:Person" },
+        }),
+      )
+      assert.include(error.message, "Anchor unknown")
+    })
+  },
+)

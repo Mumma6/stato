@@ -1,34 +1,26 @@
 ---
-title: Docs for Effect projects
-description: Write guides in Markdown. Stato builds reference pages from the Effect definitions your app already uses and publishes both in one static site.
+title: Documentation that understands Effect
+description: Write guides in Markdown. Let the Schemas and API contracts your application uses supply the fields, validation rules and wire formats your readers rely on.
 layout: landing
 order: 0
 ---
 
-[Get started](./guides/getting-started.md)
+[Try a contract change](./guides/change-an-api-contract.md)
 
-:::Callout{title="content/guide.md"}
+:::Callout{title="RegisterReader · POST /readers"}
 
-```md
----
-title: Project guide
----
-
-## Install
-
-Run `npm install -D stato-docs` to add the `stato` command.
+```ts
+name: Schema.String.check(Schema.isMinCodePoints(3))
 ```
 
-**Project guide**
+**Can I register `Al`?**
 
-### Install
-
-Run `npm install -D stato-docs` to add the `stato` command.
+The updated API rejects the name. The guide shows the new minimum, and its old two-character request fails the example build.
 :::
 
 ## Write, preview, publish
 
-1. **Write a page.** Add a Markdown file in `content/`. The filename becomes its URL.
+1. **[Start a Markdown site](./guides/getting-started.md).** Add a Markdown file in `content/`. The filename becomes its URL.
 2. **Preview locally.** Run the dev command and edit the file. The browser reloads when you save.
 3. **Build your site.** Stato checks links and writes HTML, CSS and assets to `dist/`. Serve those files with your static host.
 

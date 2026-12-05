@@ -1,15 +1,56 @@
 import { Array, Option, Order, Schema } from "effect"
-import type { SearchEntry } from "./SearchIndex.js"
+import { closeMatchFor, correctableWord, normalize } from "./CloseMatches.js"
+import type { SearchEntry, SearchHeading } from "./SearchIndex.js"
 
 export class SearchResult extends Schema.Class<SearchResult>("SearchResult")({
   title: Schema.String,
   url: Schema.String,
   excerpt: Schema.String,
   score: Schema.Number,
+  matchedTerm: Schema.optionalKey(Schema.String),
 }) {}
 
-const normalize = (text: string): string => {
-  return text.normalize("NFKC").toLocaleLowerCase("en")
+const matchingDeclaration = (
+  headings: ReadonlyArray<SearchHeading>,
+  terms: ReadonlyArray<string>,
+) => {
+  let best:
+    | {
+        readonly name: string
+        readonly detail: string
+        readonly url: string
+        readonly boost: number
+      }
+    | undefined
+  const phrase = terms.join(" ")
+
+  for (const heading of headings) {
+    if (!heading.declarations?.length) {
+      continue
+    }
+
+    const context = normalize(heading.title)
+    const contextTerms = terms.filter((term) => {
+      return context.includes(term)
+    }).length
+
+    for (const declaration of heading.declarations) {
+      const name = normalize(declaration.name)
+      const exact = terms.includes(name) || phrase === name
+      const leaf = name.slice(name.lastIndexOf(".") + 1)
+
+      if (!exact && !terms.includes(leaf)) {
+        continue
+      }
+
+      const boost = (exact ? 160 : 130) + 10 * contextTerms
+      if (best === undefined || boost > best.boost) {
+        best = { ...declaration, url: heading.url, boost }
+      }
+    }
+  }
+
+  return best
 }
 
 /** Bounded all-term matching with title and heading boosts, without HTML snippets. */
@@ -23,77 +64,90 @@ export const searchDocuments = (
     8,
   )
 
-  if (terms.length === 0) {
+  if (terms.length === 0 || limit <= 0) {
     return []
   }
 
+  const exact = Array.flatMap(entries, (entry) => {
+    const title = normalize(entry.title)
+
+    const description = normalize(entry.description)
+
+    const text = normalize(entry.text)
+
+    const headings = Array.map(entry.headings, (heading) => {
+      return normalize(heading.title)
+    })
+
+    const declaration = matchingDeclaration(entry.headings, terms)
+
+    if (
+      !Array.every(terms, (term) => {
+        return (
+          (declaration !== undefined && normalize(declaration.name).includes(term)) ||
+          title.includes(term) ||
+          description.includes(term) ||
+          text.includes(term) ||
+          Array.some(headings, (heading) => {
+            return heading.includes(term)
+          })
+        )
+      })
+    ) {
+      return []
+    }
+
+    const score = Array.reduce(terms, 0, (total, term) => {
+      return (
+        total +
+        (title.includes(term) ? 80 : 0) +
+        (description.includes(term) ? 20 : 0) +
+        (Array.some(headings, (heading) => {
+          return heading.includes(term)
+        })
+          ? 40
+          : 0) +
+        (text.includes(term) ? 1 : 0)
+      )
+    })
+
+    const heading = Option.getOrUndefined(
+      Array.findFirst(entry.headings, (heading) => {
+        return Array.every(terms, (term) => {
+          return normalize(heading.title).includes(term)
+        })
+      }),
+    )
+
+    const firstTerm = terms[0] ?? ""
+
+    const offset = Math.max(0, text.indexOf(firstTerm) - 60)
+
+    const excerpt =
+      entry.description ||
+      `${offset > 0 ? "…" : ""}${entry.text.slice(offset, offset + 220).replace(/\s+/g, " ")}${entry.text.length > offset + 220 ? "…" : ""}`
+
+    return [
+      new SearchResult({
+        title: declaration ? `${entry.title} › ${declaration.name}` : entry.title,
+        url:
+          declaration?.url ?? (title.includes(firstTerm) ? entry.url : (heading?.url ?? entry.url)),
+        excerpt: declaration?.detail.slice(0, 220) || excerpt,
+        score: score + (declaration?.boost ?? 0),
+      }),
+    ]
+  })
+  const results =
+    exact.length > 0 || !terms.some(correctableWord)
+      ? exact
+      : Array.flatMap(entries, (entry) => {
+          const match = closeMatchFor(entry, terms)
+          return match ? [new SearchResult(match)] : []
+        })
+
   return Array.take(
     Array.sort(
-      Array.flatMap(entries, (entry) => {
-        const title = normalize(entry.title)
-
-        const description = normalize(entry.description)
-
-        const text = normalize(entry.text)
-
-        const headings = Array.map(entry.headings, (heading) => {
-          return normalize(heading.title)
-        })
-
-        if (
-          !Array.every(terms, (term) => {
-            return (
-              title.includes(term) ||
-              description.includes(term) ||
-              text.includes(term) ||
-              Array.some(headings, (heading) => {
-                return heading.includes(term)
-              })
-            )
-          })
-        ) {
-          return []
-        }
-
-        const score = Array.reduce(terms, 0, (total, term) => {
-          return (
-            total +
-            (title.includes(term) ? 80 : 0) +
-            (description.includes(term) ? 20 : 0) +
-            (Array.some(headings, (heading) => {
-              return heading.includes(term)
-            })
-              ? 40
-              : 0) +
-            (text.includes(term) ? 1 : 0)
-          )
-        })
-
-        const heading = Option.getOrUndefined(
-          Array.findFirst(entry.headings, (heading) => {
-            return Array.every(terms, (term) => {
-              return normalize(heading.title).includes(term)
-            })
-          }),
-        )
-
-        const firstTerm = terms[0] ?? ""
-
-        const offset = Math.max(0, text.indexOf(firstTerm) - 60)
-
-        const excerpt =
-          entry.description ||
-          `${offset > 0 ? "…" : ""}${entry.text.slice(offset, offset + 220).replace(/\s+/g, " ")}${entry.text.length > offset + 220 ? "…" : ""}`
-
-        return [
-          new SearchResult({
-            title: entry.title,
-            url: title.includes(firstTerm) ? entry.url : (heading?.url ?? entry.url),
-            excerpt,
-            score,
-          }),
-        ]
-      }),
+      results,
       Order.make((left: SearchResult, right: SearchResult) => {
         return Order.Number(right.score - left.score || left.url.localeCompare(right.url, "en"), 0)
       }),
