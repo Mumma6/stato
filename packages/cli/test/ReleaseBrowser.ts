@@ -1,8 +1,15 @@
 import { assert } from "@effect/vitest"
 import { Effect } from "effect"
-import { chromium, type Page } from "playwright-core"
+import { type Browser, chromium } from "playwright-core"
 
-const checkCopyOnlyPage = Effect.fn("test.checkCopyOnlyPage")(function* (page: Page, base: string) {
+const checkCopyOnlyPage = Effect.fn("test.checkCopyOnlyPage")(function* (
+  browser: Browser,
+  base: string,
+) {
+  // A fresh context measures the full cost even after an explorer page has cached shared assets.
+  const page = yield* Effect.tryPromise(() => {
+    return browser.newPage({ permissions: ["clipboard-read", "clipboard-write"] })
+  })
   yield* Effect.tryPromise(() => {
     return page.goto(`${base}copy/`, { waitUntil: "networkidle" })
   })
@@ -84,7 +91,7 @@ export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(functio
   )
 
   const page = yield* Effect.tryPromise(() => {
-    return browser.newPage({ permissions: ["clipboard-read", "clipboard-write"] })
+    return browser.newPage()
   })
   yield* Effect.tryPromise(() => {
     return page.goto(`${base}search/`, { waitUntil: "networkidle" })
@@ -148,7 +155,7 @@ export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(functio
       }),
     )
   }
-  yield* checkCopyOnlyPage(page, base)
+  yield* checkCopyOnlyPage(browser, base)
 
   const mobile = yield* Effect.tryPromise(() => {
     return browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
