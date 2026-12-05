@@ -31,6 +31,8 @@ For a site mounted at `/docs/`, set `base: "/docs/"` before building. The output
 | ----------------------- | ---------------------------------- |
 | `dist/index.html`       | `/docs/`                           |
 | `dist/guide/index.html` | `/docs/guide/`                     |
+| `dist/guide/index.md`   | `/docs/guide/index.md`             |
+| `dist/llms.txt`         | `/docs/llms.txt`                   |
 | `dist/stato.css`        | `/docs/stato.css`                  |
 | `dist/404.html`         | Your host's missing-page response. |
 
@@ -41,6 +43,8 @@ Navigation, CSS, local links and generated downloads include the base. Configure
 Files in `public/` are copied to the output root. For example, `public/images/logo.svg` becomes `/images/logo.svg`, with the configured base applied to site-local Markdown links.
 
 Public HTML and `stato.css` cannot replace generated files. Selected HttpApi/RPC references reserve their JSON download paths. A configured sitemap also reserves `sitemap.xml`. Rename colliding assets rather than overwriting framework output.
+
+For [published Markdown](./reading.md#read-a-page-as-markdown), serve `.md` files with `Content-Type: text/markdown; charset=utf-8` and `llms.txt` with `text/plain; charset=utf-8`. Some hosts default unknown extensions to `application/octet-stream`, which can make **View Markdown** download the file. Check the headers for a published page with `curl -I https://example.com/docs/guide/index.md` and set the MIME mapping on your host if needed.
 
 ## Missing pages
 
