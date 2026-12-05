@@ -120,7 +120,11 @@ export const loadCodeSources = Effect.fn("stato.loadCodeSources")(function* (
 
   // Register missing files too, so creating or repairing one can recover development.
   yield* Effect.sync(() => {
-    return onDependencies(requestedPaths)
+    return onDependencies(
+      development
+        ? Array.dedupe([...requestedPaths, ...Array.map(requestedPaths, path.dirname)])
+        : requestedPaths,
+    )
   })
 
   if (requests.length === 0) {
@@ -153,12 +157,16 @@ export const loadCodeSources = Effect.fn("stato.loadCodeSources")(function* (
       return { ...request, realFile }
     }),
   )
-  const dependencies = Array.dedupe([
+  const sourcePaths = Array.dedupe([
     ...requestedPaths,
     ...Array.map(files, (file) => {
       return file.realFile
     }),
   ])
+
+  const dependencies = development
+    ? Array.dedupe([...sourcePaths, ...Array.map(sourcePaths, path.dirname)])
+    : sourcePaths
 
   yield* Effect.sync(() => {
     return onDependencies(dependencies)

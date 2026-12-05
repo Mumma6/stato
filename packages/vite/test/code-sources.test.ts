@@ -115,6 +115,10 @@ it.live(
   () => {
     return Effect.gen(function* () {
       const { root, fileSystem } = yield* setup()
+      const sourceDirectory = join(root, "implementation")
+      const target = join(sourceDirectory, "actual.ts")
+
+      yield* fileSystem.makeDirectory(sourceDirectory)
       const server = yield* Effect.acquireRelease(
         Effect.tryPromise(() => {
           return createServer({
@@ -162,23 +166,14 @@ it.live(
         })
       }
       expect(yield* read()).toContain("Cannot resolve code source")
-      yield* fileSystem.writeFileString(
-        join(root, "snippets/actual.ts"),
-        '// Original source\nconst example = "original"',
-      )
-      yield* fileSystem.symlink(
-        join(root, "snippets/actual.ts"),
-        join(root, "snippets/greeting.ts"),
-      )
+      yield* fileSystem.writeFileString(target, '// Original source\nconst example = "original"')
+      yield* fileSystem.symlink(target, join(root, "snippets/greeting.ts"))
       yield* waitFor("Original source")
-      yield* fileSystem.writeFileString(
-        join(root, "snippets/actual.ts"),
-        '// Updated source\nconst example = "updated"',
-      )
+      yield* fileSystem.writeFileString(target, '// Updated source\nconst example = "updated"')
       yield* waitFor("Updated source")
-      yield* fileSystem.remove(join(root, "snippets/actual.ts"))
+      yield* fileSystem.remove(target)
       yield* waitFor("Cannot resolve code source")
-      yield* fileSystem.writeFileString(join(root, "snippets/actual.ts"), "// Recovered source")
+      yield* fileSystem.writeFileString(target, "// Recovered source")
       yield* waitFor("Recovered source")
     }).pipe(Effect.provide(testLayer))
   },

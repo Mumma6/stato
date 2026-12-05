@@ -175,14 +175,23 @@ export const stato = (options: StatoOptions = {}): Plugin => {
         path.resolve(config.root, options.configFile ?? "stato.config.ts"),
       ])
 
+      const lastSuccessfulDependencies = Ref.makeUnsafe<ReadonlyArray<string>>([])
+
       const compile = SiteCompiler.use((compiler) => {
         return compiler.compile(config.root, options, true, (dependencies) => {
-          Effect.runSync(Ref.set(watched, dependencies))
-          server.watcher.add(dependencies)
+          const recoveryPaths = Array.dedupe([
+            ...dependencies,
+            ...Ref.getUnsafe(lastSuccessfulDependencies),
+          ])
+
+          Effect.runSync(Ref.set(watched, recoveryPaths))
+          server.watcher.add(recoveryPaths)
         })
       }).pipe(
         Effect.tap((snapshot) => {
           return Effect.gen(function* () {
+            yield* Ref.set(lastSuccessfulDependencies, snapshot.dependencies)
+            yield* Ref.set(watched, snapshot.dependencies)
             yield* Ref.set(notFoundHtml, snapshot.notFoundHtml)
 
             const previous = yield* Ref.get(explorer)
