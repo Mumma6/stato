@@ -1,7 +1,10 @@
-import { installationFor, type ProjectPackages } from "./ProjectPackages.js"
+import { installationFor, ProjectPackages } from "./ProjectPackages.js"
 
 export const projectFiles = (packages: ProjectPackages) => {
   const installation = installationFor(packages)
+  const registry = ProjectPackages.$is("Registry")(packages)
+  const manager = registry ? "npm" : "pnpm"
+  const run = registry ? "npm run" : "pnpm"
 
   return [
     ...installation.files,
@@ -12,7 +15,7 @@ export const projectFiles = (packages: ProjectPackages) => {
           name: "stato-documentation",
           private: true,
           type: "module",
-          packageManager: "pnpm@10.18.0",
+          ...(registry ? {} : { packageManager: "pnpm@10.18.0" }),
           engines: { node: "^24.15.0 || >=26.0.0" },
           scripts: {
             dev: "stato dev",
@@ -31,18 +34,18 @@ export const projectFiles = (packages: ProjectPackages) => {
       name: "README.md",
       content: `# My documentation
 
-This is a Stato documentation project. Start by writing Markdown.
+To update the home page, edit [content/index.md](content/index.md). The text below the second \`---\` line is what your readers see. Use a text editor or your repository's web editor. Published sites show the change after your team's next build and deployment.
 
 ## Start locally
 
-Use Node.js 24.15 or a later supported release and pnpm 10.18.0. In this directory:
+Use Node.js 24.15 or later in the 24.x series, or Node.js 26 or later. Open a terminal in this directory and run:
 
 \`\`\`sh
-pnpm install
-pnpm dev
+${manager} install
+${run} dev
 \`\`\`
 
-Open the printed localhost URL. Edit [content/index.md](content/index.md), save and watch the page reload. Stop the server with Ctrl+C. If its port is busy, use \`pnpm dev --port 5180\`.
+Open the local address printed in the terminal. On the **Welcome** page, follow the instructions for making your first edit. Keep the terminal running while you write. Stop it with Ctrl+C.${registry ? "\n\nIf you use pnpm, run `pnpm install` and `pnpm dev`. Use `pnpm build` and `pnpm preview` for the steps below." : ""}
 
 ## Write your next page
 
@@ -57,19 +60,19 @@ Open the printed localhost URL. Edit [content/index.md](content/index.md), save 
 In another terminal, or after stopping development:
 
 \`\`\`sh
-pnpm typecheck
-pnpm build
-pnpm preview
+${run} typecheck
+${run} build
+${run} preview
 \`\`\`
 
-Typecheck checks your configuration. Build validates content and links and writes the static website to \`dist/\`. Preview serves that existing output; rebuild after editing content. The generated HTML/CSS can be served by a compatible static host. These commands do not deploy anything.
+Open the preview address and follow a link to the second page. When you are ready to share your site, publish the contents of \`dist/\` on a static host. The [publishing guide](https://stato-docs.moarte6.workers.dev/guides/publishing/) covers the build settings and how to check the published address.
 
 ## Fix common problems
 
 - **Missing title or invalid frontmatter:** open the file named in the error and correct its frontmatter. Development retains the last valid page while reporting the error, then recovers after a valid save.
 - **Broken page or heading link:** correct the named target. Published pages cannot link to production-excluded drafts.
 - **Draft preview:** \`draft: true\` shows a page in development and excludes it from production. Remove the flag when ready.
-- **Preview has no output:** run \`pnpm build\` before \`pnpm preview\`. Preview does not rebuild content.
+- **Preview has no output:** run \`${run} build\` before \`${run} preview\`. Preview does not rebuild content.
 - **A port is occupied:** stop the other server or choose an explicit \`--port\` for dev/preview.
 - **Framework package is missing:** ${installation.recovery}
 
@@ -103,9 +106,11 @@ order: 0
 
 ## Make it yours
 
-Edit this page in \`content/index.md\`. Stato reloads the page when you save.
+Open \`content/index.md\` in your editor. Change \`title: Welcome\` to the name you want for this page and save. You will see the new heading here and in the navigation.
 
-Read the [writing guide](./guide.md) to add your next page.
+Replace this introduction with a sentence explaining who your project is for and what they can do with it.
+
+[Add your next page](./guide.md) when you are ready.
 `,
     },
     {
@@ -117,8 +122,7 @@ order: 1
 
 ## Add a page
 
-Create a Markdown file in \`content/\` with a title in frontmatter.
-Navigation and the table of contents come from your pages.
+Create \`content/next.md\` and paste in the example below. Replace the sample text with something your readers can try.
 
 \`\`\`markdown
 ---
@@ -132,13 +136,11 @@ order: 2
 Write your explanation.
 \`\`\`
 
-A file named \`content/next.md\` becomes \`/next/\`. Link to it with a relative Markdown path.
-Use \`draft: true\` in frontmatter while a page is unfinished; drafts appear in development and are excluded from production.
+Save and select **My next page** in the navigation. Its address ends in \`/next/\`. To link to it from your home page, add \`[My next page](./next.md)\` to \`content/index.md\`.
 
-## Check your work
+## Share your site
 
-Run \`pnpm typecheck\` for configuration, then \`pnpm build\` for content and link validation.
-Use \`pnpm preview\` to inspect the built output. The project README explains the local workflow and common errors.
+Stop the local server with Ctrl+C. From your project directory, run \`${run} build\` and then \`${run} preview\`. Open the printed address to check what readers will see. To put the site online, publish the files in \`dist/\` using the [publishing guide](https://stato-docs.moarte6.workers.dev/guides/publishing/).
 
 Return to the [home page](./index.md).
 `,

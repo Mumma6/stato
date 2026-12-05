@@ -1,12 +1,12 @@
 ---
 title: Publishing static output
-description: Validate, preview and serve a portable build without choosing a hosting provider.
+description: Preview your finished site, put it online and share a link with your readers.
 order: 4
 ---
 
 ## Build and preview
 
-From your site directory:
+When you are ready to share your site, open a terminal in your site directory and run:
 
 ```sh
 npm run build
@@ -16,6 +16,18 @@ npm run preview
 Build validates configuration, routes, local links, anchors, assets and publication, then writes complete HTML/CSS and optional browser assets to `dist/`. If the explicit verification gate is enabled, selected examples must pass first. A failed build exits nonzero.
 
 Preview serves that existing output on port 4173. It does not rebuild content edits. Rebuild and restart preview after changing the site. Dev is for authoring; preview is for checking the production result.
+
+## Put your first site online
+
+The preview address works on your own computer. To get an address for other people, publish the built `dist/` folder. If your team already hosts websites, use its usual static host. For a host that builds from your repository, set the build command to `npm run build` and the publish directory to `dist`, relative to your Stato project.
+
+For a starter site, you can also upload the folder in your browser:
+
+1. After the build succeeds, open your project folder. Inside `dist/` you should see `index.html`.
+2. Open [Netlify Drop](https://app.netlify.com/drop) and drag **only the `dist` folder** into the upload area. Netlify gives the site a web address. [Netlify's upload instructions](https://docs.netlify.com/deploy/create-deploys/#drag-and-drop)
+3. Open that address in a private browser window. Follow a link to a second page and refresh it. Share that address with a reader once both pages open.
+
+To update a manual upload, rebuild and upload the new `dist/` folder to the same project. If your site will live under a path like `/docs/`, [set its base](#serve-the-output-at-its-base) before building.
 
 ## Publish at least one page
 

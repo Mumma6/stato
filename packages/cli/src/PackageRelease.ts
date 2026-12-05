@@ -51,16 +51,16 @@ Stato builds static documentation sites from Markdown. For Effect projects, it c
 
 ## Start a new site
 
-Use Node.js 24.15 and pnpm 10.18.0 for the quick start.
+Use Node.js 24.15 or later in the 24.x series, or Node.js 26 or later.
 
 \`\`\`sh
-pnpm dlx stato-docs init my-docs
+npx stato-docs@latest init my-docs
 cd my-docs
-pnpm install
-pnpm dev
+npm install
+npm run dev
 \`\`\`
 
-Open the URL printed in your terminal. Edit \`content/index.md\` to update the page and \`stato.config.ts\` to set the site title. Run \`pnpm build\` to write the static site to \`dist/\`. Follow the [getting started guide](https://stato-docs.moarte6.workers.dev/guides/getting-started/).
+Open the URL printed in your terminal. Edit \`content/index.md\` to update the page and \`stato.config.ts\` to set the site title. Run \`npm run build\` to write the static site to \`dist/\`. Follow the [getting started guide](https://stato-docs.moarte6.workers.dev/guides/getting-started/).
 
 ## Add Stato to an existing project
 

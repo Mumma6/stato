@@ -1,5 +1,6 @@
 import { Console, Effect, Option, Schema } from "effect"
 import { Argument, Command, Flag } from "effect/cli"
+import { registryPackageName } from "./InstalledPackage.js"
 import { ProjectInitializer } from "./ProjectInitializer.js"
 import { SiteRunner } from "./SiteRunner.js"
 
@@ -16,26 +17,32 @@ const port = (defaultPort: number) => {
   )
 }
 
-const initialize = Command.make(
-  "init",
-  {
-    directory: Argument.String("directory").pipe(Argument.withSchema(Schema.NonEmptyString)),
-    packages: Flag.String("packages").pipe(
-      Flag.withDescription(
-        "Copy a compatible local bundle into the new project; no automatic install",
+const initialize = (packageName: "@stato/cli" | typeof registryPackageName) => {
+  return Command.make(
+    "init",
+    {
+      directory: Argument.String("directory").pipe(Argument.withSchema(Schema.NonEmptyString)),
+      packages: Flag.String("packages").pipe(
+        Flag.withDescription(
+          "Copy a compatible local bundle into the new project; no automatic install",
+        ),
+        Flag.optional,
       ),
-      Flag.optional,
-    ),
-  },
-  Effect.fn(function* ({ directory, packages }) {
-    const initializer = yield* ProjectInitializer
-    const target = yield* initializer.create(directory, Option.getOrUndefined(packages))
+    },
+    Effect.fn(function* ({ directory, packages }) {
+      const initializer = yield* ProjectInitializer
+      const registry = Option.isNone(packages) && packageName === registryPackageName
+      const start = registry
+        ? "  npm install\n  npm run dev\n\nUsing pnpm? Run pnpm install and pnpm dev instead."
+        : "  pnpm install\n  pnpm dev"
+      const target = yield* initializer.create(directory, Option.getOrUndefined(packages))
 
-    yield* Console.log(
-      `Created ${target}\n\nOpen that directory, then run:\n  pnpm install\n  pnpm dev\n\nEdit content/index.md and save to reload.\nRead README.md for how the project installs its packages and how to build it.`,
-    )
-  }),
-).pipe(Command.withDescription("Create a Markdown documentation project"))
+      yield* Console.log(
+        `Created ${target}\n\nOpen a terminal in that directory and run:\n${start}\n\nOpen the local address printed in the terminal. Edit content/index.md and save to see your changes.`,
+      )
+    }),
+  ).pipe(Command.withDescription("Create a Markdown documentation project"))
+}
 
 const develop = Command.make(
   "dev",
@@ -67,7 +74,11 @@ const preview = Command.make(
   }),
 ).pipe(Command.withDescription("Serve an existing static build locally"))
 
-export const command = Command.make("stato").pipe(
-  Command.withDescription("The Effect-native documentation framework"),
-  Command.withSubcommands([initialize, develop, build, preview]),
-)
+export const commandForPackage = (packageName: "@stato/cli" | typeof registryPackageName) => {
+  return Command.make("stato").pipe(
+    Command.withDescription("The Effect-native documentation framework"),
+    Command.withSubcommands([initialize(packageName), develop, build, preview]),
+  )
+}
+
+export const command = commandForPackage("@stato/cli")

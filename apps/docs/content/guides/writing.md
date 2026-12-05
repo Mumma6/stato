@@ -6,14 +6,13 @@ order: 2
 
 ## Start with a useful page
 
-Put Markdown in `content/`, or in the directory selected by `contentDir`. Begin with frontmatter and explain one useful idea:
+If you are updating an existing site, open the project's `content/` folder and find the `.md` file with the page title you see on the site. Some projects choose a different folder in `stato.config.ts` with `contentDir`. Edit the text below the second `---` line in a text editor or your repository's web editor. Save through your team's usual workflow. Readers see the change after the site is rebuilt and published.
+
+To add a page, create `content/install.md`. The lines between the two `---` markers are called _frontmatter_. Only the title is required:
 
 ```md
 ---
 title: Installation
-description: Install the package and check that it works.
-order: 1
-draft: false
 ---
 
 ## Install the package

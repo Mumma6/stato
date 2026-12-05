@@ -61,7 +61,11 @@ it.live(
 
       assert.strictEqual(installedVersion.trim(), `stato v${manifest.version}`)
 
-      yield* runProcess(bootstrap, process.execPath, [launcher, "init", root])
+      const instructions = yield* runProcess(bootstrap, process.execPath, [launcher, "init", root])
+      assert.include(instructions, "npm install\n  npm run dev")
+      const starterReadme = yield* fileSystem.readFileString(path.join(root, "README.md"))
+      assert.include(starterReadme, "npm install\nnpm run dev")
+      assert.include(starterReadme, "pnpm install")
       const starter = yield* fileSystem
         .readFileString(path.join(root, "package.json"))
         .pipe(Effect.flatMap(Schema.decodeUnknownEffect(Starter)))
@@ -89,6 +93,10 @@ it.live(
       )
       const homeFile = path.join(root, "content/index.md")
       const originalHome = yield* fileSystem.readFileString(homeFile)
+      const writingGuide = yield* fileSystem.readFileString(path.join(root, "content/guide.md"))
+      const example = writingGuide.match(/```markdown\n([\s\S]+?)\n```/)?.[1]
+      assert.isString(example, "The writing guide should include a complete page to copy")
+      yield* fileSystem.writeFileString(path.join(root, "content/next.md"), `${example}\n`)
       yield* fileSystem.writeFileString(
         homeFile,
         `${originalHome}\n## UniqueHeadingToken\n\n## UniqueHeadingToken\n\nLäsarens guide · 日本語\n\n[Second occurrence](#uniqueheadingtoken-2)\n`,
@@ -96,6 +104,8 @@ it.live(
 
       yield* runProcess(root, "npm", ["run", "typecheck"])
       yield* runProcess(root, "npm", ["run", "build"])
+      const next = yield* fileSystem.readFileString(path.join(root, "dist/next/index.md"))
+      assert.include(next, "# My next page")
       assert.include(
         yield* fileSystem.readFileString(path.join(root, "dist/index.html")),
         "Your documentation starts here.",

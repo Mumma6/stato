@@ -69,7 +69,7 @@ Select existing definitions in references.ts and set references in stato.config.
         configurationPackage: registryPackageName,
         files: [],
         devDependencies: { [registryPackageName]: version, typescript },
-        recovery: "Run pnpm install to restore the project's pinned npm dependencies.",
+        recovery: "Run your package manager's install command again in this directory.",
         referenceSetup:
           "Stato reads Schema, HttpApi and RPC definitions from your app. Export a selection from references.ts using the References type from stato-docs/references, then set references in stato.config.ts.",
         status: `This project installs ${registryPackageName}@${version} from the npm registry. Its static output in dist/ can be served by any compatible static host.`,

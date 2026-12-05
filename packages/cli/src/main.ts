@@ -3,7 +3,7 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime"
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { Effect, Layer } from "effect"
 import { Command } from "effect/cli"
-import { command } from "./commands.js"
+import { commandForPackage } from "./commands.js"
 import { readInstalledPackage } from "./InstalledPackage.js"
 import { ProjectInitializer } from "./ProjectInitializer.js"
 import { SiteRunner } from "./SiteRunner.js"
@@ -13,7 +13,7 @@ const application = Layer.mergeAll(ProjectInitializer.layer, SiteRunner.layer).p
 )
 
 Effect.gen(function* () {
-  const { version } = yield* readInstalledPackage()
+  const { name, version } = yield* readInstalledPackage()
 
-  yield* Command.run(command, { version })
+  yield* Command.run(commandForPackage(name), { version })
 }).pipe(Effect.provide(application), NodeRuntime.runMain)

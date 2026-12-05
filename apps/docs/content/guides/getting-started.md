@@ -6,7 +6,11 @@ order: 1
 
 ## Create a site
 
-Use Node.js 24.15 or newer in the 24.x series, or Node.js 26 or later. Open a terminal in the folder where you want the new `my-docs` directory. Choose your package manager and run these four commands.
+Already have a Stato site? Go straight to [editing a page](./writing.md#start-with-a-useful-page).
+
+To create a site, use Node.js 24.15 or newer in the 24.x series, or Node.js 26 or later. You can check your version with `node --version`. If you need Node.js, [download it here](https://nodejs.org/en/download).
+
+Open a terminal in the folder where you want the new `my-docs` directory. If you are unsure which tab to choose, use **npm**. It comes with the standard Node.js installation.
 
 ::::Tabs{label="Package manager"}
 :::Tab{title="npm"}
@@ -18,7 +22,7 @@ npm install
 npm run dev
 ```
 
-If npm asks to install `stato-docs`, confirm. The starter also prints instructions for pnpm; the npm commands above start the same site.
+If npm asks to install `stato-docs`, confirm.
 :::
 :::Tab{title="pnpm"}
 

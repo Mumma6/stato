@@ -18,7 +18,7 @@ Install the CLI in an existing project with `npm install -D stato-docs`, then ru
 
 ## What init creates
 
-- The npm CLI pins its own `stato-docs` version in the new project's manifest.
+- The npm CLI pins its own `stato-docs` version in the new project's manifest. The registry starter works with npm or pnpm. Its home page shows authors where to make a first edit, and its writing guide includes a complete second page to copy and instructions for sharing the built site.
 - The workspace CLI uses absolute checkout links for framework development.
 - With `--packages`, init copies compatible local archives to `.stato/packages/` and writes relative dependencies so the project can move independently.
 
