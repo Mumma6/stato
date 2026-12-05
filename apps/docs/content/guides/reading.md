@@ -110,7 +110,7 @@ The same behavior applies to generated Schema, HttpApi and RPC sections. Embedde
 
 ## Read a page as Markdown
 
-Follow **View Markdown** at the end of a published article to read it in a text client or share it with an assistant. For example, the Markdown version of this guide is at [reading/index.md](/guides/reading/index.md). Source includes, custom components and embedded Schema fields have already been expanded. The API and RPC pages link to their downloadable JSON contracts. Links to individual sections open the corresponding HTML anchor.
+To share a page with your editor or assistant, follow **View Markdown** at the end of the article and copy the address from your browser. You can also copy the page text directly. For example, the Markdown version of this guide is at [reading/index.md](/guides/reading/index.md). Source includes, custom components and embedded Schema fields have already been expanded. The API and RPC pages link to their downloadable JSON contracts. Links to individual sections open the corresponding HTML anchor.
 
 The [document index](/llms.txt) lists canonical Markdown addresses, including pages outside the sidebar. Drafts and old route aliases are omitted. During development, pages that depend on a draft become available as Markdown once their linked pages are publishable. On a site served under `/manual/`, the index is at `/manual/llms.txt`. Set `site.url` to include the origin in those links. All these files work on static hosting and require no client JavaScript. Files with non-ASCII text include a UTF-8 signature so browsers can read them when a host omits the charset.
 

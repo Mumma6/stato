@@ -8,7 +8,13 @@ order: 5
 
 Stato reads Schema structure through Effect's official representation API. Fields, requiredness, types, descriptions and declared checks become a reference page in the same site as your guides.
 
-First follow the [reference installation guide](./effect-references.md#install-reference-support). Then create a reusable definition-only module:
+Open a terminal in your Stato site directory. If the project does not already declare the supported Effect version, install it:
+
+```sh
+npm install -D effect@4.2.0
+```
+
+If you already have a Schema, use its existing module in the next step. To follow this example in a fresh site, create the `definitions/` directory and save this file as `definitions/person.ts`:
 
 ```ts
 // definitions/person.ts
@@ -22,9 +28,9 @@ export const Person = Schema.Struct({
 }).annotate({ identifier: "Person" })
 ```
 
-In a real project, import the definition you already use instead of creating a documentation-only copy.
-
 ## Select the page
+
+Create `references.ts` next to `stato.config.ts`:
 
 ```ts
 // references.ts
@@ -43,7 +49,7 @@ export default {
 } satisfies References
 ```
 
-Connect the entry:
+Add `references: "references.ts"` to your existing `stato.config.ts`. A minimal configuration looks like this:
 
 ```ts
 // stato.config.ts
@@ -55,7 +61,7 @@ export default {
 } satisfies StatoConfig
 ```
 
-Run `npm run dev` and open `/reference/person/`. Editing the entry or its imported definitions rebuilds the reference. Reference-only sites may omit the content directory; production still needs one published document.
+Run `npm run dev` and open `/reference/person/` on the printed local address. You should see **Person**, with a required `name` and an optional `nickname`. Editing the entry or its imported definitions rebuilds the reference. Reference-only sites may omit the content directory; production still needs one published document.
 
 `name` supplies the stable selection identity, `title` supplies the page title, and `route` supplies its canonical URL. Optional description, draft, order and guide fields use the same publication rules as Markdown. A guide target must point to a real page; omit it until one exists. The legacy `schemaReferences` config option remains supported, but use `references` for new sites.
 

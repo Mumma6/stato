@@ -1,67 +1,71 @@
 ---
 title: Getting started
-description: Start your Effect project's docs with one Markdown file. Add references from your app once the site is running.
+description: Start a documentation site, edit its welcome page and build it for your readers.
 order: 1
 ---
 
 ## Create a site
 
-With Node.js 24.15 and pnpm 10.18.0, create a starter in a new directory:
+Use Node.js 24.15 or newer in the 24.x series, or Node.js 26 or later. Open a terminal in the folder where you want the new `my-docs` directory. Choose your package manager and run these four commands.
+
+::::Tabs{label="Package manager"}
+:::Tab{title="npm"}
 
 ```sh
-pnpm dlx stato-docs init my-docs
+npx stato-docs@latest init my-docs
+cd my-docs
+npm install
+npm run dev
+```
+
+If npm asks to install `stato-docs`, confirm. The starter also prints instructions for pnpm; the npm commands above start the same site.
+:::
+:::Tab{title="pnpm"}
+
+```sh
+pnpm dlx stato-docs@latest init my-docs
 cd my-docs
 pnpm install
+pnpm dev
 ```
+:::
+::::
 
-The starter includes Markdown, a configuration file and commands to preview and build your site. It pins the version of [`stato-docs`](https://www.npmjs.com/package/stato-docs) that created it. Markdown sites need no application-level Effect setup. To add documentation to an existing app, [install the CLI in that project](./document-an-effect-api.md#give-the-docs-their-own-directory).
-
-## Set your site title
-
-Edit `stato.config.ts` at the root of your new site:
-
-```ts
-export default {
-  site: { title: "My project" },
-}
-```
+Open the local address printed in the terminal. You should see **Welcome**, with **Writing pages** in the navigation. Keep the terminal running while you edit.
 
 ## Write your first page
 
-Create `content/index.md`:
-
-```md
----
-title: My project
-description: A short guide to using my project.
----
-
-## Welcome
-
-Explain what your project does and who it helps.
-```
-
-Each page needs a title in frontmatter. Stato uses it as the page heading and sidebar label.
+Open the existing `my-docs/content/index.md` in your editor. Change `title: Welcome` to `title: My handbook` and save. **My handbook** should appear as the page heading and in the navigation. The text below the closing `---` is the Markdown your readers see.
 
 ## Preview and add a page
 
-```sh
-pnpm dev
+Create `content/install.md` inside `my-docs` with this content:
+
+```md
+---
+title: Installation
+---
+
+## Requirements
+
+Install Node.js before running the examples.
 ```
 
-Open the URL printed in the terminal, usually `http://localhost:5173`. Edit the welcome paragraph and save. The browser reloads with the change.
+Save, then select **Installation** in the navigation. Its address ends in `/install/`. Add `[Installation](./install.md)` to the bottom of `content/index.md` to link there from your home page.
 
-Create `content/install.md` with a title and an installation section. It appears at `/install/` and in the sidebar automatically. Link to it from the home page with `[Installation](./install.md)`. Stato checks that the target exists. Use `public/` for images, downloads and other static files.
+## Set your site title
 
-Stop dev with Ctrl+C. To use a different port, run `pnpm dev --port 5180`.
+To rename the whole site, open `stato.config.ts` and change `site.title` from `"My documentation"` to your project name. This changes the name in the site header. Each page keeps the title in its own Markdown file.
 
 ## Build and preview the result
 
+Stop the development server with Ctrl+C. From `my-docs`, run:
+
 ```sh
-pnpm build
-pnpm preview
+npm run build
+npm run preview
 ```
 
-Build validates configuration and content, then writes the site to `dist/`. Open the printed preview URL to check the output that readers will see. Rebuild whenever you want preview to reflect new edits.
+With pnpm, use `pnpm build` and `pnpm preview`. Open the printed preview address and follow **Installation**. The build checks page links and writes the files you can [publish on a static host](./publishing.md) to `dist/`.
 
-Once you have a page, [generate a reference from an existing Effect definition](./effect-references.md) and link to it from your guide. You can also keep writing Markdown, [organize your pages](./writing.md) or [publish the static files](./publishing.md).
+To extend the site, [write more Markdown pages](./writing.md). If your app uses Effect, [add your first Schema reference](./schema-references.md) or [connect an existing HttpApi](./document-an-effect-api.md).

@@ -23,8 +23,8 @@ export default {
       title: "Get started",
       pages: [
         "/",
-        "/guides/change-an-api-contract/",
         "/guides/getting-started/",
+        "/guides/change-an-api-contract/",
         "/guides/",
         "/guides/features/",
       ],

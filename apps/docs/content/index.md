@@ -5,7 +5,7 @@ layout: landing
 order: 0
 ---
 
-[Try a contract change](./guides/change-an-api-contract.md)
+[Create your documentation site](./guides/getting-started.md)
 
 :::Callout{title="RegisterReader · POST /readers"}
 
@@ -15,7 +15,7 @@ name: Schema.String.check(Schema.isMinCodePoints(3))
 
 **Can I register `Al`?**
 
-The updated API rejects the name. The guide shows the new minimum, and its old two-character request fails the example build.
+The API now needs three characters. The guide shows the new minimum, and its old two-character example fails the build. [Try this contract change](./guides/change-an-api-contract.md).
 :::
 
 ## Write, preview, publish

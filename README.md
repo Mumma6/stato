@@ -31,40 +31,18 @@
 
 ## Quick start
 
-With Node.js 24.15 and pnpm 10.18.0:
+With Node.js 24.15+ (24.x) or 26+ and npm, run the following in the directory where you want to create your site:
 
 ```sh
-pnpm dlx stato-docs init my-docs
+npx stato-docs@latest init my-docs
 cd my-docs
-pnpm install
-pnpm dev
+npm install
+npm run dev
 ```
 
-Upgrading from 0.1.0? Install `stato-docs@0.1.1` and rebuild your site to enable interactive production search and check marked examples with your project's compiler.
+Open the local address printed in the terminal. You should see **Welcome**. In the generated `my-docs/content/index.md`, change `title: Welcome` to `title: My handbook` and save. The page heading and navigation update in the browser.
 
-In an existing project, run `npm install -D stato-docs` to add the `stato` CLI. Markdown sites need no application-level Effect setup.
-
-The starter includes a `stato.config.ts` you can make your own:
-
-```ts
-export default {
-  site: { title: "My project" },
-}
-```
-
-Add `content/index.md`:
-
-```md
----
-title: My project
----
-
-## Welcome
-
-Explain what your project does.
-```
-
-Open the printed URL. Save a new Markdown file to add another page. Run `pnpm build` to validate and write the site to `dist/`.
+Stop the server with Ctrl+C and run `npm run build` inside `my-docs` to generate the static site in `dist/`. The [getting started guide](https://stato-docs.moarte6.workers.dev/guides/getting-started/) includes pnpm commands and shows how to add a second page.
 
 ## Document your Effect app
 
