@@ -1,0 +1,148 @@
+import { fileURLToPath } from "node:url"
+import * as NodeServices from "@effect/platform-node/NodeServices"
+import { assert, it } from "@effect/vitest"
+import { Array, Effect, FileSystem, Path, Schema } from "effect"
+import { installArchiveConsumer } from "./ArchiveFixture.js"
+import { runProcess } from "./ConsumerProcess.js"
+import { installReferences } from "./ReferenceConsumer.js"
+
+const JsonRecord = Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown))
+
+const greeting = `/** Format a greeting from the reader's name. */
+export const greet = (name: string): string => {
+  return \`Hello, \${name}!\`
+}
+`
+
+const examplePage = (expression: string) => {
+  return `---
+title: Use the greeting
+---
+
+[Greeting API](/reference/greeting/)
+
+\`\`\`ts import.meta.vitest name="greet by name"
+import { greet } from "../src/greeting.js"
+${expression}
+\`\`\`
+`
+}
+
+it.live(
+  "runs TypeScript reference extraction and example verification from installed archives",
+  () => {
+    return Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem
+      const path = yield* Path.Path
+      const temporary = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "stato-verified-archives-",
+      })
+      const root = yield* installArchiveConsumer(temporary, true)
+
+      yield* installReferences(root)
+
+      const guide = yield* fileSystem.readFileString(
+        fileURLToPath(
+          new URL("../../../apps/docs/content/guides/verified-examples.md", import.meta.url),
+        ),
+      )
+      const installArguments = yield* Schema.decodeUnknownEffect(
+        Schema.Tuple([Schema.NonEmptyString, Schema.NonEmptyString]),
+      )(
+        Array.map(Array.fromIterable(guide.matchAll(/^npm install -D (.+)$/gm)), (command) => {
+          return command[1]
+        }),
+      )
+      const modules = yield* fileSystem.readFileString(
+        path.join(root, "node_modules/.modules.yaml"),
+      )
+      const store = yield* Schema.decodeUnknownEffect(Schema.NonEmptyString)(
+        modules.match(/^storeDir: (.+)$/m)?.[1],
+      )
+      const packages = Array.dedupe(
+        Array.flatMap(installArguments, (line) => {
+          return line.split(" ")
+        }),
+      )
+      // Match the workspace lockfile for the parser's floating formatter dependency.
+      yield* runProcess(root, "pnpm", ["pkg", "set", "pnpm.overrides.prettier=3.10.1"])
+      const installation = yield* runProcess(root, "pnpm", [
+        "add",
+        "-D",
+        ...packages,
+        "--offline",
+        "--store-dir",
+        store,
+        "--ignore-scripts",
+      ])
+
+      assert.notInclude(installation, "unmet peer")
+      const vitestConfig = yield* Schema.decodeUnknownEffect(Schema.NonEmptyString)(
+        guide.match(
+          /^```ts\n(import \{ plugin \} from "@effect\/doctest\/Plugin"[\s\S]*?)^```/m,
+        )?.[1],
+      )
+
+      yield* fileSystem.makeDirectory(path.join(root, "src"))
+      yield* fileSystem.writeFileString(path.join(root, "src/greeting.ts"), greeting)
+      yield* fileSystem.writeFileString(path.join(root, "vitest.config.ts"), vitestConfig)
+      const config = yield* fileSystem
+        .readFileString(path.join(root, "tsconfig.json"))
+        .pipe(Effect.flatMap(Schema.decodeUnknownEffect(JsonRecord)))
+
+      yield* fileSystem.writeFileString(
+        path.join(root, "tsconfig.json"),
+        JSON.stringify({
+          ...config,
+          include: ["stato.config.ts", "vitest.config.ts", "src/**/*.ts"],
+        }),
+      )
+      yield* fileSystem.writeFileString(
+        path.join(root, "stato.config.ts"),
+        `import type { StatoConfig } from "@stato/core"
+
+export default {
+  site: { title: "Greeting docs" },
+  typescriptReferences: [{ source: "src/greeting.ts", title: "Greeting API", route: "/reference/greeting/" }],
+  verification: {
+    sources: ["content/examples.md"],
+    tsconfig: "tsconfig.json",
+    vitestConfig: "vitest.config.ts",
+  },
+} satisfies StatoConfig
+`,
+      )
+      const content = path.join(root, "content/examples.md")
+      const passing = examplePage('greet("Stato") // => "Hello, Stato!"')
+
+      yield* fileSystem.writeFileString(content, passing)
+      yield* runProcess(root, "pnpm", ["typecheck"])
+      yield* runProcess(root, "pnpm", ["exec", "vitest", "run"])
+      yield* runProcess(root, "pnpm", ["build"])
+
+      const reference = yield* fileSystem.readFileString(
+        path.join(root, "dist/reference/greeting/index.html"),
+      )
+
+      assert.include(reference, "Format a greeting from the reader")
+      assert.include(reference, "Greeting API")
+      yield* fileSystem.writeFileString(content, examplePage("greet(42)"))
+      const typeFailure = yield* runProcess(root, "pnpm", ["build"], 1)
+
+      assert.include(typeFailure, "content/examples.md")
+      assert.include(typeFailure, "TS2345")
+      yield* fileSystem.writeFileString(
+        content,
+        examplePage('greet("Stato") // => "Incorrect greeting"'),
+      )
+      const runtimeFailure = yield* runProcess(root, "pnpm", ["build"], 1)
+
+      assert.include(runtimeFailure, "Selected runtime examples failed")
+      assert.include(runtimeFailure, "greet by name")
+
+      yield* fileSystem.writeFileString(content, passing)
+      yield* runProcess(root, "pnpm", ["build"])
+    }).pipe(Effect.provide(NodeServices.layer))
+  },
+  { timeout: 120000 },
+)

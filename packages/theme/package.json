@@ -1,0 +1,32 @@
+{
+  "name": "@stato/theme",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Stato's default documentation theme with native CSS, responsive layouts and light and dark palettes.",
+  "keywords": [
+    "stato",
+    "documentation",
+    "css",
+    "theme",
+    "design-tokens"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/Mumma6/stato/tree/main/packages/theme#readme",
+  "bugs": {
+    "url": "https://github.com/Mumma6/stato/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mumma6/stato.git",
+    "directory": "packages/theme"
+  },
+  "exports": {
+    "./style.css": "./style.css"
+  },
+  "sideEffects": [
+    "./style.css"
+  ],
+  "files": [
+    "style.css"
+  ]
+}

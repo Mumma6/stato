@@ -1,0 +1,46 @@
+{
+  "name": "@stato/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Renderer-independent content models, configuration, document indexing and link validation for Stato.",
+  "keywords": [
+    "stato",
+    "effect",
+    "documentation",
+    "content-index",
+    "link-validation"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/Mumma6/stato/tree/main/packages/core#readme",
+  "bugs": {
+    "url": "https://github.com/Mumma6/stato/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mumma6/stato.git",
+    "directory": "packages/core"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "files": [
+    "dist"
+  ]
+}

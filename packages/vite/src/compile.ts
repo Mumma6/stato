@@ -1,0 +1,313 @@
+import * as path from "node:path"
+import { fileURLToPath } from "node:url"
+import { buildDocumentIndex } from "@stato/core"
+import { Array, Effect, FileSystem, HashMap, Option } from "effect"
+import { loadCodeSources } from "./CodeSources.js"
+import { loadSiteConfig, type StatoOptions } from "./config.js"
+import { ContentError, discoverFiles, discoverPages } from "./content.js"
+import { highlightPages } from "./Highlighting.js"
+import { attachHttpApiExplorers, loadHttpApiExplorers } from "./HttpApiExplorers.js"
+import { sitemapFor } from "./Metadata.js"
+import { renderNotFoundPage } from "./NotFoundRendering.js"
+import { loadReferences } from "./references.js"
+import { renderPage } from "./render.js"
+import { embedSchemaReferences, publishSchemaEmbeddings } from "./SchemaEmbeddings.js"
+import { loadSchemaExplorers } from "./SchemaExplorerSource.js"
+import { renderSearchPage } from "./SearchRendering.js"
+import { themeResource } from "./ThemeResource.js"
+import { loadTypeScriptReference } from "./typescript.js"
+
+export const compileSite = Effect.fn("stato.compileSite")(function* (
+  root: string,
+  options: StatoOptions = {},
+  development = false,
+  onDependencies: (paths: ReadonlyArray<string>) => void = () => {},
+) {
+  const fileSystem = yield* FileSystem.FileSystem
+
+  const config = yield* loadSiteConfig(root, options, {
+    command: development ? "serve" : "build",
+    mode: development ? "development" : "production",
+  })
+
+  if (!development && config.verification !== undefined) {
+    const { verifyExamples } = yield* Effect.promise(() => {
+      return import("./ExampleVerifier.js")
+    })
+
+    yield* verifyExamples(root, config.verification).pipe(
+      Effect.mapError((cause) => {
+        return new ContentError({ source: cause.source, detail: cause.detail })
+      }),
+    )
+  }
+
+  const content = path.resolve(root, config.contentDir)
+
+  const publicDir = path.resolve(root, "public")
+
+  const sourceDependencies =
+    config.references === undefined
+      ? []
+      : [path.resolve(root, config.references), path.dirname(path.resolve(root, config.references))]
+
+  const dependencies = [
+    ...config.dependencies,
+    content,
+    publicDir,
+    fileURLToPath(import.meta.resolve("@stato/theme/style.css")),
+    ...sourceDependencies,
+    ...(config.schemaExplorer === undefined ? [] : [path.resolve(root, config.schemaExplorer)]),
+    ...(config.httpApiExplorer === undefined ? [] : [path.resolve(root, config.httpApiExplorer)]),
+    ...Array.map(config.styles, (file) => {
+      return path.resolve(root, file)
+    }),
+    ...Array.map(config.typescriptReferences, (selection) => {
+      return path.resolve(root, selection.source)
+    }),
+  ]
+
+  yield* Effect.sync(() => {
+    return onDependencies(dependencies)
+  })
+
+  const generated =
+    config.references === undefined
+      ? { pages: [], dependencies: [], resources: [] }
+      : yield* loadReferences(
+          root,
+          config.references,
+          {
+            command: development ? "serve" : "build",
+            mode: development ? "development" : "production",
+          },
+          (paths) => {
+            return onDependencies([...dependencies, ...paths])
+          },
+        )
+
+  const typescript = yield* Effect.forEach(config.typescriptReferences, (selection) => {
+    return loadTypeScriptReference(root, selection)
+  })
+
+  const typeDependencies = Array.flatMap(typescript, (page) => {
+    return page.dependencies
+  })
+
+  yield* Effect.sync(() => {
+    return onDependencies([...dependencies, ...generated.dependencies, ...typeDependencies])
+  })
+
+  const authored = yield* discoverPages(content, {
+    allowEmpty: config.references !== undefined || config.typescriptReferences.length > 0,
+  })
+
+  const explorers =
+    config.schemaExplorer === undefined
+      ? { definitions: {}, dependencies: [] }
+      : yield* loadSchemaExplorers(root, config.schemaExplorer, {
+          command: development ? "serve" : "build",
+          mode: development ? "development" : "production",
+        })
+
+  const httpApiExplorers =
+    config.httpApiExplorer === undefined
+      ? { definitions: {}, dependencies: [] }
+      : yield* loadHttpApiExplorers(root, config.httpApiExplorer, {
+          command: development ? "serve" : "build",
+          mode: development ? "development" : "production",
+        })
+
+  const knownDependencies = [
+    ...dependencies,
+    ...generated.dependencies,
+    ...typeDependencies,
+    ...explorers.dependencies,
+    ...httpApiExplorers.dependencies,
+  ]
+
+  yield* Effect.sync(() => {
+    return onDependencies(knownDependencies)
+  })
+  const connected = yield* attachHttpApiExplorers(
+    [...authored, ...generated.pages, ...typescript],
+    httpApiExplorers.definitions,
+    config.httpApiExplorer ?? root,
+  )
+  const sources = yield* loadCodeSources(root, connected, development, (files) => {
+    return onDependencies([...knownDependencies, ...files])
+  })
+  const highlighted = yield* highlightPages(sources.pages)
+  const pages = yield* embedSchemaReferences(highlighted, development, explorers.definitions)
+
+  const assets = (yield* fileSystem.exists(publicDir)) ? yield* discoverFiles(publicDir) : []
+
+  if (
+    (config.site.url !== undefined && Array.contains(assets, "sitemap.xml")) ||
+    Array.contains(assets, "stato.css") ||
+    (config.themePicker && Array.contains(assets, themeResource.fileName)) ||
+    Array.some(assets, (asset) => {
+      return asset.endsWith(".html")
+    })
+  ) {
+    return yield* new ContentError({
+      source: publicDir,
+      detail:
+        "Public assets cannot replace generated HTML, stato.css, the enabled theme script or the configured sitemap.xml.",
+    })
+  }
+
+  if (
+    Array.some(generated.resources, (resource) => {
+      return Array.contains(assets, resource.fileName)
+    })
+  ) {
+    return yield* new ContentError({
+      source: publicDir,
+      detail: "A public asset collides with generated OpenAPI output.",
+    })
+  }
+
+  const index = yield* buildDocumentIndex(
+    Array.map(pages, (page) => {
+      return page.document
+    }),
+    {
+      base: config.base,
+      navigationTitles: config.navigationTitles,
+      navigation: config.navigation,
+      configurationSource: path.resolve(root, options.configFile ?? "stato.config.ts"),
+      development,
+      assets: [
+        ...(config.search ? ["/search"] : []),
+        ...Array.map(assets, (asset) => {
+          return `/${asset}`
+        }),
+        ...Array.map(generated.resources, (resource) => {
+          return `/${resource.fileName}`
+        }),
+      ],
+    },
+  )
+
+  if (index.documents.length === 0) {
+    return yield* new ContentError({
+      source: root,
+      detail:
+        pages.length === 0
+          ? "No Markdown or generated reference documents found."
+          : "No published documentation pages remain. Publish at least one Markdown page or generated reference by setting draft: false. Use development preview to read drafts.",
+    })
+  }
+
+  if (
+    config.search &&
+    (HashMap.has(index.byRoute, "/search/") ||
+      Array.some(assets, (asset) => {
+        return asset === "search" || asset.startsWith("search/")
+      }))
+  ) {
+    return yield* new ContentError({
+      source: root,
+      detail:
+        "The /search/ route is reserved while search is enabled. Set search: false to use it for content.",
+    })
+  }
+
+  const search = config.search
+    ? [
+        {
+          fileName: "search/index.html",
+          html: yield* renderSearchPage(index, config.site.title, config.base, config.themePicker),
+        },
+      ]
+    : []
+
+  const css = yield* fileSystem.readFileString(
+    fileURLToPath(import.meta.resolve("@stato/theme/style.css")),
+  )
+
+  const overrides = yield* Effect.forEach(config.styles, (file) => {
+    return fileSystem.readFileString(path.resolve(root, file)).pipe(
+      Effect.mapError((cause) => {
+        return new ContentError({
+          source: file,
+          detail: `Cannot read configured styles: ${cause.message}`,
+        })
+      }),
+    )
+  })
+
+  const artifacts = HashMap.fromIterable(
+    Array.map(pages, (page) => {
+      // Draft bodies are not emitted and may refer to other unpublished documents.
+      return [
+        page.document.id,
+        development || !page.document.metadata.draft ? publishSchemaEmbeddings(page, index) : page,
+      ] as const
+    }),
+  )
+
+  const output = yield* Effect.forEach(index.documents, (document) => {
+    const page = Option.getOrUndefined(HashMap.get(artifacts, document.id))
+
+    if (!page) {
+      return Effect.fail(
+        new ContentError({
+          source: document.source,
+          detail: "The compiled document body is missing.",
+        }),
+      )
+    }
+
+    return renderPage(page, {
+      document,
+      index,
+      siteTitle: config.site.title,
+      base: config.base,
+      search: config.search,
+      enhanceContent: config.enhanceContent,
+      themePicker: config.themePicker,
+      ...(config.site.url === undefined ? {} : { origin: config.site.url }),
+    }).pipe(
+      Effect.map((html) => {
+        return { fileName: `${document.route.slice(1)}index.html`, html }
+      }),
+    )
+  })
+
+  return {
+    assets: [...output, ...search],
+    notFoundHtml: yield* renderNotFoundPage(
+      index,
+      config.site.title,
+      config.base,
+      config.themePicker,
+      config.search,
+    ),
+    search: config.search,
+    resources: [
+      ...generated.resources,
+      ...(config.themePicker ? [themeResource] : []),
+      ...(config.site.url === undefined
+        ? []
+        : [
+            {
+              fileName: "sitemap.xml",
+              content: sitemapFor(index, config.site.url, config.base),
+              contentType: "application/xml; charset=utf-8",
+            },
+          ]),
+    ],
+    css: Array.join([css, ...overrides], "\n"),
+    base: config.base,
+    schemaExplorer:
+      config.schemaExplorer === undefined ? undefined : path.resolve(root, config.schemaExplorer),
+    httpApiExplorer:
+      config.httpApiExplorer === undefined ? undefined : path.resolve(root, config.httpApiExplorer),
+    index,
+    dependencies: [...knownDependencies, ...sources.dependencies],
+  }
+})
+
+export type Snapshot = Effect.Success<ReturnType<typeof compileSite>>

@@ -1,0 +1,91 @@
+{
+  "name": "@stato/docgen",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Generate Stato references from Effect Schema, HttpApi and RPC, extract TypeScript references and verify documentation examples.",
+  "keywords": [
+    "stato",
+    "effect",
+    "documentation",
+    "schema",
+    "httpapi",
+    "rpc",
+    "doctest"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/Mumma6/stato/tree/main/packages/docgen#readme",
+  "bugs": {
+    "url": "https://github.com/Mumma6/stato/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mumma6/stato.git",
+    "directory": "packages/docgen"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./typescript": {
+      "types": "./dist/typescript.d.ts",
+      "default": "./dist/typescript.js"
+    },
+    "./examples": {
+      "types": "./dist/examples.d.ts",
+      "default": "./dist/examples.js"
+    },
+    "./http-api": {
+      "types": "./dist/http-api.d.ts",
+      "default": "./dist/http-api.js"
+    },
+    "./references": {
+      "types": "./dist/references.d.ts",
+      "default": "./dist/references.js"
+    },
+    "./rpc": {
+      "types": "./dist/rpc.d.ts",
+      "default": "./dist/rpc.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "effect": "catalog:",
+    "@stato/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "typescript": "catalog:docgen",
+    "vitest": "catalog:",
+    "@effect/doctest": "catalog:",
+    "vite": "catalog:",
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
+    "@effect/docgen": "catalog:",
+    "@effect/platform-node": "catalog:"
+  },
+  "peerDependencies": {
+    "@effect/docgen": "4.2.0",
+    "@effect/doctest": "4.2.0",
+    "typescript": ">=5.8.2 <7.0.0 || 7.0.2"
+  },
+  "peerDependenciesMeta": {
+    "@effect/docgen": {
+      "optional": true
+    },
+    "@effect/doctest": {
+      "optional": true
+    },
+    "typescript": {
+      "optional": true
+    }
+  },
+  "files": [
+    "dist"
+  ]
+}

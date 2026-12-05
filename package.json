@@ -1,0 +1,46 @@
+{
+  "name": "stato-workspace",
+  "private": true,
+  "description": "Documentation framework for Effect projects. Write Markdown guides and generate references from Effect definitions.",
+  "keywords": [
+    "effect",
+    "effect-ts",
+    "documentation",
+    "markdown",
+    "static-site-generator",
+    "typescript"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/Mumma6/stato#readme",
+  "bugs": {
+    "url": "https://github.com/Mumma6/stato/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mumma6/stato.git"
+  },
+  "type": "module",
+  "packageManager": "pnpm@10.18.0",
+  "engines": {
+    "node": "^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@stato/docs --ui=stream --log-prefix=task",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "biome lint --error-on-warnings .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "test": "turbo run test",
+    "dev:docs": "turbo run dev --filter=@stato/docs",
+    "check": "biome check --error-on-warnings .",
+    "check:fix": "biome check --write .",
+    "stato": "node packages/cli/dist/main.js",
+    "test:packaging": "pnpm build && pnpm --filter @stato/cli exec vitest run test/archives.test.ts test/references-archives.test.ts test/verified-archives.test.ts",
+    "package:local": "pnpm build && node packages/cli/dist/PackageLocalMain.js"
+  },
+  "devDependencies": {
+    "turbo": "catalog:",
+    "@biomejs/biome": "catalog:"
+  }
+}

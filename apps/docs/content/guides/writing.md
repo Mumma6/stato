@@ -1,0 +1,109 @@
+---
+title: Writing pages
+description: Use Markdown files, frontmatter and normal links to build your documentation.
+order: 2
+---
+
+## Start with a useful page
+
+Put Markdown in `content/`, or in the directory selected by `contentDir`. Begin with frontmatter and explain one useful idea:
+
+```md
+---
+title: Installation
+description: Install the package and check that it works.
+order: 1
+draft: false
+---
+
+## Install the package
+
+Write the command readers need.
+
+## Check the result
+
+Explain what success looks like.
+```
+
+Stato renders the frontmatter title as the page's main heading. Use `##` and `###` for sections; these also appear in the table of contents.
+
+## Frontmatter fields
+
+| Field         | Required | Meaning                                                                        |
+| ------------- | -------- | ------------------------------------------------------------------------------ |
+| `title`       | Yes      | A nonempty page title, used in the page and navigation.                        |
+| `description` | No       | The introduction, HTML description and search-result context.                  |
+| `order`       | No       | A finite number controlling automatic sibling order; lower numbers come first. |
+| `layout`      | No       | Set `landing` for a wide, single-column page without reading navigation.       |
+| `draft`       | No       | `true` previews an unpublished page; omission means published.                 |
+
+Frontmatter supports flat key/value fields, not arbitrary YAML. Use explicit `true`/`false` and numeric order values. Unknown fields and invalid values fail with the owning file and field. Nested metadata, content collections and custom frontmatter fields are future work.
+
+## Build a landing page
+
+For a project overview or a landing page, set `layout: landing` in its frontmatter. The page keeps the site header, Markdown components and validated links in a wide, single-column layout. Add clear links into your guides in the page body. Pages with no layout use the regular documentation layout with sidebar and table of contents.
+
+## File routes
+
+Routes come from files, relative to the content root:
+
+| File                           | Route                 |
+| ------------------------------ | --------------------- |
+| `content/index.md`             | `/`                   |
+| `content/install.md`           | `/install/`           |
+| `content/guides/index.md`      | `/guides/`            |
+| `content/guides/first-page.md` | `/guides/first-page/` |
+
+Use letters, numbers, underscores and hyphens in path segments. `guide.md` and `guide/index.md` would claim the same route and cannot coexist. The deployment prefix belongs in [base configuration](./configuration.md#deployment-base), not in filenames.
+
+## Link pages and sections
+
+Use a Markdown source path when linking another authored page:
+
+```md
+[Installation](./install.md)
+[First guide](./guides/first-page.md#check-the-result)
+[This section](#link-pages-and-sections)
+```
+
+Paths ending in `.md` resolve from the referring source file. Other local URLs resolve from the current page route. Root-relative links such as `/install/` are site-local: Stato applies the configured deployment base.
+
+Heading anchors derive from their text. Repeated headings receive unique suffixes; Unicode heading text is supported. Use the heading's `#` link or table of contents to obtain its current address. Renaming a heading can change incoming links.
+
+Stato checks local documents, anchors and public asset targets, and reports duplicate routes and unsafe local paths. External HTTP(S), mail and telephone links are preserved without network checks. Generated definitions can use [stable reference links](./rpc.md#stable-reference-links).
+
+## Images and downloads
+
+Put static files in `public/` and link to their output paths:
+
+```md
+![Architecture overview](/images/architecture.png)
+[Download the example](/example.zip)
+```
+
+These examples assume corresponding files in `public/images/` and `public/`. Missing local files fail validation. Public assets are copied into the build; they do not become documentation pages.
+
+## Drafts
+
+Set `draft: true` while a page is unfinished. Development shows a visible Draft marker and includes it in preview navigation/search. Production omits it from HTML, navigation, search and the sitemap.
+
+A published page cannot link to an unpublished draft. An explicit navigation selection cannot publish a draft. At least one Markdown page or generated reference must be published for a production build to succeed.
+
+## Rename or remove content
+
+A title edit changes the page title and automatic navigation label. A filename or directory rename changes its route. When renaming `content/install.md` to `content/setup.md`:
+
+1. Update links such as `[Install](./install.md)` to the new source path.
+2. If you configured navigation explicitly, replace `/install/` with `/setup/` there too. Automatic navigation updates from the files.
+3. Keep heading fragments current if section names also change.
+4. Save the affected files and wait for the dev error overlay to clear. A temporary error between saves is expected; no restart is needed.
+
+Removing a page, image or download also requires removing or replacing links to it. Once the remaining content is valid, removed page addresses return 404. Stato does not create redirects automatically. A successful new build removes obsolete pages from `dist/`; preview serves that existing build, so rebuild before expecting it to reflect edits.
+
+Development can include unfinished drafts. Before publishing, run `npm run build`: a guide or explicit navigation item pointing at a draft cannot be published merely because it worked in dev. Fix the source named in the error or publish the intended target with `draft: false`.
+
+## Richer content
+
+Ordinary headings, lists, emphasis, links, blockquotes, tables and code fences are supported. Add [source-backed code, tabs, callouts, cards and steps](./components.md) when they clarify an explanation. Raw HTML, arbitrary component imports and custom Markdown directives are not supported.
+
+Next, [organize navigation and search](./reading.md) or [build and publish](./publishing.md).

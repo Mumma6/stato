@@ -1,0 +1,210 @@
+@font-face {
+  font-family: Manrope;
+  src: url("fonts/manrope-variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  --stato-font: Manrope, system-ui, sans-serif;
+  --stato-bg: light-dark(#fff, #101012);
+  --stato-surface: light-dark(#f7f7f8, #18181b);
+  --stato-text: light-dark(#18181b, #fafafa);
+  --stato-muted: light-dark(#52525b, #a1a1aa);
+  --stato-border: light-dark(#e4e4e7, #303036);
+  --stato-accent: light-dark(#513396, #c4b5fd);
+  --stato-accent-soft: light-dark(#f0ebfb, #2b2240);
+  --stato-radius: 0.55rem;
+  --product-width: 74rem;
+  --product-gutter: clamp(1.25rem, 5vw, 3.75rem);
+  --product-action: light-dark(#24212b, #eeeaf6);
+  --product-action-text: light-dark(#fff, #24212b);
+  --product-preview: light-dark(#f5f4f8, #1a181f);
+}
+
+.stato-header {
+  background: var(--stato-bg);
+  padding-inline: max(var(--product-gutter), calc((100% - var(--product-width)) / 2));
+}
+.stato-brand {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.07em;
+}
+.stato-brand::before {
+  content: "";
+  width: 0.9rem;
+  aspect-ratio: 1;
+  margin-inline-end: 0.55rem;
+  border: 2px solid var(--stato-accent);
+  border-radius: 0.26rem 0.26rem 0.26rem 0;
+  box-shadow:
+    inset 0 0 0 2px var(--stato-bg),
+    inset 0 0 0 3px var(--stato-accent);
+  transform: rotate(-12deg);
+}
+.stato-landing-guide {
+  margin-inline-start: auto;
+  font-size: var(--stato-small-size);
+  font-weight: 650;
+  color: var(--stato-muted);
+  text-decoration: none;
+}
+.stato-landing-guide + .stato-search-link {
+  margin-inline-start: 0;
+}
+.stato-header .stato-search-link {
+  font-weight: 650;
+  color: var(--stato-muted);
+  text-decoration: none;
+}
+.stato-header a:hover {
+  text-decoration: underline;
+}
+.stato-landing .stato-main {
+  width: min(100% - 2 * var(--product-gutter), var(--product-width));
+  padding-block: clamp(3rem, 7vw, 6.25rem) 4rem;
+}
+.stato-landing-article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.stato-landing-article > .stato-prose,
+.stato-landing-article > .stato-prose > div {
+  display: contents;
+}
+.stato-landing-intro h1 {
+  font-size: clamp(2.85rem, 5.3vw, 5rem);
+  line-height: 1.04;
+  letter-spacing: -0.065em;
+  font-weight: 770;
+  text-wrap: balance;
+  margin-block-end: 1.5rem;
+}
+.stato-landing-intro .stato-section-link {
+  display: none;
+}
+.stato-landing-intro .stato-lead {
+  max-width: 43ch;
+  font-size: clamp(1rem, 1.6vw, 1.18rem);
+  line-height: 1.72;
+  margin: 0;
+}
+.stato-landing-article > .stato-prose > div > p:first-child {
+  margin-block: 1.7rem 2rem;
+  align-self: start;
+}
+.stato-landing-article > .stato-prose > div > p:first-child a {
+  display: inline-block;
+  padding: 0.65rem 1.15rem;
+  border: 1px solid var(--product-action);
+  border-radius: var(--stato-radius);
+  background: var(--product-action);
+  color: var(--product-action-text);
+  font-size: 0.95rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+.stato-landing-article > .stato-prose > div > p:first-child a:hover {
+  text-decoration: underline;
+}
+.stato-landing-article > .stato-prose > div > .stato-callout {
+  min-width: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border: var(--stato-line);
+  border-radius: 0.95rem;
+  background: var(--product-preview);
+  box-shadow: 0 14px 36px -29px light-dark(#514365, #000);
+}
+.stato-landing .stato-callout-title {
+  color: var(--stato-muted);
+  font: 0.8rem var(--stato-mono);
+  padding: 0.85rem 1rem;
+  margin: 0;
+  border-bottom: var(--stato-line);
+}
+.stato-landing .stato-code-block {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+.stato-landing .stato-code-block pre {
+  padding: 1rem;
+  font-size: 0.9rem;
+  background: var(--stato-bg);
+  box-shadow: none;
+}
+.stato-landing .stato-code-header {
+  display: none;
+}
+.stato-landing .stato-callout > p:not(.stato-callout-title),
+.stato-landing .stato-callout h3 {
+  margin: 0;
+  padding-inline: 1.25rem;
+}
+.stato-landing .stato-callout > p:has(> strong) {
+  border-top: var(--stato-line);
+  padding-block: 1.3rem 0.75rem;
+  font-size: 1.7rem;
+  letter-spacing: -0.045em;
+}
+.stato-landing .stato-callout h3 {
+  padding-block-end: 0.25rem;
+}
+.stato-landing .stato-callout > p:last-child {
+  padding-block-end: 1.3rem;
+  color: var(--stato-muted);
+}
+.stato-landing-article > .stato-prose > div > :is(h2, ol, p:not(:first-child)) {
+  grid-column: 1 / -1;
+}
+.stato-landing-article > .stato-prose > div > h2 {
+  margin: clamp(2.5rem, 5vw, 4.5rem) 0 0;
+  padding-block: 1.35rem 0.5rem;
+  border-top: var(--stato-line);
+  border-bottom: 0;
+  font-size: clamp(1.5rem, 3vw, 2.4rem);
+  letter-spacing: -0.045em;
+}
+.stato-landing-article > .stato-prose > div > :is(ol, p:not(:first-child)) {
+  max-width: 67ch;
+  color: var(--stato-muted);
+  margin-block: 0.25rem 0.5rem;
+}
+
+@media (min-width: 57rem) {
+  .stato-landing-article {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    column-gap: clamp(2rem, 5vw, 5rem);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  .stato-landing-intro {
+    grid-area: 1 / 1;
+    margin-block-start: 0.85rem;
+  }
+  .stato-landing-article > .stato-prose > div > p:first-child {
+    grid-area: 2 / 1;
+    margin-block-end: 0;
+  }
+  .stato-landing-article > .stato-prose > div > .stato-callout {
+    grid-area: 1 / 2 / 3;
+  }
+}
+
+@media (max-width: 34rem) {
+  .stato-header {
+    gap: 0.7rem;
+  }
+  .stato-landing-guide {
+    display: none;
+  }
+  .stato-landing-guide + .stato-search-link {
+    margin-inline-start: auto;
+  }
+}

@@ -1,0 +1,225 @@
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { assert, expect, it } from "@effect/vitest"
+import { Array, Effect, Option } from "effect"
+import { build, createServer } from "vite"
+import { compileSite, stato } from "../src/index.js"
+import { fixture, testLayer, windowFor } from "./fixtures.js"
+
+const effectPath = fileURLToPath(import.meta.resolve("effect"))
+
+const apiPath = fileURLToPath(import.meta.resolve("effect/http-api"))
+
+const definitions = (name = "name", draft = false) => {
+  return `import {Schema,Effect,Layer} from ${JSON.stringify(effectPath)};
+import {HttpApi,HttpApiEndpoint,HttpApiGroup,HttpApiSchema} from ${JSON.stringify(apiPath)};
+const production=Layer.effectDiscard(Effect.die("Never build production"));
+const User=Schema.Struct({${name}:Schema.String}).annotate({identifier:"User"});
+const Api=HttpApi.make("users").add(HttpApiGroup.make("users").add(HttpApiEndpoint.post("create","/users",{payload:User,success:User.pipe(HttpApiSchema.status(201))})));
+export default {production,schemas:[{name:"User",title:"User",route:"/user/",schema:User}],apis:[{name:"Api",title:"Users API",route:"/api/",api:Api,draft:${draft},guide:"/guide/"}]};`
+}
+
+it.effect(
+  "renders APIs and schemas through one index, emits JSON and validates cross-source routes and links",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* fixture("stato-http-api-")
+
+      yield* fileSystem.writeFileString(join(root, "package.json"), '{"type":"module"}')
+      yield* fileSystem.makeDirectory(join(root, "content"))
+      yield* fileSystem.writeFileString(
+        join(root, "content/guide.md"),
+        "---\ntitle: Guide\n---\n[API](/api/#post-users)",
+      )
+      yield* fileSystem.writeFileString(join(root, "references.ts"), definitions())
+      yield* fileSystem.writeFileString(
+        join(root, "stato.config.ts"),
+        'export default {site:{title:"HTTP docs"},base:"/docs/",references:"references.ts"}',
+      )
+
+      const snapshot = yield* compileSite(root)
+
+      assert.strictEqual(snapshot.index.documents.length, 3)
+
+      const html = Option.getOrThrow(
+        Array.findFirst(snapshot.assets, (asset) => {
+          return asset.fileName === "api/index.html"
+        }),
+      ).html
+
+      const window = yield* windowFor(html)
+
+      assert.strictEqual(window.document.title, "Users API · HTTP docs")
+      assert.strictEqual(window.document.querySelectorAll("script").length, 0)
+      assert.isNotNull(window.document.getElementById("post-users"))
+      assert.isNotNull(
+        window.document.querySelector('#post-users > .stato-section-link[href="#post-users"]'),
+      )
+      assert.include(html, 'href="/docs/user/"')
+      assert.include(html, 'href="/docs/api/openapi.json"')
+      assert.include(html, 'href="/docs/guide/"')
+      yield* Effect.tryPromise(() => {
+        return build({ root, configFile: false, logLevel: "silent", plugins: [stato()] })
+      })
+
+      const spec = JSON.parse(yield* fileSystem.readFileString(join(root, "dist/api/openapi.json")))
+
+      assert.strictEqual(spec.openapi, "3.1.0")
+      yield* fileSystem.makeDirectory(join(root, "public/api"), { recursive: true })
+      yield* fileSystem.writeFileString(join(root, "public/api/openapi.json"), "{}")
+      assert.include((yield* Effect.flip(compileSite(root))).message, "collides")
+      yield* fileSystem.remove(join(root, "public"), { recursive: true })
+      yield* fileSystem.writeFileString(
+        join(root, "content/api.md"),
+        "---\ntitle: Collision\n---\nBody",
+      )
+      assert.include((yield* Effect.flip(compileSite(root))).message, "Duplicate route")
+      yield* fileSystem.remove(join(root, "content/api.md"))
+      yield* fileSystem.writeFileString(join(root, "references.ts"), definitions("name", true))
+      assert.include((yield* Effect.flip(compileSite(root))).message, "draft")
+      yield* fileSystem.writeFileString(
+        join(root, "content/guide.md"),
+        "---\ntitle: Guide\n---\nA guide",
+      )
+
+      const published = yield* compileSite(root)
+
+      assert.strictEqual(published.resources.length, 0)
+      assert.isFalse(
+        Array.some(published.assets, (asset) => {
+          return asset.fileName === "api/index.html"
+        }),
+      )
+
+      const development = yield* compileSite(root, {}, true)
+
+      assert.strictEqual(development.resources.length, 1)
+      assert.include(
+        Option.getOrThrow(
+          Array.findFirst(development.assets, (asset) => {
+            return asset.fileName === "api/index.html"
+          }),
+        ).html,
+        "Draft · Development preview",
+      )
+    }).pipe(Effect.provide(testLayer))
+  },
+  20000,
+)
+
+it.effect(
+  "reloads imported contracts and serves generated OpenAPI JSON with the configured base",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* fixture("stato-http-api-reload-")
+
+      yield* fileSystem.writeFileString(join(root, "package.json"), '{"type":"module"}')
+      yield* fileSystem.makeDirectory(join(root, "content"))
+      yield* fileSystem.writeFileString(
+        join(root, "content/guide.md"),
+        "---\ntitle: Guide\n---\nGuide",
+      )
+      yield* fileSystem.writeFileString(join(root, "contracts.ts"), definitions("originalField"))
+      yield* fileSystem.writeFileString(
+        join(root, "references.ts"),
+        'export {default} from "./contracts"',
+      )
+      yield* fileSystem.writeFileString(
+        join(root, "stato.config.ts"),
+        'export default {site:{title:"HTTP docs"},base:"/docs/",references:"references.ts"}',
+      )
+
+      const server = yield* Effect.acquireRelease(
+        Effect.tryPromise(() => {
+          return createServer({
+            root,
+            configFile: false,
+            logLevel: "silent",
+            plugins: [stato()],
+            server: { host: "127.0.0.1", port: 0 },
+          })
+        }),
+        (server) => {
+          return Effect.promise(() => {
+            return server.close()
+          }).pipe(
+            Effect.tap(() => {
+              return Effect.sync(() => {
+                return assert.strictEqual(server.watcher.listenerCount("all"), 0)
+              })
+            }),
+          )
+        },
+      )
+
+      yield* Effect.tryPromise(() => {
+        return server.listen()
+      })
+
+      const address = server.httpServer?.address()
+
+      if (!address || typeof address === "string") {
+        return yield* Effect.die("Expected a listening server")
+      }
+
+      const url = `http://127.0.0.1:${address.port}/docs/api/`
+
+      const read = Effect.tryPromise(() => {
+        return fetch(url)
+      }).pipe(
+        Effect.flatMap((response) => {
+          return Effect.tryPromise(() => {
+            return response.text()
+          })
+        }),
+      )
+
+      yield* Effect.tryPromise(() => {
+        return expect
+          .poll(
+            () => {
+              return Effect.runPromise(read)
+            },
+            { timeout: 10000 },
+          )
+          .toContain("originalField")
+      })
+
+      const response = yield* Effect.tryPromise(() => {
+        return fetch(`${url}openapi.json`)
+      })
+
+      assert.include(response.headers.get("content-type") ?? "", "application/json")
+      assert.include(
+        yield* Effect.tryPromise(() => {
+          return response.text()
+        }),
+        "originalField",
+      )
+      yield* fileSystem.writeFileString(join(root, "contracts.ts"), definitions("updatedField"))
+      yield* Effect.tryPromise(() => {
+        return expect
+          .poll(
+            () => {
+              return Effect.runPromise(read)
+            },
+            { timeout: 10000 },
+          )
+          .toContain("updatedField")
+      })
+      yield* fileSystem.writeFileString(join(root, "references.ts"), "export default {apis:[{}]}")
+      yield* Effect.tryPromise(() => {
+        return expect
+          .poll(
+            () => {
+              return Effect.runPromise(read)
+            },
+            { timeout: 10000 },
+          )
+          .toContain("new ErrorOverlay")
+      })
+      assert.include(yield* read, "updatedField")
+    }).pipe(Effect.provide(testLayer))
+  },
+  30000,
+)

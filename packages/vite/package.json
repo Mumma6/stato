@@ -1,0 +1,66 @@
+{
+  "name": "@stato/vite",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Vite integration for compiling, previewing and building static Stato documentation sites.",
+  "keywords": [
+    "stato",
+    "effect",
+    "vite",
+    "vite-plugin",
+    "documentation",
+    "static-site-generator"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/Mumma6/stato/tree/main/packages/vite#readme",
+  "bugs": {
+    "url": "https://github.com/Mumma6/stato/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mumma6/stato.git",
+    "directory": "packages/vite"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@stato/core": "workspace:*",
+    "effect": "catalog:",
+    "@stato/ui": "workspace:*",
+    "@stato/theme": "workspace:*",
+    "@effect/platform-node": "catalog:",
+    "@stato/search": "workspace:*",
+    "shiki": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "happy-dom": "catalog:",
+    "@stato/docgen": "workspace:*"
+  },
+  "files": [
+    "dist"
+  ],
+  "peerDependencies": {
+    "@stato/docgen": "workspace:*",
+    "vite": "catalog:"
+  },
+  "peerDependenciesMeta": {
+    "@stato/docgen": {
+      "optional": true
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "name": "@stato/cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Stato CLI for creating, previewing and building documentation sites for Effect projects.",
+  "keywords": [
+    "stato",
+    "effect",
+    "documentation",
+    "cli",
+    "static-site-generator"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/Mumma6/stato/tree/main/packages/cli#readme",
+  "bugs": {
+    "url": "https://github.com/Mumma6/stato/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mumma6/stato.git",
+    "directory": "packages/cli"
+  },
+  "type": "module",
+  "bin": {
+    "stato": "./bin/stato.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "pnpm build && vitest run"
+  },
+  "dependencies": {
+    "@stato/core": "workspace:*",
+    "@stato/vite": "workspace:*",
+    "effect": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "vite": "catalog:",
+    "typescript": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "vitest": "catalog:"
+  },
+  "files": [
+    "dist",
+    "bin"
+  ]
+}

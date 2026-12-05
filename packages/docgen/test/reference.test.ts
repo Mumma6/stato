@@ -1,0 +1,150 @@
+import { assert, it } from "@effect/vitest"
+import { buildDocumentIndex } from "@stato/core"
+import { Array, Effect, Layer, Schema } from "effect"
+import { vi } from "vitest"
+import { generateSchemaReference } from "../src/index.js"
+
+it.effect(
+  "projects optional and nested fields, literals, unions, descriptions and declared checks",
+  () => {
+    return Effect.gen(function* () {
+      const schema = Schema.Struct({
+        name: Schema.String.check(Schema.isMinLength(2)).annotate({ description: "Display name" }),
+        status: Schema.Literals(["active", "paused"]),
+        count: Schema.optionalKey(Schema.NumberFromString),
+        address: Schema.Struct({ city: Schema.String }),
+      })
+
+      const result = yield* generateSchemaReference("definitions.ts", {
+        name: "Person",
+        title: "Person",
+        route: "/reference/person/",
+        schema,
+      })
+
+      const fields = result.reference.sections[0]?.fields
+
+      assert.include(result.document.text, "Display name")
+      assert.include(result.document.text, "at least 2")
+      assert.deepEqual(
+        Array.map(fields ?? [], (field) => {
+          return [field.name, field.required]
+        }),
+        [
+          ["name", true],
+          ["status", true],
+          ["count", false],
+          ["address", true],
+          ["address.city", true],
+        ],
+      )
+      assert.include(result.document.text, '"active" | "paused"')
+      assert.strictEqual(fields?.[2]?.type, "string")
+
+      const decoded = yield* generateSchemaReference("definitions.ts", {
+        name: "Person",
+        title: "Person",
+        route: "/reference/person/",
+        schema,
+        side: "type",
+      })
+
+      assert.strictEqual(decoded.reference.sections[0]?.fields[2]?.type, "number")
+      assert.strictEqual(decoded.reference.side, "type")
+    })
+  },
+)
+
+interface Tree {
+  readonly name: string
+  readonly children: ReadonlyArray<Tree>
+}
+
+const Tree: Schema.Schema<Tree> = Schema.Struct({
+  name: Schema.String,
+  children: Schema.Array(
+    Schema.suspend(() => {
+      return Tree
+    }),
+  ),
+}).annotate({ identifier: "Overview" })
+
+it.effect(
+  "allocates recursive named references without confusing a name with the overview heading",
+  () => {
+    return Effect.gen(function* () {
+      const result = yield* generateSchemaReference("tree.ts", {
+        name: "Tree",
+        title: "Tree",
+        route: "/tree/",
+        schema: Tree,
+      })
+
+      assert.deepEqual(
+        Array.map(result.document.headings, (h) => {
+          return h.id
+        }),
+        ["overview", "overview-2"],
+      )
+      assert.deepEqual(result.document.links, [{ image: false, target: "#overview-2" }])
+
+      const index = yield* buildDocumentIndex([result.document], { base: "/docs/" })
+
+      assert.strictEqual(index.documents[0]?.links[0]?.href, "/docs/tree/#overview-2")
+      assert.include(result.document.text, "children")
+    })
+  },
+)
+
+it.effect(
+  "labels opaque declarations and checks without invoking validation or building declared Layers",
+  () => {
+    return Effect.gen(function* () {
+      const guard = vi.fn((input: unknown): input is Date => {
+        return input instanceof Date
+      })
+
+      const check = vi.fn(() => {
+        return true
+      })
+
+      const production = Layer.effectDiscard(Effect.die("Production must never start"))
+
+      assert.isDefined(production)
+
+      const schema = Schema.Struct({
+        opaque: Schema.declare((input: unknown): input is Date => {
+          return guard(input)
+        }),
+        custom: Schema.String.check(Schema.makeFilter(check)),
+        defaulted: Schema.String.pipe(
+          Schema.withDecodingDefault(Effect.die("Default factory must not run")),
+        ),
+      })
+
+      const result = yield* generateSchemaReference("opaque.ts", {
+        name: "Opaque",
+        title: "Opaque",
+        route: "/opaque/",
+        schema,
+      })
+
+      assert.include(Array.join(result.reference.limitations, " "), "Opaque declarations")
+      assert.include(Array.join(result.reference.limitations, " "), "Opaque checks")
+      assert.strictEqual(guard.mock.calls.length, 0)
+      assert.strictEqual(check.mock.calls.length, 0)
+
+      const invalid = yield* Effect.flip(
+        generateSchemaReference("invalid.ts", {
+          name: "Invalid",
+          title: "Invalid",
+          route: "/invalid/",
+          schema: {},
+        }),
+      )
+
+      assert.include(invalid.message, "invalid.ts")
+      assert.include(invalid.message, "schema")
+    })
+  },
+)

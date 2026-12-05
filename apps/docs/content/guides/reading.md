@@ -1,0 +1,117 @@
+---
+title: Navigation and search
+order: 6
+description: Help readers move between guides and generated references.
+---
+
+## Connected reading
+
+Stato derives the sidebar, breadcrumbs and previous/next links from the same document index. Markdown guides, Schema/HttpApi/RPC references and selected TypeScript references participate together. Set frontmatter `order` to control sibling order; canonical routes break ties.
+
+Directory index pages provide group titles. A directory without an index page appears as a text label in breadcrumbs. All reading links respect the configured deployment `base` and work without JavaScript.
+
+## Find related explanations
+
+Pages with incoming links display Linked from after their main content. It lists the pages that link to the current document, including their descriptions. A generated Schema or API reference can lead readers back to guides that explain how to use it; ordinary Markdown pages work the same way.
+
+Write normal local page links or stable reference links such as [CreateUser](@ref/schema:CreateUser). Stato derives related reading from validated links without extra configuration. Repeated links and heading/query variants appear once per referring page. Self-links, external URLs, images and public downloads are excluded.
+
+Related links follow the sidebar's reading order and respect the deployment base. Production excludes draft sources; development shows them with a Draft label. Editing a link, title or description refreshes related reading automatically. A page with no incoming links has no section. The section works without JavaScript and does not add headings to the table of contents.
+
+## Local search
+
+Follow **Search documentation** in the header to search titles, headings, descriptions and page text. Search runs locally in the reader's browser without accounts or external services. Multiple words must all match; titles and headings receive higher ranking. Results can link directly to a matching heading.
+
+The query stays in `?q=...`, so searches can be shared, reloaded and restored with the back button. Typing replaces the current entry instead of adding an entry per keystroke; clearing removes the query.
+
+The search page includes a complete page directory before JavaScript runs. Filtering requires JavaScript. Production search excludes drafts; development search includes preview drafts and updates with the rest of the site.
+
+Search is enabled by default and reserves `/search/`. Disable it when supplying your own search page:
+
+```ts
+import type { StatoConfig } from "@stato/core"
+
+export default {
+  site: { title: "My project" },
+  search: false,
+} satisfies StatoConfig
+```
+
+This first implementation targets small documentation sites. Fuzzy matching, a search dialog and large-site optimization remain planned.
+
+## Descriptions and discovery
+
+A page's frontmatter description is rendered as its HTML meta description and used in search results. To generate absolute canonical URLs and a sitemap, declare the site's public origin:
+
+```ts
+import type { StatoConfig } from "@stato/core"
+
+export default {
+  site: {
+    title: "My project",
+    url: "https://example.com",
+  },
+  base: "/docs/",
+} satisfies StatoConfig
+```
+
+Use an HTTP(S) origin without a path, query, credentials or fragment. Configure deployment paths with `base`. This generates canonical URLs under `https://example.com/docs/` and a sitemap at `/docs/sitemap.xml`. The sitemap includes published content pages, including references. Search and drafts are excluded. Without `site.url`, Stato does not invent a public origin or emit a sitemap.
+
+Draft previews have `noindex` metadata and omit canonical URLs. Search also uses `noindex`. These settings generate files locally; they never deploy anything.
+
+## Navigation labels
+
+Use navigationTitles in stato.config.ts to label existing directory groups or shorten page labels. Keys are canonical routes, including the trailing slash:
+
+```ts
+navigationTitles: {
+  "/guides/": "Learn",
+  "/guides/getting-started/": "Quick start",
+  "/reference/": "Reference",
+}
+```
+
+This changes navigation labels only; page titles, routes and publication stay unchanged. Targets must identify a published page or directory. Automatic ordering remains controlled by frontmatter order. Directory labels apply to automatic navigation. With explicit groups, each group supplies its own title.
+
+## Choose groups and reading order
+
+Automatic navigation remains the default. To choose which pages appear and their reading order, declare navigation as a list of named groups. Each group contains existing page routes in the order you want:
+
+```ts
+import type { StatoConfig } from "@stato/core"
+
+export default {
+  site: { title: "My project" },
+  navigation: [
+    { title: "Start here", pages: ["/", "/guides/getting-started/"] },
+    { title: "Learn", pages: ["/guides/writing/", "/guides/configuration/"] },
+  ],
+  navigationTitles: {
+    "/guides/getting-started/": "Quick start",
+  },
+} satisfies StatoConfig
+```
+
+All selected routes must exist in the published index. Groups and page lists must be nonempty; use one level of groups in this first implementation. Selecting the same document twice, even through different reference/route spellings, fails with the configuration file and navigation field. Missing pages, directories without their own page, assets and fragments cannot be selected as pages. Explicitly selecting a draft works in development and fails a production build.
+
+For an already selected generated reference, a stable target such as @ref/schema:CreateUser can replace its route in a group's pages array. This keeps the selection valid when the reference route moves. There is no need to use Effect references when documenting an ordinary Markdown project.
+
+Previous/next links follow the configured page order across groups, using shortened navigation labels where configured. Breadcrumbs for a selected page show its group and full document title; the home document remains a link when one exists. Page headings and routes stay unchanged. All links honor the deployment base and work without JavaScript.
+
+A page omitted from navigation remains published, searchable and reachable through ordinary links and Linked from. It retains canonical path breadcrumbs and has no previous/next links. Related reading lists selected sources first in navigation order, then other published sources in deterministic source order. Navigation controls presentation, not publication. Remove navigation to restore automatic organization and frontmatter order.
+
+## Share a section
+
+Each page title and section heading has a `#` link to its existing anchor. Hover over a heading or focus the link with your keyboard; narrow and touch layouts show it directly. Follow it to put the section address in the browser, then copy that address, or use your browser's copy-link action. This works without JavaScript.
+
+The same behavior applies to generated Schema, HttpApi and RPC sections. Embedded Schema captions do not add duplicate page anchors. Heading text still determines Markdown anchors, so renaming a heading can change incoming section links.
+
+## Sites without a root page
+
+The logo and links back from search or a missing-page view use a published root page when one exists. Otherwise they use the first page in navigation order. This also applies to sites made entirely from generated references. No additional home setting is needed. It does not create a new page or redirect at `/`; write `content/index.md` when you want an authored root page.
+
+## Read on a smaller screen
+
+On tablets and phones, **On this page** appears before the article body. Open it to jump to a section; it starts collapsed and works with a keyboard without JavaScript. Wide screens keep the same section links beside the article. The Pages menu stays independent.
+
+Wide tables scroll within their own focusable region and keep option names intact. Focus a table or code block and use the arrow keys to scroll horizontally. The page itself keeps its normal reading width. Search's directory remains readable without JavaScript; filtering requires it.

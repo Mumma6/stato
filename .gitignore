@@ -1,0 +1,10 @@
+node_modules/
+.pnpm-store/
+.turbo/
+dist/
+coverage/
+*.tsbuildinfo
+.DS_Store
+
+# Local planning, design and release notes
+/docs/

@@ -1,0 +1,165 @@
+import { Document, NavigationEntry, PageNavigation, RelatedDocument } from "@stato/core"
+import { Array, Match, Schema } from "effect"
+import { Head } from "effect/ui"
+import { Html } from "effect/ui/html"
+import { PageBody } from "./body.js"
+import { HttpApiView } from "./HttpApiView.js"
+import { LinkedFrom } from "./LinkedFrom.js"
+import { MarkdownContent } from "./MarkdownContent.js"
+import { Sidebar, TableOfContents } from "./Navigation.js"
+import { Breadcrumbs, Pagination } from "./ReadingNavigation.js"
+import { RpcView } from "./RpcView.js"
+import { SchemaReferenceView } from "./SchemaReferenceView.js"
+import { SectionLink } from "./SectionLink.js"
+import { ThemePicker } from "./ThemePicker.js"
+
+export const DocumentPage = Html.component({
+  name: "DocumentPage",
+  props: Schema.Struct({
+    document: Document,
+    body: PageBody,
+    siteTitle: Schema.String,
+    home: Schema.String,
+    themePicker: Schema.optionalKey(Schema.Boolean),
+    search: Schema.optionalKey(Schema.Boolean),
+    base: Schema.String,
+    sidebar: Schema.Array(NavigationEntry),
+    navigation: Schema.optionalKey(PageNavigation),
+    linkedFrom: Schema.optionalKey(Schema.Array(RelatedDocument)),
+  }),
+  model: Schema.Struct({}),
+  message: Schema.Never,
+}).make({
+  init: () => {
+    return {}
+  },
+  update: (context) => {
+    return context.model
+  },
+  head: ({ props }) => {
+    return [Head.title(`${props.document.metadata.title} · ${props.siteTitle}`)]
+  },
+  view: (html) => {
+    const document = html.props.document
+    const landing = document.metadata.layout === "landing"
+    const next = html.props.navigation?.next
+    const sidebar = {
+      entries: html.props.sidebar,
+      current: document.route,
+      base: html.props.base,
+    }
+
+    const tableOfContents = Array.filter(document.headings, (heading) => {
+      return heading.level === 2 || heading.level === 3
+    })
+
+    const title = [
+      document.metadata.draft &&
+        html.p.class("stato-draft").children("Draft · Development preview"),
+      html.h1
+        .attrs({ id: "top", "aria-label": document.metadata.title })
+        .children(
+          document.metadata.title,
+          SectionLink(html, { id: "top", text: document.metadata.title }),
+        ),
+      document.metadata.description &&
+        html.p.class("stato-lead").children(document.metadata.description),
+    ]
+
+    return html.div.class(landing ? "stato-site stato-landing" : "stato-site").children(
+      html.a.attrs({ href: "#content", class: "stato-skip" }).children("Skip to content"),
+      html.header.class("stato-header").children(
+        html.a
+          .attrs({
+            href: html.props.home,
+            class: "stato-brand",
+            "aria-label": `${html.props.siteTitle} home`,
+          })
+          .children(html.props.siteTitle, html.span(".")),
+        landing &&
+          next &&
+          html.a
+            .attrs({
+              href: `${html.props.base}${next.route.slice(1)}`,
+              class: "stato-landing-guide",
+              "aria-label": `Documentation: ${next.title}`,
+            })
+            .children("Docs"),
+        html.props.search
+          ? html.a
+              .attrs({
+                href: `${html.props.base}search/`,
+                class: "stato-search-link",
+                "aria-label": "Search documentation",
+              })
+              .children("Search")
+          : html.span.class("stato-header-label").children("Documentation"),
+        html.props.themePicker && ThemePicker(html),
+      ),
+      html.div.class(landing ? "stato-landing-layout" : "stato-layout").children(
+        !landing && Sidebar(html, { key: "wide-sidebar", props: sidebar }),
+        !landing && Sidebar(html, { key: "compact-sidebar", props: { ...sidebar, compact: true } }),
+        html.main.attrs({ id: "content", class: "stato-main", tabindex: "-1" }).children(
+          html.article.class(landing ? "stato-landing-article" : "stato-article").children(
+            !landing &&
+              html.props.navigation &&
+              Breadcrumbs(html, {
+                navigation: html.props.navigation,
+                base: html.props.base,
+                current: document.route,
+              }),
+            landing ? html.header.class("stato-landing-intro").children(title) : title,
+            !landing &&
+              tableOfContents.length > 0 &&
+              TableOfContents(html, {
+                key: "inline-toc",
+                props: { headings: tableOfContents, compact: true },
+              }),
+            html.div.class("stato-prose").children(
+              Match.value(html.props.body).pipe(
+                Match.tagsExhaustive({
+                  RpcBody: (body) => {
+                    return RpcView(html, { content: body.content, document })
+                  },
+                  HttpApiBody: (body) => {
+                    return HttpApiView(html, {
+                      content: body.content,
+                      document,
+                      explorers: body.explorers ?? [],
+                    })
+                  },
+                  MarkdownBody: (body) => {
+                    return MarkdownContent(html, {
+                      document,
+                      body: body.document,
+                      highlights: body.highlights ?? [],
+                      embeddings: body.embeddings ?? [],
+                    })
+                  },
+                  SchemaReferenceBody: (body) => {
+                    return SchemaReferenceView(html, { reference: body.reference, document })
+                  },
+                }),
+              ),
+            ),
+            !landing &&
+              LinkedFrom(html, { documents: html.props.linkedFrom ?? [], base: html.props.base }),
+            !landing &&
+              html.props.navigation &&
+              Pagination(html, {
+                navigation: html.props.navigation,
+                base: html.props.base,
+                current: document.route,
+              }),
+          ),
+        ),
+        !landing &&
+          tableOfContents.length > 0 &&
+          TableOfContents(html, { key: "sidebar-toc", props: { headings: tableOfContents } }),
+      ),
+      html.footer
+        .class("stato-footer")
+        .children("Built with Stato", html.span("The Effect-native documentation framework.")),
+    )
+  },
+})

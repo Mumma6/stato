@@ -1,0 +1,61 @@
+---
+title: Publishing static output
+description: Validate, preview and serve a portable build without choosing a hosting provider.
+order: 4
+---
+
+## Build and preview
+
+From your site directory:
+
+```sh
+npm run build
+npm run preview
+```
+
+Build validates configuration, routes, local links, anchors, assets and publication, then writes complete HTML/CSS and optional browser assets to `dist/`. If the explicit verification gate is enabled, selected examples must pass first. A failed build exits nonzero.
+
+Preview serves that existing output on port 4173. It does not rebuild content edits. Rebuild and restart preview after changing the site. Dev is for authoring; preview is for checking the production result.
+
+## Publish at least one page
+
+Production excludes drafts from HTML, navigation, search, JSON exports and the sitemap. At least one Markdown page or generated reference must remain published. If everything is a draft, set `draft: false` on a page you want to publish, or keep using dev while authoring. Stato never publishes a draft automatically to fill an empty site.
+
+## Serve the output at its base
+
+Generated files are portable. Serve the contents of `dist/` from any compatible static host with directory-index support. There is no required database, framework server, account or provider adapter.
+
+For a site mounted at `/docs/`, set `base: "/docs/"` before building. The output files stay inside `dist/`; they do not move into a nested `dist/docs/` directory:
+
+| File                    | URL when mounted at `/docs/`       |
+| ----------------------- | ---------------------------------- |
+| `dist/index.html`       | `/docs/`                           |
+| `dist/guide/index.html` | `/docs/guide/`                     |
+| `dist/stato.css`        | `/docs/stato.css`                  |
+| `dist/404.html`         | Your host's missing-page response. |
+
+Navigation, CSS, local links and generated downloads include the base. Configure your host to mount the files at that path. A site without a root document still has its selected page routes; it does not gain an automatic root redirect.
+
+## Public assets and generated downloads
+
+Files in `public/` are copied to the output root. For example, `public/images/logo.svg` becomes `/images/logo.svg`, with the configured base applied to site-local Markdown links.
+
+Public HTML and `stato.css` cannot replace generated files. Selected HttpApi/RPC references reserve their JSON download paths. A configured sitemap also reserves `sitemap.xml`. Rename colliding assets rather than overwriting framework output.
+
+## Missing pages
+
+The build includes a `404.html` that works without scripts with links back to a real published page and, when enabled, local search. It is not a document and is excluded from navigation, search results and the sitemap. Dev and preview use it with HTTP status 404 for unknown addresses.
+
+Configure your static host to use `404.html` for missing URLs with status 404. Hosting providers differ; copying the file alone does not configure every server. A direct request to `/404.html` is an ordinary request for an existing file and normally returns 200.
+
+## Canonical URLs and sitemap
+
+Set `site.url` to the public HTTP(S) origin when you know it; use `base` for any path prefix. Stato then emits absolute canonical URLs and `sitemap.xml` from the published document index. Search, 404 and drafts are excluded; drafts/search use noindex metadata.
+
+Without `site.url`, no origin is invented and no sitemap is emitted. See [configuration](./configuration.md#deployment-base) for a complete example.
+
+## Check the reader experience
+
+Before sharing output, inspect a production preview in mobile/desktop widths, light/dark system mode and with JavaScript disabled. Reading and navigation must remain available. Search filtering, copy buttons, tab switching and explorers are optional; use `search: false` and `enhanceContent: false` for script-free HTML.
+
+Upload the built files using your host’s static-site workflow. See [troubleshooting](./troubleshooting.md#missing-pages-after-hosting) if local output works but hosted paths do not.

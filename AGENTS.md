@@ -1,0 +1,42 @@
+# Working on Stato
+
+Run pnpm from the repository root. Read the local product, architecture and roadmap notes when available before adding a feature. Core, docgen, UI, Vite integration, CLI, the basic example and Stato docs contain executable TypeScript. Theme exports the shared CSS stylesheet. The CLI uses native effect/cli and delegates build/server behavior to Vite; do not duplicate compilation in commands.
+
+Keep internal maintainer notes in the ignored root `docs/` directory. Public documentation lives in `apps/docs/`, and public guides and READMEs should link only to files available in a clean checkout.
+
+## Package boundaries
+
+- Core owns renderer-independent data and validation. Search and docgen may consume core. Keep DOM, Vite, theme and all Effect UI imports out of these three packages, including type-only imports.
+- Put shared presentation in `packages/ui`, visual defaults in `packages/theme`, and compilation or prerender integration in `packages/vite` when the corresponding feature lands. Develop framework components in UI. Stato docs demonstrate the components through the actual consumer pipeline. Keep component fixtures and native interaction/hydration tests in packages/ui/test; do not add a parallel preview app without a concrete unmet need.
+- Keep each workspace private. Use `workspace:*` for local dependencies. Add exact third-party versions to the pnpm catalog and use `catalog:` in package manifests. Commit the lockfile with dependency changes.
+- Add an export, build task or dependency when it has a caller.
+
+## TypeScript and Effect
+
+Use [.agents/skills/stato-effect/SKILL.md](.agents/skills/stato-effect/SKILL.md) for all TypeScript work throughout this repository. This applies to every package under packages/, every app, examples, tests, configuration and future TypeScript tooling, including pure domain code. Read it before creating, reviewing or refactoring that code.
+
+- Model external input as `unknown`. Decode it with Schema at the boundary, derive domain types from the schema and carry source information into typed failures. Keep collections and models readonly where practical.
+- Prefer pure functions and composition. Use tagged unions for alternatives and handle every variant. Keep strict and exact optional property checks enabled. Avoid `any`, non-null assertions and casts that bypass a check.
+- Use `Effect.gen` to sequence effects and `Effect.fn` for named operations where tracing is useful. Give services to code that needs a replaceable dependency. Supply implementations with Layers and tie acquired resources to a Scope. Launch runtimes at application entry points.
+- Before changing Effect code, consult the guide installed with the pin at `packages/ui/node_modules/effect/AGENTS.md`. The shipped examples in that package’s `ai-docs/src/90_ui/` directory cover component basics, entry modules, rendering and testing. Check exported signatures in the same installation. [Upstream contributor conventions](https://github.com/Effect-TS/effect/blob/effect%404.2.0/.agents/AGENTS.md)
+- Use the public `effect/ui` model, messages, update and view APIs directly. Keep DOM side effects out of views. For a stateful UI change, test what a reader can see or do through a named control. Verify static rendering, browser hydration and keyboard interaction when upgrading Effect.
+
+## Readability and file structure
+
+Use explicit blocks and returns for arrow functions and braces for all conditionals; lint enforces these conventions. Leave blank lines between logical blocks, declarations and returns. Use descriptive names instead of local abbreviations. Aim for focused implementation files around 100–300 lines, while keeping small models and export entry points small. Prefer Schema classes for meaningful domain models and Context.Service classes with Layers for replaceable behavior. Keep pure calculations as functions; avoid artificial service wrappers. The repository Effect skill contains the shared conventions for every workspace.
+
+## Verification
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm typecheck
+pnpm lint
+pnpm format:check
+pnpm check
+pnpm test
+```
+
+For a focused test use `pnpm --filter @stato/core test` or `pnpm --filter @stato/ui test`. Vite integration tests start a localhost server and verify watcher cleanup. Root `pnpm dev` starts only docs. After a UI or Vite change, run `pnpm dev`, open the printed URL and inspect the shared DocumentPage, including Markdown typography, code and keyboard navigation. For packaging changes repeat the interaction with the built preview. Use `pnpm dev:docs` to dogfood the same consumer API in Stato’s own documentation and explicitly run `pnpm --filter @stato/basic dev` to inspect the public consumer example. For generated documentation, run `pnpm --filter @stato/basic preview` after building, then inspect `/` and `/guide/` in light/dark mode and a mobile viewport. Output must remain readable without JavaScript. Content enhancement and search scripts are optional; use enhanceContent: false and search: false for script-free HTML. Update the roadmap and status descriptions when a milestone becomes usable.
+
+For CLI changes, verify a generated project outside the monorepo with install, typecheck and build, plus dev reload and scoped shutdown. pnpm stato runs the built local CLI from the repository root. Generated projects currently link the checkout; confirm public npm names and obtain authorization before publishing or deploying. Do not silently add installation, Git initialization or overwrite behavior to init.

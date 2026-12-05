@@ -1,0 +1,27 @@
+import { PageMetadata } from "@stato/core"
+import { Data, Schema } from "effect"
+
+export const SchemaDefinition = Schema.Struct({
+  ...PageMetadata.fields,
+  name: Schema.Trim.check(Schema.isNonEmpty()),
+  route: Schema.String.check(Schema.isPattern(/^\/(?:[A-Za-z0-9_-]+\/)*$/)),
+  schema: Schema.declare(Schema.isSchema),
+  guide: Schema.optionalKey(Schema.String),
+  side: Schema.optionalKey(Schema.Literals(["encoded", "type"])),
+})
+
+export type SchemaDefinition = typeof SchemaDefinition.Type
+
+/** Explicit selection in a trusted, definition-only TypeScript module. */
+export const SchemaReferences = Schema.Struct({ schemas: Schema.Array(SchemaDefinition) })
+
+export type SchemaReferences = typeof SchemaReferences.Type
+
+export class ReferenceError extends Data.TaggedError("ReferenceError")<{
+  readonly source: string
+  readonly cause: unknown
+}> {
+  override get message() {
+    return `${this.source}: Cannot inspect Schema definition: ${this.cause instanceof Error ? this.cause.message : String(this.cause)}`
+  }
+}

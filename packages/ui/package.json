@@ -1,0 +1,66 @@
+{
+  "name": "@stato/ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Effect UI components for Stato's documentation layout, navigation and interactive reference examples.",
+  "keywords": [
+    "stato",
+    "effect",
+    "effect-ui",
+    "documentation",
+    "ui-components"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/Mumma6/stato/tree/main/packages/ui#readme",
+  "bugs": {
+    "url": "https://github.com/Mumma6/stato/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mumma6/stato.git",
+    "directory": "packages/ui"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./browser": {
+      "types": "./dist/ContentBrowserEntry.d.ts",
+      "default": "./dist/ContentBrowserEntry.js"
+    },
+    "./search-browser": {
+      "types": "./dist/SearchBrowserEntry.d.ts",
+      "default": "./dist/SearchBrowserEntry.js"
+    },
+    "./explorer": {
+      "types": "./dist/SchemaFormDefinition.d.ts",
+      "default": "./dist/SchemaFormDefinition.js"
+    },
+    "./http-api-explorer": {
+      "types": "./dist/HttpApiExplorerDefinition.d.ts",
+      "default": "./dist/HttpApiExplorerDefinition.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@stato/core": "workspace:*",
+    "effect": "catalog:",
+    "@stato/search": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "@effect/vitest": "catalog:",
+    "vitest": "catalog:",
+    "vite": "catalog:",
+    "happy-dom": "catalog:"
+  },
+  "files": [
+    "dist"
+  ]
+}

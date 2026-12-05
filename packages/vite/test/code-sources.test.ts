@@ -1,0 +1,186 @@
+import { join } from "node:path"
+import { expect, it } from "@effect/vitest"
+import { Array, Effect, Option } from "effect"
+import { createServer } from "vite"
+import { compileSite, stato } from "../src/index.js"
+import { fixture, testLayer, windowFor } from "./fixtures.js"
+
+const fence = (source = "snippets/greeting.ts", value = "") => {
+  return `\`\`\`ts source="${source}"\n${value}\n\`\`\``
+}
+
+const setup = Effect.fn("test.codeSourceFixture")(function* () {
+  const { root, fileSystem } = yield* fixture("stato-code-sources-")
+
+  yield* fileSystem.makeDirectory(join(root, "content"))
+  yield* fileSystem.makeDirectory(join(root, "snippets"))
+  yield* fileSystem.writeFileString(
+    join(root, "stato.config.ts"),
+    'export default {site:{title:"Sources"},search:false,enhanceContent:false}',
+  )
+  yield* fileSystem.writeFileString(
+    join(root, "content/index.md"),
+    `---\ntitle: Examples\n---\n## Actual source\n\n${fence()}`,
+  )
+
+  return { root, fileSystem }
+})
+
+it.effect(
+  "renders real source without importing it, including nested native Markdown containers",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* setup()
+      const source = 'throw new Error("Never execute <script> during documentation");\n'
+
+      yield* fileSystem.writeFileString(join(root, "snippets/greeting.ts"), source)
+      yield* fileSystem.writeFileString(
+        join(root, "content/index.md"),
+        `---\ntitle: Examples\n---\n## Actual source\n\n${fence()}\n\n> ${fence().split("\n").join("\n> ")}\n\n::::Tabs{label="Examples"}\n:::Tab{title="Source"}\n${fence()}\n:::\n:::Tab{title="Ordinary"}\n\`\`\`ts title="Unchanged"\nconst ordinary = 1\n\`\`\`\n:::\n::::`,
+      )
+      const snapshot = yield* compileSite(root)
+      const window = yield* windowFor(snapshot.assets[0]?.html ?? "")
+      const blocks = Array.fromIterable(window.document.querySelectorAll("pre code"))
+
+      expect(blocks).toHaveLength(4)
+      expect(blocks[0]?.textContent).toBe(source)
+      expect(blocks[1]?.textContent).toBe(source)
+      expect(blocks[2]?.textContent).toBe(source)
+      expect(blocks[3]?.textContent).toContain("const ordinary = 1")
+      expect(window.document.querySelectorAll("script")).toHaveLength(0)
+      expect(window.document.querySelector("pre span")?.getAttribute("style")).toContain(
+        "--stato-code-",
+      )
+      expect(snapshot.index.documents[0]?.text).toContain(source)
+      expect(snapshot.dependencies).toContain(join(root, "snippets/greeting.ts"))
+      expect(window.document.getElementById("actual-source")).not.toBeNull()
+    }).pipe(Effect.provide(testLayer))
+  },
+)
+
+it.effect("reports source metadata, missing files, boundaries and publication failures", () => {
+  return Effect.gen(function* () {
+    const { root, fileSystem } = yield* setup()
+    yield* fileSystem.writeFileString(join(root, "snippets/greeting.ts"), "const value = 1")
+    const outside = yield* fileSystem.makeTempDirectoryScoped({ prefix: "stato-code-outside-" })
+
+    yield* fileSystem.writeFileString(join(outside, "outside.ts"), "const outside = true")
+    yield* fileSystem.symlink(join(outside, "outside.ts"), join(root, "snippets/link.ts"))
+    yield* fileSystem.writeFileString(join(root, "snippets/large.ts"), "a".repeat(256 * 1024 + 1))
+    yield* Effect.forEach(
+      [
+        [fence("../outside.ts"), "must stay inside"],
+        [fence(join(root, "snippets/greeting.ts")), "must stay inside"],
+        [fence("snippets/link.ts"), "resolves outside"],
+        [fence("snippets/large.ts"), "256 KiB"],
+        [fence("snippets"), "regular text file"],
+        [fence("snippets/missing.ts"), "Cannot resolve code source"],
+        [fence("snippets/greeting.ts", "const duplicated = 1"), "empty fence body"],
+        ['```ts source="snippets/greeting.ts" extra="unsupported"\n```', "requires exactly"],
+      ] as const,
+      Effect.fnUntraced(function* ([markdown, detail]) {
+        yield* fileSystem.writeFileString(
+          join(root, "content/index.md"),
+          `---\ntitle: Example\n---\n${markdown}`,
+        )
+        const failure = yield* Effect.flip(compileSite(root))
+
+        expect(failure.message).toContain("index.md")
+        expect(failure.message).toContain(detail)
+      }),
+    )
+    yield* fileSystem.writeFileString(join(root, "content/index.md"), "---\ntitle: Home\n---\nHome")
+    yield* fileSystem.writeFileString(
+      join(root, "content/draft.md"),
+      `---\ntitle: Draft\ndraft: true\n---\n${fence("snippets/missing.ts")}`,
+    )
+    const production = yield* compileSite(root)
+
+    expect(production.index.documents).toHaveLength(1)
+    expect(
+      Option.isNone(
+        Array.findFirst(production.dependencies, (file) => {
+          return file.endsWith("missing.ts")
+        }),
+      ),
+    ).toBe(true)
+    const development = yield* Effect.flip(compileSite(root, {}, true))
+
+    expect(development.message).toContain("draft.md")
+  }).pipe(Effect.provide(testLayer))
+})
+
+it.live(
+  "recovers after a missing source is created and reloads a symlink target",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* setup()
+      const server = yield* Effect.acquireRelease(
+        Effect.tryPromise(() => {
+          return createServer({
+            root,
+            configFile: false,
+            logLevel: "silent",
+            plugins: [stato()],
+            server: { host: "127.0.0.1", port: 0 },
+          })
+        }),
+        (server) => {
+          return Effect.promise(() => {
+            return server.close()
+          })
+        },
+      )
+      yield* Effect.tryPromise(() => {
+        return server.listen()
+      })
+      const address = server.httpServer?.address()
+
+      if (!address || typeof address === "string") {
+        return yield* Effect.die("Expected a listening server")
+      }
+
+      const read = Effect.fn("test.readCodeSource")(function* () {
+        const response = yield* Effect.tryPromise(() => {
+          return fetch(`http://127.0.0.1:${address.port}/`)
+        })
+
+        return yield* Effect.tryPromise(() => {
+          return response.text()
+        })
+      })
+      const waitFor = (text: string) => {
+        return Effect.tryPromise(() => {
+          return expect
+            .poll(
+              () => {
+                return Effect.runPromise(read())
+              },
+              { timeout: 10000 },
+            )
+            .toContain(text)
+        })
+      }
+      yield* waitFor("Cannot resolve code source")
+      yield* fileSystem.writeFileString(
+        join(root, "snippets/actual.ts"),
+        '// Original source\nconst example = "original"',
+      )
+      yield* fileSystem.symlink(
+        join(root, "snippets/actual.ts"),
+        join(root, "snippets/greeting.ts"),
+      )
+      yield* waitFor("Original source")
+      yield* fileSystem.writeFileString(
+        join(root, "snippets/actual.ts"),
+        '// Updated source\nconst example = "updated"',
+      )
+      yield* waitFor("Updated source")
+      yield* fileSystem.remove(join(root, "snippets/actual.ts"))
+      yield* waitFor("Cannot resolve code source")
+      yield* fileSystem.writeFileString(join(root, "snippets/actual.ts"), "// Recovered source")
+      yield* waitFor("Recovered source")
+    }).pipe(Effect.provide(testLayer))
+  },
+  { timeout: 30000 },
+)

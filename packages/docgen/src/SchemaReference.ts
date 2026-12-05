@@ -1,0 +1,140 @@
+import {
+  allocateHeadings,
+  type Document,
+  type ReferenceContent,
+  referenceIdentity,
+} from "@stato/core"
+import { Array, Effect, HashMap, Option, Order, Record, Schema } from "effect"
+import type * as Representation from "effect/SchemaRepresentation"
+
+import { ReferenceError, SchemaDefinition } from "./SchemaDefinition.js"
+import { fields, limits } from "./SchemaFields.js"
+import { checks, constraints, description, references } from "./SchemaReflection.js"
+import { typeText } from "./SchemaTypeText.js"
+
+type Node = Representation.Representation
+
+export const generateSchemaReference = Effect.fn("stato.generateSchemaReference")(function* (
+  source: string,
+  input: unknown,
+) {
+  const definition = yield* Schema.decodeUnknownEffect(SchemaDefinition)(input).pipe(
+    Effect.mapError((cause) => {
+      return new ReferenceError({ source, cause })
+    }),
+  )
+
+  return yield* Effect.try({
+    try: () => {
+      const side = definition.side ?? "encoded"
+
+      const inspected = Schema.toRepresentation(
+        side === "type" ? Schema.toType(definition.schema) : definition.schema,
+      )
+
+      const nodes = [
+        ["Overview", inspected.representation] as const,
+        ...Array.sort(
+          Record.toEntries(inspected.references),
+          Order.mapInput(Order.String, ([name]: readonly [string, Node]) => {
+            return name
+          }),
+        ),
+      ]
+
+      const headings = allocateHeadings(
+        Array.map(nodes, ([title]) => {
+          return { text: title, level: 2 }
+        }),
+      )
+
+      const anchors = HashMap.fromIterable(
+        Array.zip(
+          Array.map(nodes, ([name]) => {
+            return name
+          }),
+          Array.map(headings, (heading) => {
+            return heading.id
+          }),
+        ),
+      )
+
+      const target = (name: string) => {
+        return `#${Option.getOrThrow(HashMap.get(anchors, name))}`
+      }
+
+      const reference: ReferenceContent = {
+        side,
+        ...(definition.guide === undefined ? {} : { guide: definition.guide }),
+        sections: Array.map(nodes, ([title, node]) => {
+          return {
+            title,
+            type: typeText(node),
+            description: description(node),
+            constraints: constraints(checks(node)),
+            targets: Array.map(references(node), target),
+            fields: Array.map(fields(node), (field) => {
+              return {
+                ...field,
+                targets: Array.map(field.targets, target),
+              }
+            }),
+          }
+        }),
+        limitations: Array.dedupe(
+          Array.flatMap(nodes, ([, node]) => {
+            return limits(node)
+          }),
+        ),
+      }
+
+      const links = Array.map(
+        Array.dedupe(
+          Array.flatMap(nodes, ([, node]) => {
+            return references(node)
+          }),
+        ),
+        (name) => {
+          return { image: false, target: target(name) }
+        },
+      )
+
+      const document: Document = {
+        reference: referenceIdentity("schema", definition.name),
+        id: `schema:${source}#${definition.name}`,
+        source: `${source}#${definition.name}`,
+        route: definition.route,
+        metadata: {
+          title: definition.title,
+          ...(definition.description === undefined ? {} : { description: definition.description }),
+          ...(definition.draft === undefined ? {} : { draft: definition.draft }),
+          ...(definition.order === undefined ? {} : { order: definition.order }),
+        },
+        headings,
+        links: [
+          ...links,
+          ...(definition.guide === undefined ? [] : [{ target: definition.guide, image: false }]),
+        ],
+        text: Array.join(
+          Array.flatMap(reference.sections, (section) => {
+            return [
+              section.title,
+              section.type,
+              section.description,
+              ...section.constraints,
+              ...Array.flatMap(section.fields, (field) => {
+                return [field.name, field.type, field.description, ...field.constraints]
+              }),
+            ]
+          }),
+          "\n",
+        ),
+      }
+
+      return { document, reference }
+    },
+    catch: (cause) => {
+      return new ReferenceError({ source: `${source}#${definition.name}`, cause })
+    },
+  })
+})

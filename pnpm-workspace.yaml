@@ -1,0 +1,24 @@
+packages:
+  - apps/*
+  - packages/*
+  - examples/*
+
+catalog:
+  "@biomejs/biome": 2.6.10
+  shiki: 4.6.0
+  "@effect/docgen": 4.2.0
+  "@effect/doctest": 4.2.0
+  tsx: 4.23.15
+  "@effect/platform-node": 4.2.0
+  "@effect/vitest": 4.2.0
+  "@types/node": 24.19.4
+  effect: 4.2.0
+  happy-dom: 21.0.4
+  turbo: 2.11.13
+  typescript: 7.0.2
+  vite: 8.3.8
+  vitest: 5.1.1
+
+catalogs:
+  docgen:
+    typescript: 5.9.3

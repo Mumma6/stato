@@ -1,0 +1,128 @@
+---
+title: Schema references
+description: Generate pages and static embeds from existing Effect Schema definitions.
+order: 5
+---
+
+## Start with a real definition
+
+Stato reads Schema structure through Effect's official representation API. Fields, requiredness, types, descriptions and declared checks become a reference page in the same site as your guides.
+
+First follow the [reference installation guide](./effect-references.md#install-reference-support). Then create a reusable definition-only module:
+
+```ts
+// definitions/person.ts
+import { Schema } from "effect"
+
+export const Person = Schema.Struct({
+  name: Schema.String.check(Schema.isMinLength(1)).annotate({
+    description: "The person's display name.",
+  }),
+  nickname: Schema.optionalKey(Schema.String),
+}).annotate({ identifier: "Person" })
+```
+
+In a real project, import the definition you already use instead of creating a documentation-only copy.
+
+## Select the page
+
+```ts
+// references.ts
+import type { References } from "@stato/docgen/references"
+import { Person } from "./definitions/person.js"
+
+export default {
+  schemas: [
+    {
+      name: "Person",
+      title: "Person",
+      route: "/reference/person/",
+      schema: Person,
+    },
+  ],
+} satisfies References
+```
+
+Connect the entry:
+
+```ts
+// stato.config.ts
+import type { StatoConfig } from "@stato/core"
+
+export default {
+  site: { title: "My project" },
+  references: "references.ts",
+} satisfies StatoConfig
+```
+
+Run `npm run dev` and open `/reference/person/`. Editing the entry or its imported definitions rebuilds the reference. Reference-only sites may omit the content directory; production still needs one published document.
+
+`name` supplies the stable selection identity, `title` supplies the page title, and `route` supplies its canonical URL. Optional description, draft, order and guide fields use the same publication rules as Markdown. A guide target must point to a real page; omit it until one exists. The legacy `schemaReferences` config option remains supported, but use `references` for new sites.
+
+## Choose the representation
+
+Encoded representation is the default. Add `side: "type"` to a selection for its decoded type view. For `Schema.NumberFromString`, these are string and number respectively.
+
+Stato reads structure and annotations; static generation does not decode sample values or run transformations. For decoding transformations, `annotate` metadata belongs to the decoded side. Use Effect’s `Schema.annotateEncoded` when the description is specifically about the encoded input. Stato follows the selected official representation rather than copying metadata or validation rules between the two sides. The introductory string schema has no transformation, so its description is available in both views. Nested fields use dotted paths. Required means required within the containing object. Named and recursive references link to sections on the same page.
+
+See the real [StatoConfig reference](/reference/config/) and [PageMetadata reference](/reference/page-metadata/) generated from Stato's core definitions.
+
+## Link and embed
+
+Link to the selected name from Markdown:
+
+```md
+[Person](@ref/schema:Person)
+```
+
+Or embed its static reading:
+
+```md
+::Schema{ref="schema:Person"}
+```
+
+The selection must already exist in `references.schemas`. The identity uses its explicit `name`, not its title or annotation identifier. Moving the reference route can keep the stable link intact.
+
+An embed shares the standalone page's reading data and selected representation, links to canonical reference anchors and adds its text to the containing guide's search projection. It needs no JavaScript. Captions do not add duplicate page headings or IDs. Static embeds also work inside callouts, steps, lists and tab panels.
+
+Unknown selections, invalid attributes, authored child content and links to unpublished drafts fail with the owning page and reference. Draft guides are skipped in production; development can preview selected draft schemas.
+
+## Optional reader validation
+
+Skip this section if you only need reference pages. To let a reader try encoded input against the original Schema, register it in a separate browser-safe module:
+
+```ts
+// schema-explorers.ts
+import { schemaExplorer } from "@stato/ui/explorer"
+import { Person } from "./definitions/person.js"
+
+export default {
+  "schema:Person": schemaExplorer(Person),
+}
+```
+
+Add `schemaExplorer: "schema-explorers.ts"` to your existing site config, then use:
+
+```md
+::Schema{ref="schema:Person" explore="true"}
+```
+
+Install the UI helper as described in the [integration setup](./effect-references.md#install-reference-support). Use the same pure definition and selected identity. Only the explicit browser module and its imports are bundled; do not import the full server reference entry into it. The helper requires a decoder without service requirements.
+
+Readers choose **Try this schema**, enter encoded input and submit **Validate input**. Validation runs the original decoder, including its checks and transformations. Strings, numbers, booleans, scalar literal choices, nested objects and optional values receive controls. Arrays, complex unions, opaque declarations and deep/recursive shapes use a labeled JSON editor. NumberFromString receives text even when the static reference shows the decoded type.
+
+### Live example from Stato docs
+
+This website selects a different shared definition, CreateUser, also used by its HttpApi reference:
+
+::Schema{ref="schema:CreateUser" explore="true"}
+
+The form is optional; the same reference remains readable without JavaScript. `enhanceContent: false` disables the interaction. Interactive Schema directives inside Tabs are not supported; static embeds are.
+
+## Execution and representation limits
+
+Definition imports execute top-level TypeScript, and official inspection may construct lazy schemas. Keep application bootstraps, production Layers and credentials elsewhere. Static reference generation does not invoke decoders, default factories or example values.
+
+Browser validation runs only after submission, with pending controls, Reset, readable failures and a cooperative three-second timeout. Custom checks are trusted code and may have side effects; blocking synchronous work cannot be preempted by that timeout. No decoded result or generated sample is displayed.
+
+Opaque declarations and custom checks retain visible structural limits. JSON/structural reading cannot reproduce every runtime distinction, brand or callback implementation. Generated examples and structured complex-array/union editors remain future work.

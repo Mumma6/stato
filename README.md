@@ -1,0 +1,86 @@
+<p align="center">
+  <img src="apps/docs/media/stato-mark.svg" width="68" height="68" alt="" />
+</p>
+
+<h1 align="center">Stato</h1>
+
+<p align="center"><strong>A documentation framework for the Effect ecosystem.</strong></p>
+
+<p align="center">
+  Write guides in Markdown and generate reference pages from the Effect definitions your app already uses.
+  Publish both in one static site with shared navigation and search.
+</p>
+
+<p align="center">
+  <a href="apps/docs/content/guides/getting-started.md">Get started</a>
+  ·
+  <a href="apps/docs/content/guides/effect-references.md">Effect references</a>
+  ·
+  <a href="examples/basic">Example project</a>
+</p>
+
+![Stato’s homepage showing how a Markdown file becomes a documentation page](apps/docs/media/stato-landing.jpg)
+
+- **Start with Markdown.** Add pages to your repo and get file-based routes, checked links, syntax highlighting and a default theme.
+- **Keep references tied to your code.** Generate searchable pages from Effect Schema, HttpApi and RPC definitions. Each build picks up changes to the definitions you selected.
+- **Give readers something to try.** Embed a Schema, let readers validate input or add a request example for a test endpoint. The docs themselves are portable static HTML.
+
+## Quick start
+
+Stato is in preview. To create a site today, [use a local package bundle](apps/docs/content/guides/try-locally.md#try-a-site-of-your-own). The npm commands below show the intended release workflow.
+
+With Node.js 24.15 or later in the 24.x line, create a project:
+
+```sh
+mkdir my-docs
+cd my-docs
+npm init -y
+npm install -D stato
+npm pkg set "type=module" \
+  "scripts.dev=stato dev" \
+  "scripts.build=stato build"
+mkdir content
+```
+
+Add `stato.config.ts`:
+
+```ts
+export default {
+  site: { title: "My project" },
+}
+```
+
+Add `content/index.md`:
+
+```md
+---
+title: My project
+---
+
+## Welcome
+
+Explain what your project does.
+```
+
+Run `npm run dev` and open the printed URL. Save a new Markdown file to add another page. Run `npm run build` to validate and write the site to `dist/`.
+
+## Document your Effect app
+
+Once your site works, [connect your Effect app](apps/docs/content/guides/document-an-effect-api.md). Select your existing contracts in `references.ts`, then point `stato.config.ts` at that file. Stato builds the reference from the definition. Your Markdown guide can link to it by name, and changes to the contract appear on the next build.
+
+- [Schema](apps/docs/content/guides/schema-references.md) for fields, checks, embeds and interactive validation.
+- [HttpApi](apps/docs/content/guides/http-api.md) and [RPC](apps/docs/content/guides/rpc.md) for operations, inputs, errors and downloadable contracts.
+- [Verified examples](apps/docs/content/guides/verified-examples.md) for code readers can copy with confidence.
+
+## Develop Stato
+
+From the repository root with pnpm 10.18.0:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Stato builds its own docs. Edit [the guides](apps/docs/content/guides/) and see the result in the browser. Before contributing, run `pnpm build`, `pnpm typecheck`, `pnpm check` and `pnpm test`. See [repository conventions](AGENTS.md) and the [docs workspace guide](apps/docs/README.md).
+
+[MIT License](LICENSE)
