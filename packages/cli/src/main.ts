@@ -4,6 +4,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices"
 import { Effect, Layer } from "effect"
 import { Command } from "effect/cli"
 import { command } from "./commands.js"
+import { readInstalledPackage } from "./InstalledPackage.js"
 import { ProjectInitializer } from "./ProjectInitializer.js"
 import { SiteRunner } from "./SiteRunner.js"
 
@@ -11,4 +12,8 @@ const application = Layer.mergeAll(ProjectInitializer.layer, SiteRunner.layer).p
   Layer.provideMerge(NodeServices.layer),
 )
 
-command.pipe(Command.run({ version: "0.0.0" }), Effect.provide(application), NodeRuntime.runMain)
+Effect.gen(function* () {
+  const { version } = yield* readInstalledPackage()
+
+  yield* Command.run(command, { version })
+}).pipe(Effect.provide(application), NodeRuntime.runMain)

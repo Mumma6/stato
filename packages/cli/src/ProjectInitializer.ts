@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url"
-import { Array, Context, Effect, FileSystem, Layer, Path, Schema, SemVer } from "effect"
+import { Array, Context, Effect, FileSystem, Layer, Path, SemVer } from "effect"
 import { CommandFailure, commandFailure } from "./CommandFailure.js"
+import { readInstalledPackage, registryPackageName } from "./InstalledPackage.js"
 import {
   archiveName,
   bundleManifestName,
@@ -59,49 +60,46 @@ export class ProjectInitializer extends Context.Service<
                 Effect.provideService(Path.Path, path),
               )
 
-        if (bundle !== undefined) {
-          const installed = yield* fileSystem
-            .readFileString(fileURLToPath(new URL("../package.json", import.meta.url)))
-            .pipe(
-              Effect.flatMap(
-                Schema.decodeUnknownEffect(
-                  Schema.fromJsonString(
-                    Schema.Struct({
-                      version: Schema.SemVerFromString,
-                    }),
-                  ),
-                ),
-              ),
-              Effect.mapError(failure),
-            )
+        const installed = yield* readInstalledPackage().pipe(
+          Effect.provideService(FileSystem.FileSystem, fileSystem),
+        )
 
-          if (SemVer.format(installed.version) !== SemVer.format(bundle.version)) {
-            return yield* new CommandFailure({
-              operation: "create project",
-              source: packageDirectory ?? target,
-              detail:
-                "The bundle version must match this CLI. Use the CLI from the same package bundle.",
-            })
-          }
+        if (bundle !== undefined && installed.version !== SemVer.format(bundle.version)) {
+          return yield* new CommandFailure({
+            operation: "create project",
+            source: packageDirectory ?? target,
+            detail:
+              "The bundle version must match this CLI. Use the CLI from the same package bundle.",
+          })
         }
 
-        const packages =
-          bundle === undefined
-            ? yield* Effect.try({
-                try: () => {
-                  return ProjectPackages.Linked({
-                    cli: fileURLToPath(new URL("../", import.meta.url)),
-                    core: path.dirname(
-                      path.dirname(fileURLToPath(import.meta.resolve("@stato/core"))),
-                    ),
-                    typescript: path.dirname(
-                      path.dirname(fileURLToPath(import.meta.resolve("typescript"))),
-                    ),
-                  })
-                },
-                catch: failure,
+        const selectPackages = Effect.gen(function* () {
+          if (bundle !== undefined) {
+            return ProjectPackages.Archives({ bundle })
+          }
+
+          if (installed.name === registryPackageName) {
+            return ProjectPackages.Registry({
+              version: installed.version,
+              typescript: installed.typescript,
+            })
+          }
+
+          return yield* Effect.try({
+            try: () => {
+              return ProjectPackages.Linked({
+                cli: fileURLToPath(new URL("../", import.meta.url)),
+                core: path.dirname(path.dirname(fileURLToPath(import.meta.resolve("@stato/core")))),
+                typescript: path.dirname(
+                  path.dirname(fileURLToPath(import.meta.resolve("typescript"))),
+                ),
               })
-            : ProjectPackages.Archives({ bundle })
+            },
+            catch: failure,
+          })
+        })
+
+        const packages = yield* selectPackages
 
         // A non-recursive mkdir claims a new directory atomically. No force/overwrite path exists.
         yield* fileSystem.makeDirectory(target).pipe(Effect.mapError(failure))

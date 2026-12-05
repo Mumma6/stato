@@ -37,7 +37,8 @@
     "check:fix": "biome check --write .",
     "stato": "node packages/cli/dist/main.js",
     "test:packaging": "pnpm build && pnpm --filter @stato/cli exec vitest run test/archives.test.ts test/references-archives.test.ts test/verified-archives.test.ts",
-    "package:local": "pnpm build && node packages/cli/dist/PackageLocalMain.js"
+    "package:local": "pnpm build && node packages/cli/dist/PackageLocalMain.js",
+    "package:release": "pnpm build && node packages/cli/dist/PackageReleaseMain.js"
   },
   "devDependencies": {
     "turbo": "catalog:",

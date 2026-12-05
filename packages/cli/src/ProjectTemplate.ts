@@ -31,7 +31,7 @@ export const projectFiles = (packages: ProjectPackages) => {
       name: "README.md",
       content: `# My documentation
 
-This is a local Stato documentation project. Write Markdown; no Effect code or external account is required.
+This is a Stato documentation project. Start by writing Markdown.
 
 ## Start locally
 
@@ -77,7 +77,7 @@ Typecheck checks your configuration. Build validates content and links and write
 
 ${installation.referenceSetup}
 
-## Local preview status
+## Package installation
 
 ${installation.status}
 
@@ -86,7 +86,7 @@ Choose a new directory inside an existing parent directory when initializing. In
     },
     {
       name: "stato.config.ts",
-      content: `import type { StatoConfig } from "@stato/core"
+      content: `import type { StatoConfig } from "${installation.configurationPackage}"
 
 export default {
   site: { title: "My documentation" },

@@ -17,11 +17,12 @@ const VersionManifest = Schema.fromJsonString(Schema.Struct({ version: Schema.Se
 export const packageLocal = Effect.fn("stato.packageLocal")(function* (
   directory: string,
   references = false,
+  repository = ".",
 ) {
   const fileSystem = yield* FileSystem.FileSystem
   const path = yield* Path.Path
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
-  const root = path.resolve(".")
+  const root = path.resolve(repository)
   const target = path.resolve(directory)
   const failure = commandFailure("package local", target)
   const readVersion = (file: string) => {

@@ -32,12 +32,10 @@ const initialize = Command.make(
     const target = yield* initializer.create(directory, Option.getOrUndefined(packages))
 
     yield* Console.log(
-      `Created ${target}\n\n${Option.isSome(packages) ? "Local package archives copied into .stato/packages/." : "Local checkout links only."} Nothing was installed or published.\nOpen that directory, then run:\n  pnpm install\n  pnpm dev\n\nEdit content/index.md and save to reload.\nRead README.md for the workflow and common errors.\nBefore sharing a build: pnpm typecheck, then pnpm build and pnpm preview.`,
+      `Created ${target}\n\nOpen that directory, then run:\n  pnpm install\n  pnpm dev\n\nEdit content/index.md and save to reload.\nRead README.md for how the project installs its packages and how to build it.`,
     )
   }),
-).pipe(
-  Command.withDescription("Create a Markdown project using checkout links or --packages archives"),
-)
+).pipe(Command.withDescription("Create a Markdown documentation project"))
 
 const develop = Command.make(
   "dev",
@@ -70,6 +68,6 @@ const preview = Command.make(
 ).pipe(Command.withDescription("Serve an existing static build locally"))
 
 export const command = Command.make("stato").pipe(
-  Command.withDescription("The Effect-native documentation framework (local preview)"),
+  Command.withDescription("The Effect-native documentation framework"),
   Command.withSubcommands([initialize, develop, build, preview]),
 )

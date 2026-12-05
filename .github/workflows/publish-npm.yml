@@ -1,0 +1,82 @@
+name: Prepare or publish Stato on npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to pack and verify
+        required: true
+        type: string
+        default: "0.1.0"
+      publish:
+        description: Publish the verified archive through npm Trusted Publishing
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stato-npm-release
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - run: test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.15.0
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm typecheck
+      - name: Pack and test the npm archive
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          pnpm package:release "$RUNNER_TEMP/stato-release" "$RELEASE_VERSION"
+          export STATO_RELEASE_ARCHIVE="$RUNNER_TEMP/stato-release/stato-docs-$RELEASE_VERSION.tgz"
+          test -f "$STATO_RELEASE_ARCHIVE"
+          pnpm --filter @stato/cli exec vitest run test/release-archive.test.ts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: stato-npm-archive
+          path: ${{ runner.temp }}/stato-release/*.tgz
+          if-no-files-found: error
+
+  publish:
+    if: ${{ inputs.publish && github.ref == 'refs/heads/main' }}
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24.15.0
+          package-manager-cache: false
+      - run: npm install --global npm@11.12.1
+      - uses: actions/download-artifact@v8
+        with:
+          name: stato-npm-archive
+          path: ${{ runner.temp }}/stato-release
+      - name: Publish the verified archive
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          NODE_AUTH_TOKEN: ""
+        run: |
+          tag=latest
+          if [[ "$RELEASE_VERSION" == *-* ]]; then
+            tag=alpha
+          fi
+          npm publish "$RUNNER_TEMP/stato-release/stato-docs-$RELEASE_VERSION.tgz" --access public --tag "$tag" --provenance
