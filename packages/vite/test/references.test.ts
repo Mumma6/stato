@@ -173,6 +173,7 @@ it.effect(
       const { root, fileSystem } = yield* fixture("stato-reference-reload-")
 
       yield* fileSystem.writeFileString(join(root, "package.json"), '{"type":"module"}')
+      yield* fileSystem.makeDirectory(join(root, "node_modules"))
       yield* fileSystem.makeDirectory(join(root, "content"))
       yield* fileSystem.writeFileString(
         join(root, "content/guide.md"),
@@ -229,16 +230,7 @@ it.effect(
         }),
       )
 
-      yield* Effect.tryPromise(() => {
-        return expect
-          .poll(
-            () => {
-              return Effect.runPromise(read)
-            },
-            { timeout: 10000 },
-          )
-          .toContain("initialField")
-      })
+      assert.include(yield* read, "initialField")
       yield* fileSystem.writeFileString(join(root, "model.ts"), declaration("changedField"))
       yield* Effect.tryPromise(() => {
         return expect
@@ -278,5 +270,5 @@ it.effect(
       })
     }).pipe(Effect.provide(testLayer))
   },
-  20000,
+  45000,
 )

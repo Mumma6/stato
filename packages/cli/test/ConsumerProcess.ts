@@ -86,15 +86,21 @@ export const withServer = Effect.fn("test.withArchiveServer")(function* <Failure
 ) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
   const child = yield* spawner.spawn(
-    ChildProcess.make("pnpm", [command, "--port", String(port)], {
-      cwd: root,
-      extendEnv: true,
-      env: { NODE_PATH: "", NODE_OPTIONS: "" },
-    }),
+    ChildProcess.make(
+      process.execPath,
+      ["./node_modules/@stato/cli/bin/stato.js", command, "--port", String(port)],
+      {
+        cwd: root,
+        extendEnv: true,
+        env: { NODE_PATH: "", NODE_OPTIONS: "" },
+      },
+    ),
   )
 
   yield* child.all.pipe(Stream.runDrain, Effect.forkScoped)
   yield* verify
   yield* child.kill({ killSignal: "SIGINT" })
-  yield* child.exitCode.pipe(Effect.timeout("10 seconds"))
+  const code = yield* child.exitCode.pipe(Effect.timeout("10 seconds"))
+
+  assert.strictEqual(Number(code), 130)
 })
