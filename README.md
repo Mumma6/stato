@@ -27,22 +27,9 @@
 
 ## Quick start
 
-Stato is in preview. To create a site today, [use a local package bundle](apps/docs/content/guides/try-locally.md#try-a-site-of-your-own). The npm commands below show the intended release workflow.
+Stato is in preview. [Create a starter from the local package bundle](apps/docs/content/guides/try-locally.md#try-a-site-of-your-own) with Node.js 24.15 and pnpm 10.18.0.
 
-With Node.js 24.15 or later in the 24.x line, create a project:
-
-```sh
-mkdir my-docs
-cd my-docs
-npm init -y
-npm install -D stato
-npm pkg set "type=module" \
-  "scripts.dev=stato dev" \
-  "scripts.build=stato build"
-mkdir content
-```
-
-Add `stato.config.ts`:
+The starter includes a `stato.config.ts` you can make your own:
 
 ```ts
 export default {
@@ -62,7 +49,7 @@ title: My project
 Explain what your project does.
 ```
 
-Run `npm run dev` and open the printed URL. Save a new Markdown file to add another page. Run `npm run build` to validate and write the site to `dist/`.
+Run `pnpm dev` and open the printed URL. Save a new Markdown file to add another page. Run `pnpm build` to validate and write the site to `dist/`.
 
 ## Document your Effect app
 

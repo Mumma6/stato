@@ -19,6 +19,7 @@ Open the address printed in the terminal. The documentation and examples on this
 Create a bundle from the checkout. Use a new directory for the bundle and another for the new site.
 
 ```sh
+pnpm install --frozen-lockfile
 pnpm package:local ../stato-packages --references
 cd ../stato-packages
 pnpm install
@@ -32,4 +33,4 @@ Edit `content/index.md`. The project has its own copy of the framework archives 
 
 ## Add Effect references
 
-The optional adapter is available in the bundle created above. From the new project, use the reference install command in its README. Then follow [Schema references](/guides/schema-references/) for your first reference or [Document an Effect API](/guides/document-an-effect-api/) for a complete contract example. In the API walkthrough, skip its npm install step and use the archive-installed CLI and adapter.
+The optional adapter is available in the bundle created above. From the new project, use the reference install command in its README. Then follow [Schema references](/guides/schema-references/) for your first reference or [Document an Effect API](/guides/document-an-effect-api/) for a complete contract example.
