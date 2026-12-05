@@ -75,6 +75,12 @@ Stato reads structure and annotations; static generation does not decode sample 
 
 See the real [StatoConfig reference](/reference/config/) and [PageMetadata reference](/reference/page-metadata/) generated from Stato's core definitions.
 
+## Import a Schema from another workspace package
+
+For static Schema references, a contracts package can use Effect 4.1.0 while Stato uses Effect 4.2.0. Import the original Schema and use it directly in the `satisfies References` selection above. Stato checks that the exported value is a Schema and inspects it during the build. This combination is tested for structs, optional fields and string length constraints.
+
+This compatibility applies to static Schema selections. For interactive Schema explorers, HttpApi and RPC, use the Effect version supported by your Stato release. With Stato 0.1.2, align the versions to use `satisfies References` across packages.
+
 ## Link and embed
 
 Link to the selected name from Markdown:

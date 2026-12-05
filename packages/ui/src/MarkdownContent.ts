@@ -61,7 +61,13 @@ export const MarkdownContent = <M>(
 
         return html[`h${node.level}`]
           .attrs({ id: heading.id, "aria-label": heading.text })
-          .children(content, SectionLink(html, heading))
+          .children(
+            (heading.aliases ?? []).map((id) => {
+              return html.span.attrs({ id, "aria-hidden": "true" }).children()
+            }),
+            content,
+            SectionLink(html, heading),
+          )
       },
       Link: (html, node, content) => {
         return Markdown.defaultViews.Link(

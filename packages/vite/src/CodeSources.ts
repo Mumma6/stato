@@ -231,7 +231,7 @@ export const loadCodeSources = Effect.fn("stato.loadCodeSources")(function* (
 
       return {
         ...page,
-        document: { ...page.document, ...markdownFacts(document) },
+        document: { ...page.document, text: markdownFacts(document).text },
         body: new MarkdownBody({ document }),
       }
     }),

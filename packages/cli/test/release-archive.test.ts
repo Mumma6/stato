@@ -4,6 +4,7 @@ import { Array, Config, Effect, FileSystem, Option, Path, Schema } from "effect"
 import { packageRelease } from "../src/PackageRelease.js"
 import { freePort, readPage, runProcess, withServer } from "./ConsumerProcess.js"
 
+import { checkMixedEffectConsumer } from "./MixedEffectConsumer.js"
 import { checkReleaseBrowser } from "./ReleaseBrowser.js"
 
 const Published = Schema.fromJsonString(
@@ -254,6 +255,8 @@ export default {site:{title:"Released docs",footer:"Reader handbook"},aliases:{"
       const broken = yield* runProcess(root, "npm", ["run", "build"], 1)
       assert.include(broken, "index.md")
       assert.include(broken, "uniqueheadingtoken-3")
+
+      yield* checkMixedEffectConsumer(archive)
     }).pipe(Effect.provide(NodeServices.layer))
   },
   { timeout: 120000 },

@@ -69,6 +69,21 @@ Paths ending in `.md` resolve from the referring source file. Other local URLs r
 
 Heading anchors derive from their text. Repeated headings receive unique suffixes; Unicode heading text is supported. Use the heading's `#` link or table of contents to obtain its current address. Renaming a heading can change incoming links.
 
+### Keep old heading links
+
+When renaming a heading or moving a page to Stato, add `headingAliases` to that page's frontmatter. Copy the new ID from the heading's `#` link and write each pair as `old-id=canonical-id`, without the leading `#`. Separate multiple pairs with commas.
+
+```md
+---
+title: Flowmark workflow
+headingAliases: connect--understand--improve-memory--verify-changes=connect-understand-improve-memory-verify-changes
+---
+
+## Connect → Understand → Improve Memory → Verify Changes
+```
+
+Both URLs reach the same heading in the static HTML. The table of contents and the heading's share link use the canonical ID. Stato accepts internal links to either ID and reports missing targets, duplicate aliases and collisions with existing page anchors at build time. IDs in these pairs can contain Unicode letters, marks and numbers, underscores, and hyphens. This option requires a release newer than 0.1.2.
+
 Routes that differ only by letter case collide on some static hosts. Stato reports both source files during the build.
 
 Stato checks local documents, anchors and public asset targets, and reports duplicate routes and unsafe local paths. External HTTP(S), mail and telephone links are preserved without network checks. Generated definitions can use [stable reference links](./rpc.md#stable-reference-links).

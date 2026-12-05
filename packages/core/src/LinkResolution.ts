@@ -175,8 +175,8 @@ export const resolveLink = (
       "content",
       ...(page.metadata.layout === "landing" ? [] : ["sidebar"]),
       "top",
-      ...Array.map(page.headings, (heading) => {
-        return heading.id
+      ...Array.flatMap(page.headings, (heading) => {
+        return [heading.id, ...(heading.aliases ?? [])]
       }),
       ...(page.metadata.layout !== "landing" &&
       Array.some(page.headings, (heading) => {

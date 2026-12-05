@@ -21,4 +21,18 @@ export const References = Schema.Struct({
   ),
 )
 
-export type References = typeof References.Type
+type DecodedReferences = typeof References.Type
+type DecodedSchema = typeof SchemaDefinition.Type
+
+/** Static Schema selections use Effect's schema marker across compatible versions.
+ * The build still validates and inspects the actual schema before publishing.
+ */
+export type References = Omit<DecodedReferences, "schemas"> & {
+  readonly schemas?: ReadonlyArray<
+    Omit<DecodedSchema, "schema"> & {
+      readonly schema: Pick<Schema.Top, "~effect/Schema/Schema"> & {
+        readonly ast: { readonly _tag: string }
+      }
+    }
+  >
+}
