@@ -1040,3 +1040,27 @@ pre:focus-visible {
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
+
+.stato-wire-reading {
+  overflow-wrap: anywhere;
+}
+.stato-wire-reading > p,
+.stato-wire-fields dd,
+.stato-wire-fields dd p {
+  margin-block: var(--stato-space-2);
+}
+.stato-wire-fields {
+  margin-inline: 0;
+}
+.stato-wire-fields > div {
+  padding-block: var(--stato-space-3);
+  border-block-start: var(--stato-line);
+}
+.stato-wire-fields dd {
+  margin-inline-start: 0;
+}
+.stato-wire-reading summary {
+  cursor: pointer;
+  font-size: var(--stato-small-size);
+  color: var(--stato-muted);
+}

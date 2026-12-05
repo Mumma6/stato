@@ -60,6 +60,8 @@ These links connect selected schemas and API contracts using the same deployment
 
 The generated page contains static HTML, including its endpoint navigation and schema details. Download OpenAPI JSON for use with other tooling. The JSON file is emitted beside its documentation page, receives the deployment base and is omitted when the API is a production draft. A public file cannot replace it.
 
+In the local release candidate, read a parameter's allowed string values beside its name. For a request or response with a named model, follow its type link to the fields in the same API reference. An array links to its item model. Fields show their required status, supported string-length limits and descriptions. **View JSON** opens the exact definition with the keyboard or pointer, including with JavaScript disabled. For compound schemas, streaming media and other shapes without a complete compact reading, the page displays the original JSON directly.
+
 JSON Schema shows the wire representation chosen by Effect's converter. Named schemas have separate Effect reference pages for their structural details. Conversion errors identify the selected definition module and API name. The updated renderer includes parameters declared on a Path Item in every operation. An operation can override a parameter with the same name and location. The reader sees whether the effective header, query or path parameter is required. Use inline path items and parameter objects in custom OpenAPI overrides. A reference in either position produces a build diagnostic. Version 0.1.0 only displays operation-level parameters.
 
 ## Keep execution separate

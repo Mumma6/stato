@@ -46,6 +46,12 @@ const checkRegistration = Effect.fnUntraced(function* (root: string, minimum: nu
     })
   })
 
+  const api = yield* fileSystem.readFileString(
+    path.join(root, "dist/reference/catalog-api/index.html"),
+  )
+  assert.include(api, `at least ${minimum} Unicode code points`)
+  assert.include(api, ">Array of Book</a>")
+  assert.include(api, ">RegisterReader</a>")
   const spec = yield* fileSystem
     .readFileString(path.join(root, "dist/reference/catalog-api/openapi.json"))
     .pipe(Effect.flatMap(Schema.decodeUnknownEffect(registrationExport)))

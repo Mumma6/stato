@@ -1,5 +1,7 @@
-import { Array, Predicate, Record } from "effect"
+import { Array, type HashMap, Predicate, Record } from "effect"
 import type { OpenApi } from "effect/http-api"
+
+import { wireReading } from "./HttpApiWireReading.js"
 
 export const json = (value: unknown): string => {
   return JSON.stringify(value, null, 2) ?? "null"
@@ -24,11 +26,17 @@ export const componentRefs = (value: unknown): ReadonlyArray<string> => {
   ])
 }
 
-export const media = (content: OpenApi.OpenApiSpecContent) => {
+export const describeWireSchema = (schema: unknown, anchors: HashMap.HashMap<string, string>) => {
+  const reading = wireReading(schema, anchors)
+  return reading ? { schema: json(schema), reading } : { schema: json(schema) }
+}
+
+export const media = (
+  content: OpenApi.OpenApiSpecContent,
+  anchors: HashMap.HashMap<string, string>,
+) => {
   return Array.map(Record.toEntries(content), ([contentType, value]) => {
-    return {
-      contentType,
-      schema: json(value),
-    }
+    const reading = Object.keys(value).length === 1 ? wireReading(value.schema, anchors) : undefined
+    return { contentType, schema: json(value), ...(reading ? { reading } : {}) }
   })
 }

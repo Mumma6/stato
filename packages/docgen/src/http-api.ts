@@ -11,7 +11,7 @@ import { HttpApiDefinition, HttpApiReferenceError } from "./HttpApiDefinition.js
 export { HttpApiDefinition, HttpApiReferenceError } from "./HttpApiDefinition.js"
 
 import { httpApiOperations } from "./HttpApiOperations.js"
-import { componentRefs, json, media } from "./HttpApiWire.js"
+import { componentRefs, describeWireSchema, json, media } from "./HttpApiWire.js"
 import type { SchemaDefinition } from "./index.js"
 import { referenceIdentifiers } from "./ReferenceIdentities.js"
 
@@ -145,16 +145,16 @@ export const generateHttpApiReference = Effect.fn("stato.generateHttpApiReferenc
                 location: parameter.in,
                 required: parameter.required,
                 description: parameter.description ?? "",
-                schema: json(parameter.schema),
+                ...describeWireSchema(parameter.schema, componentAnchors),
               }
             }),
-            request: media(operation.requestBody?.content ?? {}),
+            request: media(operation.requestBody?.content ?? {}, componentAnchors),
             requestRequired: operation.requestBody?.required ?? false,
             responses: Array.map(Record.toEntries(operation.responses), ([status, response]) => {
               return {
                 status: String(status),
                 description: response.description,
-                content: media(response.content ?? {}),
+                content: media(response.content ?? {}, componentAnchors),
                 headers: json(response.headers ?? {}),
               }
             }),
@@ -165,7 +165,7 @@ export const generateHttpApiReference = Effect.fn("stato.generateHttpApiReferenc
           return {
             id: Option.getOrThrow(HashMap.get(componentAnchors, name)),
             name,
-            schema: json(schema),
+            ...describeWireSchema(schema, componentAnchors),
             links: linksFor(Array.dedupe([name, ...componentRefs(schema)])),
           }
         }),

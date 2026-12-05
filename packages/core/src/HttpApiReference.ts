@@ -2,7 +2,33 @@ import { Schema } from "effect"
 
 const ReferenceLink = Schema.Struct({ label: Schema.String, target: Schema.String })
 
-const ApiMedia = Schema.Struct({ contentType: Schema.String, schema: Schema.String })
+const WireType = Schema.Struct({
+  label: Schema.String,
+  target: Schema.optionalKey(Schema.String),
+})
+
+export const HttpApiWireReading = Schema.Struct({
+  ...WireType.fields,
+  fields: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        name: Schema.String,
+        required: Schema.Boolean,
+        description: Schema.String,
+        type: WireType,
+      }),
+    ),
+  ),
+})
+
+export type HttpApiWireReading = typeof HttpApiWireReading.Type
+
+const WireSchema = {
+  schema: Schema.String,
+  reading: Schema.optionalKey(HttpApiWireReading),
+}
+
+const ApiMedia = Schema.Struct({ contentType: Schema.String, ...WireSchema })
 
 export const HttpApiOperation = Schema.Struct({
   id: Schema.String,
@@ -20,7 +46,7 @@ export const HttpApiOperation = Schema.Struct({
       location: Schema.String,
       required: Schema.Boolean,
       description: Schema.String,
-      schema: Schema.String,
+      ...WireSchema,
     }),
   ),
   request: Schema.Array(ApiMedia),
@@ -46,7 +72,7 @@ export const HttpApiContent = Schema.Struct({
     Schema.Struct({
       id: Schema.String,
       name: Schema.String,
-      schema: Schema.String,
+      ...WireSchema,
       links: Schema.Array(ReferenceLink),
     }),
   ),

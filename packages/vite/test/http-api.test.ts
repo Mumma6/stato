@@ -55,6 +55,18 @@ it.effect(
       assert.isNotNull(
         window.document.querySelector('#post-users > .stato-section-link[href="#post-users"]'),
       )
+      const operation = window.document.getElementById("post-users")?.closest("section")
+      const model = operation?.querySelector('.stato-api-media a[href="/docs/api/#user-schema"]')
+      assert.strictEqual(model?.textContent, "User")
+      const definition = window.document.getElementById("user-schema")?.closest("section")
+      assert.strictEqual(definition?.querySelector("dt")?.textContent, "name")
+      assert.include(definition?.querySelector("dd")?.textContent ?? "", "Required · string")
+      const disclosure = operation?.querySelector(".stato-api-media details")
+      assert.isFalse(disclosure?.hasAttribute("open"))
+      assert.include(
+        disclosure?.querySelector("code")?.textContent ?? "",
+        "#/components/schemas/User",
+      )
       assert.include(html, 'href="/docs/user/"')
       assert.include(html, 'href="/docs/api/openapi.json"')
       assert.include(html, 'href="/docs/guide/"')
