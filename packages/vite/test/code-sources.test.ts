@@ -161,7 +161,7 @@ it.live(
             .toContain(text)
         })
       }
-      yield* waitFor("Cannot resolve code source")
+      expect(yield* read()).toContain("Cannot resolve code source")
       yield* fileSystem.writeFileString(
         join(root, "snippets/actual.ts"),
         '// Original source\nconst example = "original"',

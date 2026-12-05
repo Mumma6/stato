@@ -165,7 +165,7 @@ it.effect(
         })
       }
 
-      yield* contains("originalField")
+      assert.include(yield* read(url), "originalField")
       assert.include(yield* read(`${url}openrpc.json`), "originalField")
       yield* fileSystem.writeFileString(join(root, "contracts.ts"), definitions("updatedField"))
       yield* contains("updatedField")

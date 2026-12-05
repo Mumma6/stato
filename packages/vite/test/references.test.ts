@@ -173,7 +173,6 @@ it.effect(
       const { root, fileSystem } = yield* fixture("stato-reference-reload-")
 
       yield* fileSystem.writeFileString(join(root, "package.json"), '{"type":"module"}')
-      yield* fileSystem.makeDirectory(join(root, "node_modules"))
       yield* fileSystem.makeDirectory(join(root, "content"))
       yield* fileSystem.writeFileString(
         join(root, "content/guide.md"),

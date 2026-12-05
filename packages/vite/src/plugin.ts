@@ -16,6 +16,7 @@ import { searchClientIdentifier, searchClientPlaceholder } from "./SearchRenderi
 import { SiteCompiler } from "./SiteCompiler.js"
 
 const compilerLayer = SiteCompiler.layer.pipe(Layer.provide(NodeFileSystem.layer))
+const viteTemporaryConfig = /\.[cm]?[jt]s\.timestamp-\d+-[\da-f]+\.mjs$/u
 
 export const stato = (options: StatoOptions = {}): Plugin => {
   const notFoundHtml = Ref.makeUnsafe<string | undefined>(undefined)
@@ -204,6 +205,11 @@ export const stato = (options: StatoOptions = {}): Plugin => {
       )
 
       const isRelevant = (file: string) => {
+        // Vite writes beside the config if no node_modules directory is available.
+        if (viteTemporaryConfig.test(path.basename(file))) {
+          return false
+        }
+
         return Array.some(Ref.getUnsafe(watched), (entry) => {
           return file === entry || file.startsWith(`${entry}${path.sep}`)
         })

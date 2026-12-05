@@ -230,7 +230,7 @@ it.effect(
         })
       }
 
-      yield* contains("originalField")
+      assert.include(yield* read, "originalField")
       yield* fileSystem.writeFileString(join(root, "contracts.ts"), definitions("updatedField"))
       yield* contains("updatedField")
       yield* fileSystem.writeFileString(
