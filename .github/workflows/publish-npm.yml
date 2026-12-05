@@ -7,7 +7,6 @@ on:
         description: Version to pack and verify
         required: true
         type: string
-        default: "0.1.0"
       publish:
         description: Publish the verified archive through npm Trusted Publishing
         required: true
@@ -79,4 +78,4 @@ jobs:
           if [[ "$RELEASE_VERSION" == *-* ]]; then
             tag=alpha
           fi
-          npm publish "$RUNNER_TEMP/stato-release/stato-docs-$RELEASE_VERSION.tgz" --access public --tag "$tag" --provenance
+          npm publish "$RUNNER_TEMP/stato-release/stato-docs-$RELEASE_VERSION.tgz" --access public --tag "$tag" --provenance --ignore-scripts

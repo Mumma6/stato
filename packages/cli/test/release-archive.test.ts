@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node"
 import { assert, it } from "@effect/vitest"
-import { Config, Effect, FileSystem, Option, Path, Schema } from "effect"
+import { Array, Config, Effect, FileSystem, Option, Path, Schema } from "effect"
 import { packageRelease } from "../src/PackageRelease.js"
 import { freePort, readPage, runProcess, withServer } from "./ConsumerProcess.js"
 
@@ -78,6 +78,18 @@ it.live(
         yield* fileSystem.readFileString(path.join(root, "dist/index.html")),
         "Your documentation starts here.",
       )
+      const assets = path.join(root, "dist/assets")
+      const client = Array.findFirst(yield* fileSystem.readDirectory(assets), (file) => {
+        return file.startsWith("_stato-search-client-") && file.endsWith(".js")
+      })
+
+      assert.isTrue(Option.isSome(client), "Search should emit a client entry")
+
+      if (Option.isSome(client)) {
+        const script = yield* fileSystem.readFileString(path.join(assets, client.value))
+
+        assert.isAbove(script.trim().length, 0, "The search entry must launch the browser app")
+      }
 
       const port = yield* freePort
       const address = `http://localhost:${port}/`

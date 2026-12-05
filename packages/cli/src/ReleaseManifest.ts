@@ -146,6 +146,5 @@ export const releaseManifest = Effect.fnUntraced(function* (
     peerDependenciesMeta,
     publishConfig: { access: "public", registry: "https://registry.npmjs.org/" },
     files: ["bin", "dist", "framework"],
-    sideEffects: ["./framework/theme/style.css"],
   }
 })
