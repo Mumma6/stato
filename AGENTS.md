@@ -12,6 +12,7 @@ Keep Stato's deployment configuration and provider dependencies in `infrastructu
 - Put shared presentation in `packages/ui`, visual defaults in `packages/theme`, and compilation or prerender integration in `packages/vite` when the corresponding feature lands. Develop framework components in UI. Stato docs demonstrate the components through the actual consumer pipeline. Keep component fixtures and native interaction/hydration tests in packages/ui/test; do not add a parallel preview app without a concrete unmet need.
 - Keep each workspace private. Use `workspace:*` for local dependencies. Add exact third-party versions to the pnpm catalog and use `catalog:` in package manifests. Commit the lockfile with dependency changes.
 - Add an export, build task or dependency when it has a caller.
+- Keep standalone examples under `examples/` with published consumer dependencies. Verify them in a temporary directory outside the workspace. The basic workspace remains the repository's Markdown fixture.
 
 ## TypeScript and Effect
 

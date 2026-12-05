@@ -18,7 +18,7 @@
   ·
   <a href="https://stato-docs.moarte6.workers.dev/guides/effect-references/">Effect references</a>
   ·
-  <a href="examples/basic">Example project</a>
+  <a href="examples">Examples</a>
   ·
   <a href="https://www.npmjs.com/package/stato-docs">npm</a>
 </p>
@@ -71,6 +71,12 @@ Once your site works, [connect your Effect app](https://stato-docs.moarte6.worke
 - [Schema](https://stato-docs.moarte6.workers.dev/guides/schema-references/) for fields, checks, embeds and interactive validation.
 - [HttpApi](https://stato-docs.moarte6.workers.dev/guides/http-api/) and [RPC](https://stato-docs.moarte6.workers.dev/guides/rpc/) for operations, inputs, errors and downloadable contracts.
 - [Verified examples](https://stato-docs.moarte6.workers.dev/guides/verified-examples/) for code readers can copy with confidence.
+
+## Examples
+
+- [Markdown site](examples/basic) for pages, navigation and static assets.
+- [Effect Schema](examples/effect-schema) for a generated reference and browser validation.
+- [Effect HttpApi](examples/effect-http-api) for an API contract, linked schemas and an OpenAPI download.
 
 ## Develop Stato
 

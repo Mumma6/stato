@@ -1,0 +1,20 @@
+{
+  "name": "stato-example-effect-schema",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "dev": "stato dev",
+    "build": "stato build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "effect": "4.2.0"
+  },
+  "devDependencies": {
+    "stato-docs": "^0.1.0",
+    "typescript": "7.0.2"
+  }
+}

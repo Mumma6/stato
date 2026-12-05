@@ -32,4 +32,6 @@ Follow [Document an Effect API](./document-an-effect-api.md) for a complete exam
 
 You choose which definitions to publish. A site with only Markdown uses the same writing and build workflow.
 
+Browse the [example projects](https://github.com/Mumma6/stato/tree/main/examples) for complete Markdown, Effect Schema and HttpApi sites.
+
 To work on Stato itself, see [Develop from source](./try-locally.md).
