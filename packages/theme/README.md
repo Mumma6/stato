@@ -32,4 +32,4 @@ The workspace exports `@stato/theme/style.css`. The npm package exposes the same
 
 From the repository root, run `pnpm build` and `pnpm check`, then inspect `pnpm dev` in light/dark mode and mobile/desktop widths. Keep ordinary reading and native navigation usable without scripts.
 
-See [customization](../../apps/docs/content/guides/customization.md) for tokens and styling conventions. Enable `themePicker` in your site configuration to offer persisted System, Light and Dark choices.
+See [customization](https://stato-docs.moarte6.workers.dev/guides/customization/) for tokens and styling conventions. Enable `themePicker` in your site configuration to offer persisted System, Light and Dark choices.

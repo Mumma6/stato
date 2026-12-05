@@ -2,9 +2,12 @@ packages:
   - apps/*
   - packages/*
   - examples/*
+  - infrastructure/*
 
 catalog:
+  "@alchemy.run/cloudflare": 2.0.0-beta.88
   "@biomejs/biome": 2.6.10
+  alchemy: 2.0.0-beta.88
   shiki: 4.6.0
   "@effect/docgen": 4.2.0
   "@effect/doctest": 4.2.0

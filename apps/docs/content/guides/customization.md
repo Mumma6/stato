@@ -71,7 +71,7 @@ CSS follows system appearance when browser scripts are off.
 
 Font stacks fall back to local system fonts; Stato requires no external font service. Put a font or image you supply in `public/`. Relative URLs in overrides resolve from the emitted `stato.css` under the site's base, so `url("./fonts/example.woff2")` refers to `public/fonts/example.woff2`.
 
-Keep reading width comfortable and verify mobile layout, keyboard focus, code scrolling and both palettes after styling changes. Custom component imports and a public theme/plugin API are future work.
+Keep reading width comfortable and verify mobile layout, keyboard focus, code scrolling and both palettes after styling changes.
 
 ## Table cell width
 

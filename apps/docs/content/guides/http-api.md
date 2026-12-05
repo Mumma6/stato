@@ -54,13 +54,13 @@ Set `references` to that module path in `stato.config.ts`. The earlier schemaRef
 
 Give shared schemas unique identifier annotations and select them in the same reference module. OpenAPI component references link to the corresponding JSON Schema section and, when selected, the Effect Schema page. Use the same identifier for the same logical schema. Ambiguous selected identifiers fail with a diagnostic. Anonymous schemas remain visible inline but do not get an inferred cross-page identity.
 
-These links use the same document index, deployment base, draft policy and broken-link checks as Markdown. They currently connect schemas and API contracts. The same selected schemas can also be reused by [RPC references](./rpc.md). Service relationships and undeclared error relationships remain future work.
+These links connect selected schemas and API contracts using the same deployment base, draft policy and broken-link checks as Markdown. Reuse the same selected schemas in [RPC references](./rpc.md).
 
 ## Read and export
 
 The generated page contains static HTML, including its endpoint navigation and schema details. Download OpenAPI JSON for use with other tooling. The JSON file is emitted beside its documentation page, receives the deployment base and is omitted when the API is a production draft. A public file cannot replace it.
 
-JSON Schema shows the wire representation chosen by Effect's converter. It does not reproduce every Effect validation rule or transformation. Named schemas retain their separate Effect reference pages. Conversion errors identify the selected definition module and API name. Path-item references introduced by custom OpenAPI overrides are not yet supported by the reading projection.
+JSON Schema shows the wire representation chosen by Effect's converter. Named schemas have separate Effect reference pages for their structural details. Conversion errors identify the selected definition module and API name. Use inline path items in custom OpenAPI overrides so Stato can render their operations.
 
 ## Keep execution separate
 
@@ -96,7 +96,7 @@ export default {
 }
 ```
 
-The input is the original Schema, not duplicated field declarations. Its decoded value is passed to the typed client callback; HttpApiClient owns wire encoding and success/error decoding. For a method with parameters or query data, select a Schema describing that input and pass its decoded parts to the corresponding typed method. This first API deliberately uses an explicit client callback; it does not dynamically reconstruct arbitrary methods from OpenAPI JSON. The operation ID must match the selected reference, and the callback must call that operation. Stato validates identity/operation presence, not equivalence between independently supplied definitions.
+The form uses the original Schema. It passes the decoded value to the typed client callback. HttpApiClient handles wire encoding and success/error decoding. For a method with parameters or query data, describe the input in a Schema and pass its decoded parts to the corresponding typed method. Match the operation ID to the selected reference and call the same operation in the callback. Stato validates the reference identity and operation ID.
 
 Only this explicit module and its imports are bundled. Keep it separate from server bootstrap, credentials and production Services. Input decoders require no services; callbacks may require HttpClient only. Use its supplied transport with API-relative paths and no baseUrl override. Targets must be absolute HTTP(S) URLs without embedded credentials, query or fragment. A target path prefix is allowed and is independent of the documentation base.
 
@@ -104,16 +104,8 @@ Choose Try this endpoint, edit test values, then choose Send request. Opening th
 
 Browser modules and callbacks are trusted code. They can perform their own effects or bypass the supplied transport; these policies govern the supplied HttpClient rather than sandboxing arbitrary TypeScript. Never embed production secrets. A cross-origin target must allow the documentation site's origin and selected methods/headers through CORS. HTTPS documentation also requires a target allowed by the browser's mixed-content policy. Cancellation stops waiting and reading; it cannot undo server-side changes already made.
 
-## Run Stato's local test target
+## Read an example contract
 
-The generated [Users API](/reference/users-api/#post-users) demonstrates the original CreateUser contract. From the repository root, run:
+Open the generated [Users API](/reference/users-api/#post-users) to see a request body, the response schema and the OpenAPI download. In your own documentation, configure the explorer with a test endpoint reachable from the reader's browser.
 
-```sh
-pnpm dev
-# In a separate terminal:
-pnpm --filter @stato/docs dev:api
-```
-
-The optional fixture listens on 127.0.0.1:4174 and accepts browser origins on localhost:5173 (dev) and localhost:4173 (built preview). It returns the deterministic user ID demo-user, logs submitted requests and stores nothing. It starts only through the explicit command and releases its server on shutdown. Root pnpm dev still starts only docs. The fixture is never imported into the browser or started during a build.
-
-Static operation reading, links and OpenAPI downloads remain complete without JavaScript or with enhanceContent: false. Ordinary Markdown and reference-only projects require no target or explorer configuration. RPC requests and automatically derived multi-part operation editors are later work.
+Operation details, links and OpenAPI downloads work without JavaScript or with `enhanceContent: false`. Configure a target when you want readers to send requests from the explorer.

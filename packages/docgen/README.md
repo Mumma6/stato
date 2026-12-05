@@ -10,7 +10,7 @@ In a Stato site that uses the matching Effect version:
 npm install -D stato-docs effect@4.2.0
 ```
 
-Use `import type { References } from "stato-docs/references"` in a definition-only `references.ts` module, then select that module in `stato.config.ts`. See the [Effect integration guide](../../apps/docs/content/guides/effect-references.md).
+Use `import type { References } from "stato-docs/references"` in a definition-only `references.ts` module, then select that module in `stato.config.ts`. See the [Effect integration guide](https://stato-docs.moarte6.workers.dev/guides/effect-references/).
 
 ## Workspace entry points
 
@@ -33,7 +33,7 @@ Static Schema/HttpApi/RPC consumers are verified with TypeScript 7.0.2 and do no
 
 The compatible tool pins are 4.2.0. The optional parser/checker boundary currently uses TypeScript 5.9.3, while the rest of the workspace uses 7.0.2. Optional peer requirements are declared in [package.json](package.json). Do not float these independently.
 
-Core, search and docgen import no Effect UI, DOM, Vite or theme code. A public plugin registry, arbitrary application scanning and inferred production service graphs are not implemented.
+Core, search and docgen stay independent of Effect UI, the DOM, Vite and the theme. Each reference starts from an explicit source selection.
 
 ## Work on this package
 
@@ -45,4 +45,4 @@ pnpm --filter @stato/docgen typecheck
 pnpm --filter @stato/docgen test
 ```
 
-Follow the [Schema](../../apps/docs/content/guides/schema-references.md), [HttpApi](../../apps/docs/content/guides/http-api.md), [RPC](../../apps/docs/content/guides/rpc.md) and [verified-example](../../apps/docs/content/guides/verified-examples.md) guides for consumer configuration.
+Follow the [Schema](https://stato-docs.moarte6.workers.dev/guides/schema-references/), [HttpApi](https://stato-docs.moarte6.workers.dev/guides/http-api/), [RPC](https://stato-docs.moarte6.workers.dev/guides/rpc/) and [verified-example](https://stato-docs.moarte6.workers.dev/guides/verified-examples/) guides for consumer configuration.

@@ -1,0 +1,19 @@
+{
+  "name": "@stato/documentation-infrastructure",
+  "private": true,
+  "description": "Alchemy deployment configuration for Stato's own documentation website.",
+  "type": "module",
+  "scripts": {
+    "build:site": "pnpm -w exec turbo run build --filter=@stato/docs",
+    "typecheck": "tsc -p tsconfig.json",
+    "plan": "pnpm run build:site && alchemy plan --stage production",
+    "deploy": "pnpm run build:site && alchemy deploy --stage production"
+  },
+  "devDependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@effect/platform-node": "catalog:",
+    "alchemy": "catalog:",
+    "effect": "catalog:",
+    "typescript": "catalog:"
+  }
+}

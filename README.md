@@ -8,13 +8,15 @@
 
 <p align="center">
   Write guides in Markdown and generate reference pages from the Effect definitions your app already uses.
-  Publish both in one static site with shared navigation and search.
+  Publish both in one static site with shared navigation and a page directory.
 </p>
 
 <p align="center">
-  <a href="apps/docs/content/guides/getting-started.md">Get started</a>
+  <a href="https://stato-docs.moarte6.workers.dev/">Documentation</a>
   ·
-  <a href="apps/docs/content/guides/effect-references.md">Effect references</a>
+  <a href="https://stato-docs.moarte6.workers.dev/guides/getting-started/">Get started</a>
+  ·
+  <a href="https://stato-docs.moarte6.workers.dev/guides/effect-references/">Effect references</a>
   ·
   <a href="examples/basic">Example project</a>
   ·
@@ -24,7 +26,7 @@
 ![Stato’s homepage showing how a Markdown file becomes a documentation page](apps/docs/media/stato-landing.jpg)
 
 - **Start with Markdown.** Add pages to your repo and get file-based routes, checked links, syntax highlighting and a default theme.
-- **Keep references tied to your code.** Generate searchable pages from Effect Schema, HttpApi and RPC definitions. Each build picks up changes to the definitions you selected.
+- **Keep references tied to your code.** Generate linked pages from Effect Schema, HttpApi and RPC definitions. Each build picks up changes to the definitions you selected.
 - **Give readers something to try.** Embed a Schema, let readers validate input or add a request example for a test endpoint. The docs themselves are portable static HTML.
 
 ## Quick start
@@ -62,15 +64,13 @@ Explain what your project does.
 
 Open the printed URL. Save a new Markdown file to add another page. Run `pnpm build` to validate and write the site to `dist/`.
 
-In npm version `0.1.0`, search opens a browsable page directory. Interactive filtering is fixed on the repository's main branch. See [navigation and search](apps/docs/content/guides/reading.md#local-search).
-
 ## Document your Effect app
 
-Once your site works, [connect your Effect app](apps/docs/content/guides/document-an-effect-api.md). Select your existing contracts in `references.ts`, then point `stato.config.ts` at that file. Stato builds the reference from the definition. Your Markdown guide can link to it by name, and changes to the contract appear on the next build.
+Once your site works, [connect your Effect app](https://stato-docs.moarte6.workers.dev/guides/document-an-effect-api/). Select your existing contracts in `references.ts`, then point `stato.config.ts` at that file. Stato builds the reference from the definition. Your Markdown guide can link to it by name, and changes to the contract appear on the next build.
 
-- [Schema](apps/docs/content/guides/schema-references.md) for fields, checks, embeds and interactive validation.
-- [HttpApi](apps/docs/content/guides/http-api.md) and [RPC](apps/docs/content/guides/rpc.md) for operations, inputs, errors and downloadable contracts.
-- [Verified examples](apps/docs/content/guides/verified-examples.md) for code readers can copy with confidence.
+- [Schema](https://stato-docs.moarte6.workers.dev/guides/schema-references/) for fields, checks, embeds and interactive validation.
+- [HttpApi](https://stato-docs.moarte6.workers.dev/guides/http-api/) and [RPC](https://stato-docs.moarte6.workers.dev/guides/rpc/) for operations, inputs, errors and downloadable contracts.
+- [Verified examples](https://stato-docs.moarte6.workers.dev/guides/verified-examples/) for code readers can copy with confidence.
 
 ## Develop Stato
 

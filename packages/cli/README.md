@@ -14,7 +14,7 @@ It uses native `effect/cli`. `ProjectInitializer` owns safe file creation; `Site
 | `stato preview [--root <path>] [--port <number>]` | Serve an existing build; default port 4173.                    |
 | `stato --help`                                    | Show native command help; each command also accepts `--help`.  |
 
-Install the CLI in an existing project with `npm install -D stato-docs`, then run `npm exec -- stato --help`. To create a site from scratch, follow [Getting started](../../apps/docs/content/guides/getting-started.md). In the Stato checkout, `pnpm stato` runs the built workspace CLI.
+Install the CLI in an existing project with `npm install -D stato-docs`, then run `npm exec -- stato --help`. To create a site from scratch, follow [Getting started](https://stato-docs.moarte6.workers.dev/guides/getting-started/). In the Stato checkout, `pnpm stato` runs the built workspace CLI.
 
 ## What init creates
 
@@ -45,4 +45,4 @@ Archive tests install the six Markdown runtime packages without repository modul
 
 Consumer tests generate a project outside the monorepo, install/typecheck/build it and exercise dev reload, preview, clear failures and scoped shutdown. The archive fixture also follows a complete Markdown authoring journey: assets, drafts, navigation, renames/deletion, error recovery and production cleanup.
 
-See the [CLI guide](../../apps/docs/content/guides/cli.md) and [source development guide](../../apps/docs/content/guides/try-locally.md).
+See the [CLI guide](https://stato-docs.moarte6.workers.dev/guides/cli/) and [source development guide](https://stato-docs.moarte6.workers.dev/guides/try-locally/).

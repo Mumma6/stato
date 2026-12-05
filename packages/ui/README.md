@@ -35,4 +35,4 @@ pnpm dev
 
 Tests use native Scene/Play and SSR/hydration utilities. Inspect named controls, keyboard behavior and script-free reading after UI changes. Effect UI ships inside the experimental pinned Effect 4.2.0 package; use the pinned upstream guide and verify static rendering, browser hydration and keyboard interaction when upgrading.
 
-Read [content components](../../apps/docs/content/guides/components.md), [Schema Explorer](../../apps/docs/content/guides/schema-references.md) and [HttpApi interactions](../../apps/docs/content/guides/http-api.md) before using advanced entry points.
+Read [content components](https://stato-docs.moarte6.workers.dev/guides/components/), [Schema Explorer](https://stato-docs.moarte6.workers.dev/guides/schema-references/) and [HttpApi interactions](https://stato-docs.moarte6.workers.dev/guides/http-api/) before using advanced entry points.

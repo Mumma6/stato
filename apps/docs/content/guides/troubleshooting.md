@@ -21,7 +21,7 @@ Run `npm run build` to validate configuration, pages and links. If you have enab
 
 ## Markdown, navigation and links
 
-If the search page opens but typing does not filter results, run `npm ls stato-docs` from your project. Version `0.1.0` includes the page directory and has a known filtering issue. See [local search](./reading.md#local-search) for the release status.
+If the search page opens but typing does not filter results, run `npm ls stato-docs` from your project. Sites built with `0.1.0` provide the page directory without interactive filtering. Readers can use the sidebar or their browser's Find command on the page directory.
 
 | Symptom                                          | Next action                                                                                                                        |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -47,8 +47,6 @@ If the search page opens but typing does not filter results, run `npm ls stato-d
 | An explorer is unavailable without scripts         | Static reading remains available. Reader interaction needs JavaScript and `enhanceContent: true`.                                                          |
 | An HttpApi demo cannot reach its target            | Check the configured target, browser CORS/mixed-content rules and whether the test API is running. Documentation dev does not start an API.                |
 | Optional TypeScript/example tooling is unavailable | Follow the [local integration setup](./effect-references.md) and [verification guide](./verified-examples.md); preserve the compatible tool/compiler pins. |
-
-Interactive RPC calls and arbitrary-code execution are outside the current preview. See [features and limits](./features.md) before treating a planned capability as a setup error.
 
 ## Missing pages after hosting
 

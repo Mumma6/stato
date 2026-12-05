@@ -32,4 +32,4 @@ pnpm --filter @stato/core typecheck
 pnpm --filter @stato/core test
 ```
 
-See [setup](../../README.md) and [configuration](../../apps/docs/content/guides/configuration.md).
+See [setup](../../README.md) and [configuration](https://stato-docs.moarte6.workers.dev/guides/configuration/).

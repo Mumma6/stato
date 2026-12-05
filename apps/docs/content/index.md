@@ -16,14 +16,14 @@ title: Project guide
 
 ## Install
 
-Install the package to get started.
+Run `npm install -D stato-docs` to add the `stato` command.
 ```
 
 **Project guide**
 
 ### Install
 
-Install the package to get started.
+Run `npm install -D stato-docs` to add the `stato` command.
 :::
 
 ## Write, preview, publish

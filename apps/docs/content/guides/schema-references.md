@@ -125,4 +125,4 @@ Definition imports execute top-level TypeScript, and official inspection may con
 
 Browser validation runs only after submission, with pending controls, Reset, readable failures and a cooperative three-second timeout. Custom checks are trusted code and may have side effects; blocking synchronous work cannot be preempted by that timeout. No decoded result or generated sample is displayed.
 
-Opaque declarations and custom checks retain visible structural limits. JSON/structural reading cannot reproduce every runtime distinction, brand or callback implementation. Generated examples and structured complex-array/union editors remain future work.
+Opaque declarations and custom checks expose the structure Stato can read from the Schema. Use the original decoder to check behavior defined by a custom callback.

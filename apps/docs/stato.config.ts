@@ -1,7 +1,7 @@
 import type { StatoConfig } from "@stato/core"
 
 export default {
-  site: { title: "Stato" },
+  site: { title: "Stato", url: "https://stato-docs.moarte6.workers.dev" },
   verification: {
     sources: ["content/guides/verified-examples.md", "fixtures/greeting.ts"],
     tsconfig: "tsconfig.json",
@@ -64,7 +64,9 @@ export default {
   styles: ["styles/landing.css"],
   references: "references.ts",
   schemaExplorer: "schema-explorers.ts",
-  httpApiExplorer: "http-api-explorers.ts",
+  ...(process.env.STATO_LOCAL_HTTP_API_DEMO === "true"
+    ? { httpApiExplorer: "http-api-explorers.ts" }
+    : {}),
   typescriptReferences: [
     { source: "fixtures/greeting.ts", title: "Greeting API", route: "/reference/greeting/" },
   ],

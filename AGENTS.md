@@ -4,6 +4,8 @@ Run pnpm from the repository root. Read the local product, architecture and road
 
 Keep internal maintainer notes in the ignored root `docs/` directory. Public documentation lives in `apps/docs/`, and public guides and READMEs should link only to files available in a clean checkout.
 
+Keep Stato's deployment configuration and provider dependencies in `infrastructure/documentation`. The docs app builds the same static artifacts for local use and Cloudflare. See [the deployment workspace](infrastructure/documentation/README.md) for its commands.
+
 ## Package boundaries
 
 - Core owns renderer-independent data and validation. Search and docgen may consume core. Keep DOM, Vite, theme and all Effect UI imports out of these three packages, including type-only imports.
@@ -23,7 +25,7 @@ Use [.agents/skills/stato-effect/SKILL.md](.agents/skills/stato-effect/SKILL.md)
 
 ## Readability and file structure
 
-Use explicit blocks and returns for arrow functions and braces for all conditionals; lint enforces these conventions. Leave blank lines between logical blocks, declarations and returns. Use descriptive names instead of local abbreviations. Aim for focused implementation files around 100–300 lines, while keeping small models and export entry points small. Prefer Schema classes for meaningful domain models and Context.Service classes with Layers for replaceable behavior. Keep pure calculations as functions; avoid artificial service wrappers. The repository Effect skill contains the shared conventions for every workspace.
+Use explicit blocks and returns for arrow functions and braces for all conditionals; lint enforces these conventions. Leave blank lines between logical blocks, declarations and returns. Spell out names in identifiers, files, directories and workspaces, such as `infrastructure` and `configuration`. Preserve established protocol names and names imposed by dependencies. Aim for focused implementation files around 100–300 lines, while keeping small models and export entry points small. Prefer Schema classes for meaningful domain models and Context.Service classes with Layers for replaceable behavior. Keep pure calculations as functions; avoid artificial service wrappers. The repository Effect skill contains the shared conventions for every workspace.
 
 ## Verification
 

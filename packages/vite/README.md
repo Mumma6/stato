@@ -50,4 +50,4 @@ pnpm --filter @stato/vite test
 pnpm dev
 ```
 
-Tests start localhost servers and exercise reload, recovery, builds and cleanup. See [CLI](../../apps/docs/content/guides/cli.md) and [publishing](../../apps/docs/content/guides/publishing.md).
+Tests start localhost servers and exercise reload, recovery, builds and cleanup. See [CLI](https://stato-docs.moarte6.workers.dev/guides/cli/) and [publishing](https://stato-docs.moarte6.workers.dev/guides/publishing/).

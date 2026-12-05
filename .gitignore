@@ -5,6 +5,7 @@ dist/
 coverage/
 *.tsbuildinfo
 .DS_Store
+.alchemy/
 
 # Local planning, design and release notes
 /docs/

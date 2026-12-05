@@ -22,9 +22,9 @@ Related links follow the sidebar's reading order and respect the deployment base
 
 Follow **Search documentation** in the header to open the page directory. Production builds omit drafts, and development includes preview drafts and updates with the rest of the site. The directory is readable without JavaScript.
 
-**npm `0.1.0` includes the directory.** Interactive filtering is fixed on the repository's main branch and awaits a patch release.
+Try filtering in [Stato's documentation search](/search/). It searches titles, headings, descriptions and page text in the browser. Every query term must match. Titles and headings rank higher, and results can link directly to a matching heading. Share a query using the `?q=...` address.
 
-With filtering available, JavaScript searches titles, headings, descriptions and page text locally in the reader's browser. Every query term must match. Titles and headings rank higher, and results can link directly to a matching heading. The `?q=...` query makes searches shareable and restorable when reloading or going back.
+Sites built with `stato-docs@0.1.0` serve the browsable directory. See [troubleshooting](./troubleshooting.md#markdown-navigation-and-links) if typing has no effect on a site you maintain.
 
 Search is enabled by default and reserves `/search/`. Disable it when supplying your own search page:
 
@@ -36,8 +36,6 @@ export default {
   search: false,
 } satisfies StatoConfig
 ```
-
-This first implementation targets small documentation sites. Fuzzy matching, a search dialog and large-site optimization remain planned.
 
 ## Descriptions and discovery
 

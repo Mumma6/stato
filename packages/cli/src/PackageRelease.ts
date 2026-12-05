@@ -60,7 +60,7 @@ pnpm install
 pnpm dev
 \`\`\`
 
-Open the URL printed in your terminal. Edit \`content/index.md\` to update the page and \`stato.config.ts\` to set the site title. Run \`pnpm build\` to write the static site to \`dist/\`. Follow the [getting started guide](https://github.com/Mumma6/stato/blob/main/apps/docs/content/guides/getting-started.md).
+Open the URL printed in your terminal. Edit \`content/index.md\` to update the page and \`stato.config.ts\` to set the site title. Run \`pnpm build\` to write the static site to \`dist/\`. Follow the [getting started guide](https://stato-docs.moarte6.workers.dev/guides/getting-started/).
 
 ## Add Stato to an existing project
 
@@ -68,13 +68,13 @@ Open the URL printed in your terminal. Edit \`content/index.md\` to update the p
 npm install -D stato-docs
 \`\`\`
 
-The installed command is \`stato\`. Use \`npm exec -- stato --help\` to see its commands, or follow the [existing project walkthrough](https://github.com/Mumma6/stato/blob/main/apps/docs/content/guides/document-an-effect-api.md#give-the-docs-their-own-directory).
+The installed command is \`stato\`. Use \`npm exec -- stato --help\` to see its commands, or follow the [existing project walkthrough](https://stato-docs.moarte6.workers.dev/guides/document-an-effect-api/#give-the-docs-their-own-directory).
 
 ## Generate references from Effect
 
-Select the definitions you want to document in a module such as \`references.ts\`. Import its \`References\` type from \`stato-docs/references\` and point \`stato.config.ts\` at the module. You can import the \`StatoConfig\` type from \`stato-docs\`. The [Effect integration guide](https://github.com/Mumma6/stato/blob/main/apps/docs/content/guides/effect-references.md) covers setup, supported definitions and optional browser interactions.
+Select the definitions you want to document in a module such as \`references.ts\`. Import its \`References\` type from \`stato-docs/references\` and point \`stato.config.ts\` at the module. You can import the \`StatoConfig\` type from \`stato-docs\`. The [Effect integration guide](https://stato-docs.moarte6.workers.dev/guides/effect-references/) covers setup, supported definitions and optional browser interactions.
 
-[GitHub](https://github.com/Mumma6/stato) · [Examples](https://github.com/Mumma6/stato/tree/main/examples) · [MIT License](https://github.com/Mumma6/stato/blob/main/LICENSE)
+[Documentation](https://stato-docs.moarte6.workers.dev/) · [GitHub](https://github.com/Mumma6/stato) · [Examples](https://github.com/Mumma6/stato/tree/main/examples) · [MIT License](https://github.com/Mumma6/stato/blob/main/LICENSE)
 `
 
 /** Assemble a single registry artifact from the exact files in the private workspace packs. */

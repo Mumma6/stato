@@ -37,7 +37,7 @@ Stato renders the frontmatter title as the page's main heading. Use `##` and `##
 | `layout`      | No       | Set `landing` for a wide, single-column page without reading navigation.       |
 | `draft`       | No       | `true` previews an unpublished page; omission means published.                 |
 
-Frontmatter supports flat key/value fields, not arbitrary YAML. Use explicit `true`/`false` and numeric order values. Unknown fields and invalid values fail with the owning file and field. Nested metadata, content collections and custom frontmatter fields are future work.
+Use flat key/value fields, explicit `true` or `false`, and numeric order values. Unknown fields and invalid values fail with the owning file and field.
 
 ## Build a landing page
 

@@ -19,11 +19,11 @@ const findPages = (index: DocumentIndex, query: string) => {
 }
 ```
 
-Search is enabled by default in consumer sites. Vite generates the search page and UI owns the input, URL state and result display. See [the search guide](../../apps/docs/content/guides/reading.md#local-search) for configuration and behavior in the npm release.
+Search is enabled by default in consumer sites. Vite generates the search page and UI owns the input, URL state and result display. See [the search guide](https://stato-docs.moarte6.workers.dev/guides/reading/#local-search) for configuration and behavior in the npm release.
 
 ## Scope
 
-This package has no DOM, Effect UI, filesystem, network or independent content discovery. It scans a small in-memory corpus. Fuzzy matching, a search dialog and large-site indexing are future work.
+The engine scans an in-memory corpus. It uses the published document index and runs without DOM, filesystem or network access.
 
 ## Work on this package
 
@@ -35,4 +35,4 @@ pnpm --filter @stato/search typecheck
 pnpm --filter @stato/search test
 ```
 
-See [navigation and search](../../apps/docs/content/guides/reading.md).
+See [navigation and search](https://stato-docs.moarte6.workers.dev/guides/reading/).

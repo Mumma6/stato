@@ -11,7 +11,7 @@ order: 1
 3. [Organize navigation and search](./reading.md).
 4. [Build and publish static output](./publishing.md).
 
-The [feature guide](./features.md) explains what is available today and what remains planned.
+Browse [features](./features.md) to find Markdown tools, Effect integrations and publishing options.
 
 ## Make the site your own
 
