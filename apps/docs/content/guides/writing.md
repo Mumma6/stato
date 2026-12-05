@@ -106,7 +106,7 @@ Development can include unfinished drafts. Before publishing, run `npm run build
 
 ## Keep existing bookmarks working
 
-In the updated package, add former addresses to `aliases` when you move a published page. Use its current route or the stable name of a generated reference as the destination:
+Add former addresses to `aliases` when you move a published page. Use its current route or the stable name of a generated reference as the destination:
 
 ```ts
 export default {

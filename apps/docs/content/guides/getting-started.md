@@ -4,8 +4,6 @@ description: Start your Effect project's docs with one Markdown file. Add refere
 order: 1
 ---
 
-With the published `stato-docs@0.1.0`, production search lists the pages but typing does not filter them. The checkout includes a correction for the next release.
-
 ## Create a site
 
 With Node.js 24.15 and pnpm 10.18.0, create a starter in a new directory:

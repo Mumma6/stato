@@ -85,7 +85,7 @@ This initial vocabulary does not support nested Tabs or headings inside panels. 
 
 ## Project components
 
-A project component can turn changing application data into a table, instructions or a policy that appears in several guides. This feature is available in the local release candidate. Set `components: "components.ts"` in `stato.config.ts`. In that module, export your named components:
+A project component can turn changing application data into a table, instructions or a policy that appears in several guides. Project components require Stato 0.1.1 or later. Set `components: "components.ts"` in `stato.config.ts`. In that module, export your named components:
 
 ```ts
 import { Schema } from "effect"

@@ -21,7 +21,7 @@ Run `npm run build` to validate configuration, pages and links. If you have enab
 
 ## Markdown, navigation and links
 
-If the search page opens but typing does not filter results, run `npm ls stato-docs` from your project. Sites built with `0.1.0` provide the page directory without interactive filtering. Readers can use the sidebar or their browser's Find command on the page directory.
+If the search page opens but typing does not filter results, run `npm ls stato-docs` from your project. Sites built with `0.1.0` provide the page directory without interactive filtering. Install `stato-docs@0.1.1` or later and rebuild the site to enable interactive filtering.
 
 | Symptom                                          | Next action                                                                                                                        |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |

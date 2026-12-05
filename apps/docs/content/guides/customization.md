@@ -27,9 +27,9 @@ export default {
 
 The logo sits beside the site title. Their link returns to the manual's home page. The separate project link opens the product or repository in the same tab. Stato adds the deployment base to the logo path and checks that the file exists. Use a public image that works against both light and dark backgrounds.
 
-Set `site.footer` to your own text or `false` to omit the footer. Omit these options to keep the default appearance. These settings require the updated package and are unavailable in npm version 0.1.0.
+Set `site.footer` to your own text or `false` to omit the footer. Omit these options to keep the default appearance. These settings require Stato 0.1.1 or later.
 
-The [downloadable library project](/stato-example-effect-http-api-1.0.0.tgz) includes the complete configuration in `presentation/stato.config.ts`, its logo in `public/` and a matching light/dark palette. With the updated package installed, copy that configuration over the example’s `stato.config.ts` to try it.
+The [downloadable library project](/stato-example-effect-http-api-1.0.0.tgz) includes the complete configuration in `presentation/stato.config.ts`, its logo in `public/` and a matching light/dark palette. Copy that configuration over the example’s `stato.config.ts` to try it.
 
 ## Add an override file
 
