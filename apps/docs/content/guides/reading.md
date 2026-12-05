@@ -116,6 +116,15 @@ The [document index](/llms.txt) lists canonical Markdown addresses, including pa
 
 If your project already supplies `public/llms.txt` or its own Markdown at the same paths, set `markdownOutput: false` in `stato.config.ts` to keep serving those files.
 
+### Read an API reference from Python
+
+This example reads the Users API reference with Python's standard library. [Download the script](/examples/read-api.py) and run `python3 read-api.py > users-api.md` to save a copy for your editor.
+
+```python source="public/examples/read-api.py"
+```
+
+For another page, use its **View Markdown** address from the site or its entry in [the document index](/llms.txt). Use your own tool's name and version when adapting the reader. For structured request bodies, status codes and response schemas, follow the reference's [OpenAPI download](/reference/users-api/openapi.json).
+
 ## Sites without a root page
 
 The logo and links back from search or a missing-page view use a published root page when one exists. Otherwise they use the first page in navigation order. This also applies to sites made entirely from generated references. No additional home setting is needed. It does not create a new page or redirect at `/`; write `content/index.md` when you want an authored root page.
