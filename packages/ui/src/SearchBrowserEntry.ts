@@ -25,4 +25,6 @@ const main = Effect.gen(function* () {
   )
 })
 
-main.pipe(Effect.runFork)
+export const launchSearch = () => {
+  return Effect.runFork(main)
+}

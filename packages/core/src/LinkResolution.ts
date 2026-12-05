@@ -168,12 +168,13 @@ export const resolveLink = (
 
     const anchors = HashSet.fromIterable([
       "content",
-      "sidebar",
+      ...(page.metadata.layout === "landing" ? [] : ["sidebar"]),
       "top",
       ...Array.map(page.headings, (heading) => {
         return heading.id
       }),
-      ...(Array.some(page.headings, (heading) => {
+      ...(page.metadata.layout !== "landing" &&
+      Array.some(page.headings, (heading) => {
         return heading.level === 2 || heading.level === 3
       })
         ? ["toc"]

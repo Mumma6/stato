@@ -211,3 +211,68 @@ it.effect("links class error wire identities through official JSON Schema conver
     )
   })
 })
+
+it.effect("inherits path parameters and honors operation overrides by name and location", () => {
+  return Effect.gen(function* () {
+    const contract = Api.annotateMerge(
+      OpenApi.annotations({
+        transform: (spec) => {
+          const path = "/people/{id}"
+          return {
+            ...spec,
+            paths: {
+              ...spec.paths,
+              [path]: {
+                ...spec.paths[path],
+                parameters: [
+                  {
+                    in: "header",
+                    name: "edition-header",
+                    required: true,
+                    schema: { type: "string" },
+                  },
+                  {
+                    in: "header",
+                    name: "x-request-id",
+                    required: true,
+                    schema: { type: "string" },
+                  },
+                  { in: "query", name: "x-request-id", required: true, schema: { type: "string" } },
+                ],
+              },
+            },
+          }
+        },
+      }),
+    )
+    const result = yield* generateHttpApiReference("api.ts", {
+      name: "People",
+      title: "People",
+      route: "/people/",
+      api: contract,
+    })
+    const parameters =
+      result.content.operations.find((op) => {
+        return op.method === "GET"
+      })?.parameters ?? []
+    assert.deepEqual(
+      parameters
+        .filter((p) => {
+          return p.name === "x-request-id"
+        })
+        .map((p) => {
+          return [p.location, p.required]
+        }),
+      [
+        ["query", true],
+        ["header", false],
+      ],
+    )
+    assert.isTrue(
+      parameters.some((p) => {
+        return p.location === "header" && p.name === "edition-header" && p.required
+      }),
+    )
+    assert.deepEqual(JSON.parse(result.resource.content), OpenApi.fromApi(contract))
+  })
+})

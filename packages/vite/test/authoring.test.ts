@@ -121,3 +121,51 @@ it.effect("reports invalid component attributes and composition with their sourc
     )
   })
 })
+
+it.effect("uses each heading occurrence for checked links, the TOC and nested Markdown", () => {
+  return Effect.gen(function* () {
+    const { root, fileSystem } = yield* fixture("stato-heading-occurrences-")
+    yield* fileSystem.makeDirectory(join(root, "content"))
+    yield* fileSystem.writeFileString(
+      join(root, "stato.config.ts"),
+      'export default {site:{title:"Anchors"},base:"/manual/"}',
+    )
+    yield* fileSystem.writeFileString(
+      join(root, "content/index.md"),
+      [
+        "---",
+        "title: Install",
+        "---",
+        "## Ångström",
+        "",
+        ":::Callout",
+        "## Ångström",
+        ":::",
+        "",
+        "> ## Ångström",
+        "",
+        "## Content",
+        "",
+        "[Nested](#ångström-2)",
+        "",
+        "[Quoted](#ångström-3)",
+      ].join("\n"),
+    )
+    const snapshot = yield* compileSite(root)
+    const page = yield* windowFor(Option.getOrThrow(Array.head(snapshot.assets)).html)
+    const ids = Array.map(
+      Array.fromIterable(page.document.querySelectorAll("article h2")),
+      (heading) => {
+        return heading.id
+      },
+    )
+    assert.deepEqual(ids, ["ångström", "ångström-2", "ångström-3", "content-2"])
+    const links = Array.fromIterable(page.document.querySelectorAll('a[href*="#"]'))
+    Array.forEach(links, (link) => {
+      const fragment = decodeURIComponent(
+        new URL(link.getAttribute("href") ?? "", "http://localhost/manual/").hash.slice(1),
+      )
+      assert.lengthOf(page.document.querySelectorAll(`[id="${fragment}"]`), 1)
+    })
+  }).pipe(Effect.provide(testLayer))
+})

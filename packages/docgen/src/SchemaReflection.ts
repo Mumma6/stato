@@ -63,89 +63,107 @@ export const description = (node: Node): string => {
   )
 }
 
-export const children = (node: Node): ReadonlyArray<Node> => {
+interface Child {
+  readonly label: string
+  readonly node: Node
+}
+
+const labeledChildren = (node: Node, includeFields: boolean): ReadonlyArray<Child> => {
   return Match.value(node).pipe(
-    Match.tagsExhaustive({
-      Declaration: (node) => {
-        return node.typeParameters
-      },
-      Reference: () => {
-        return []
-      },
-      Suspend: (node) => {
-        return [node.thunk]
-      },
-      Objects: (node) => {
-        return [
-          ...Array.map(node.propertySignatures, (property) => {
-            return property.type
-          }),
-          ...Array.flatMap(node.indexSignatures, (signature) => {
-            return [signature.parameter, signature.type]
-          }),
-        ]
-      },
-      Arrays: (node) => {
-        return [
-          ...Array.map(node.elements, (element) => {
-            return element.type
-          }),
-          ...node.rest,
-        ]
-      },
-      Union: (node) => {
-        return node.types
-      },
-      TemplateLiteral: (node) => {
-        return node.parts
-      },
-      String: (node) => {
-        return node.content?.schema ? [node.content.schema] : []
-      },
-      Null: () => {
-        return []
-      },
-      Undefined: () => {
-        return []
-      },
-      Void: () => {
-        return []
-      },
-      Never: () => {
-        return []
-      },
-      Unknown: () => {
-        return []
-      },
-      Any: () => {
-        return []
-      },
-      Number: () => {
-        return []
-      },
-      Boolean: () => {
-        return []
-      },
-      BigInt: () => {
-        return []
-      },
-      Symbol: () => {
-        return []
-      },
-      Literal: () => {
-        return []
-      },
-      UniqueSymbol: () => {
-        return []
-      },
-      ObjectKeyword: () => {
-        return []
-      },
-      Enum: () => {
-        return []
-      },
+    Match.tag("Declaration", (node) => {
+      return Array.map(node.typeParameters, (node, i) => {
+        return { label: `type parameter ${i + 1}`, node }
+      })
     }),
+    Match.tag("Suspend", (node) => {
+      return [{ label: "", node: node.thunk }]
+    }),
+    Match.tag("Objects", (node) => {
+      return [
+        ...(includeFields
+          ? Array.map(node.propertySignatures, (property) => {
+              return { label: String(property.name), node: property.type }
+            })
+          : []),
+        ...Array.flatMap(node.indexSignatures, (signature, i) => {
+          return [
+            { label: `index ${i + 1} key`, node: signature.parameter },
+            { label: `index ${i + 1} value`, node: signature.type },
+          ]
+        }),
+      ]
+    }),
+    Match.tag("Arrays", (node) => {
+      return [
+        ...Array.map(node.elements, (element, i) => {
+          return { label: `[${i}]`, node: element.type }
+        }),
+        ...Array.map(node.rest, (member, i) => {
+          if (i > 0) {
+            return { label: `trailing element ${i}`, node: member }
+          }
+
+          const tuple = node.elements.length > 0 || node.rest.length > 1
+
+          return { label: tuple ? "each rest item" : "each item", node: member }
+        }),
+      ]
+    }),
+    Match.tag("Union", (node) => {
+      return Array.map(node.types, (node, i) => {
+        return { label: `alternative ${i + 1}`, node }
+      })
+    }),
+    Match.tag("TemplateLiteral", (node) => {
+      return Array.map(node.parts, (node, i) => {
+        return { label: `part ${i + 1}`, node }
+      })
+    }),
+    Match.tag("String", (node) => {
+      return node.content?.schema ? [{ label: "content", node: node.content.schema }] : []
+    }),
+    Match.tag(
+      "Reference",
+      "Null",
+      "Undefined",
+      "Void",
+      "Never",
+      "Unknown",
+      "Any",
+      "Number",
+      "Boolean",
+      "BigInt",
+      "Symbol",
+      "Literal",
+      "UniqueSymbol",
+      "ObjectKeyword",
+      "Enum",
+      () => {
+        return []
+      },
+    ),
+    Match.exhaustive,
   )
+}
+
+export const children = (node: Node) => {
+  return Array.map(labeledChildren(node, true), (child) => {
+    return child.node
+  })
+}
+
+/** Object properties have their own field rows. Within containers, qualify each check by its path. */
+export const projectedConstraints = (node: Node, path = ""): ReadonlyArray<string> => {
+  return [
+    ...Array.map(constraints(checks(node)), (check) => {
+      return path ? `${path}: ${check}` : check
+    }),
+    ...Array.flatMap(labeledChildren(node, path !== ""), (child) => {
+      const next = [path, child.label].filter(Boolean).join(" → ")
+
+      return projectedConstraints(child.node, next)
+    }),
+  ]
 }
 
 export const references = (node: Node): ReadonlyArray<string> => {

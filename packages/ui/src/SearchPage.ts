@@ -53,7 +53,9 @@ export const SearchPage = Html.component({
     const hasQuery = query.trim().length > 0
 
     return html.div.class("stato-site").children(
-      html.a.attrs({ href: "#content", class: "stato-skip" }).children("Skip to content"),
+      html.a
+        .attrs({ href: "#content", rel: "external", class: "stato-skip" })
+        .children("Skip to content"),
       html.header
         .class("stato-header")
         .children(

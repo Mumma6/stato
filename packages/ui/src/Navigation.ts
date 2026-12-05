@@ -6,6 +6,7 @@ export const Sidebar = Html.component({
   name: "Sidebar",
   props: Schema.Struct({
     entries: Schema.Array(NavigationEntry),
+    responsive: Schema.optionalKey(Schema.Boolean),
     current: Schema.String,
     base: Schema.String,
     compact: Schema.optionalKey(Schema.Boolean),
@@ -24,16 +25,21 @@ export const Sidebar = Html.component({
 
     const { entries, current, base } = html.props
     const renderEntry = (entry: NavigationEntry, grouped = false) => {
-      return html.li.attr("style", `--stato-nav-depth: ${grouped ? 0 : entry.depth}`).children(
-        entry.route === undefined
-          ? html.span.class("stato-nav-group").children(entry.title)
-          : html.a
-              .attrs({
-                href: `${base}${entry.route.slice(1)}`,
-                "aria-current": entry.route === current ? "page" : undefined,
-              })
-              .children(entry.title),
-      )
+      return html.li
+        .attr(
+          "style",
+          grouped || entry.depth === 0 ? undefined : `--stato-nav-depth: ${entry.depth}`,
+        )
+        .children(
+          entry.route === undefined
+            ? html.span.class("stato-nav-group").children(entry.title)
+            : html.a
+                .attrs({
+                  href: `${base}${entry.route.slice(1)}`,
+                  "aria-current": entry.route === current ? "page" : undefined,
+                })
+                .children(entry.title),
+        )
     }
 
     const isSection = (entry: NavigationEntry) => {
@@ -67,7 +73,23 @@ export const Sidebar = Html.component({
       }),
     )
 
-    const navigation = html.nav.attr("aria-label", "Documentation pages").children(links)
+    const navigation = html.nav
+      .attrs({
+        id: html.props.responsive ? "sidebar" : undefined,
+        "aria-label": "Documentation pages",
+      })
+      .children(links)
+
+    if (html.props.responsive) {
+      return html.div
+        .class("stato-sidebar stato-sidebar-responsive")
+        .children(
+          html.details
+            .class("stato-sidebar-toggle")
+            .children(html.summary.attr("aria-controls", "sidebar").children("Browse docs")),
+          navigation,
+        )
+    }
 
     if (compact) {
       return html.details

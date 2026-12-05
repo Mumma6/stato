@@ -9,7 +9,7 @@ import type * as Representation from "effect/SchemaRepresentation"
 
 import { ReferenceError, SchemaDefinition } from "./SchemaDefinition.js"
 import { fields, limits } from "./SchemaFields.js"
-import { checks, constraints, description, references } from "./SchemaReflection.js"
+import { description, projectedConstraints, references } from "./SchemaReflection.js"
 import { typeText } from "./SchemaTypeText.js"
 
 type Node = Representation.Representation
@@ -71,7 +71,7 @@ export const generateSchemaReference = Effect.fn("stato.generateSchemaReference"
             title,
             type: typeText(node),
             description: description(node),
-            constraints: constraints(checks(node)),
+            constraints: projectedConstraints(node),
             targets: Array.map(references(node), target),
             fields: Array.map(fields(node), (field) => {
               return {

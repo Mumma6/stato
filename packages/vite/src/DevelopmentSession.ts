@@ -18,9 +18,9 @@ import type { compileSite, Snapshot } from "./compile.js"
 import { searchClientIdentifier, searchClientPlaceholder } from "./SearchRendering.js"
 
 /** A serialized rebuild loop owns watcher listeners and the last valid dev snapshot. */
-export const developmentSession = (
+export const developmentSession = <Requirements>(
   server: ViteDevServer,
-  compile: Effect.Effect<Snapshot, Effect.Error<ReturnType<typeof compileSite>>>,
+  compile: Effect.Effect<Snapshot, Effect.Error<ReturnType<typeof compileSite>>, Requirements>,
   isRelevant: (file: string) => boolean,
   onReady: () => void = () => {},
 ) => {

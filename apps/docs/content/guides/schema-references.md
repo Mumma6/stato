@@ -59,6 +59,8 @@ Run `npm run dev` and open `/reference/person/`. Editing the entry or its import
 
 `name` supplies the stable selection identity, `title` supplies the page title, and `route` supplies its canonical URL. Optional description, draft, order and guide fields use the same publication rules as Markdown. A guide target must point to a real page; omit it until one exists. The legacy `schemaReferences` config option remains supported, but use `references` for new sites.
 
+The updated reference shows checks on array items, tuple positions and union members alongside the field that contains them. For example, `Schema.Array(Schema.String.check(Schema.isMinLength(7)))` requires each string to contain at least seven characters. The same rule appears in a guide that embeds the reference. Version 0.1.0 omits this item-level rule.
+
 ## Choose the representation
 
 Encoded representation is the default. Add `side: "type"` to a selection for its decoded type view. For `Schema.NumberFromString`, these are string and number respectively.

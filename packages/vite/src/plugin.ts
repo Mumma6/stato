@@ -210,7 +210,6 @@ export const stato = (options: StatoOptions = {}): Plugin => {
             }
           })
         }),
-        Effect.provide(compilerLayer),
       )
 
       const isRelevant = (file: string) => {
@@ -229,7 +228,7 @@ export const stato = (options: StatoOptions = {}): Plugin => {
       const fiber = Effect.runFork(
         developmentSession(server, compile, isRelevant, () => {
           Effect.runSync(Deferred.succeed(ready, undefined))
-        }).pipe(Effect.scoped),
+        }).pipe(Effect.scoped, Effect.provide(compilerLayer)),
       )
 
       Effect.runSync(Ref.set(stopDevelopment, Fiber.interrupt(fiber)))

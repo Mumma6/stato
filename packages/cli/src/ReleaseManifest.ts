@@ -20,6 +20,7 @@ export const WorkspaceManifest = Schema.fromJsonString(
     }),
     exports: Schema.Record(Schema.String, PackageTarget),
     dependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
+    devDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
     peerDependencies: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
   }),
 )
@@ -55,6 +56,16 @@ export const releaseManifest = Effect.fnUntraced(function* (
       operation: "assemble npm package",
       source: registryPackageName,
       detail: "The CLI and reference workspaces are required in the release.",
+    })
+  }
+
+  const starterCompiler = cli.value.devDependencies?.typescript
+
+  if (!starterCompiler) {
+    return yield* new CommandFailure({
+      operation: "assemble npm package",
+      source: cli.value.name,
+      detail: "The starter TypeScript version is missing.",
     })
   }
 
@@ -142,6 +153,7 @@ export const releaseManifest = Effect.fnUntraced(function* (
     exports,
     imports,
     dependencies,
+    devDependencies: { typescript: starterCompiler },
     peerDependencies,
     peerDependenciesMeta,
     publishConfig: { access: "public", registry: "https://registry.npmjs.org/" },

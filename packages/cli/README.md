@@ -46,3 +46,15 @@ Archive tests install the six Markdown runtime packages without repository modul
 Consumer tests generate a project outside the monorepo, install/typecheck/build it and exercise dev reload, preview, clear failures and scoped shutdown. The archive fixture also follows a complete Markdown authoring journey: assets, drafts, navigation, renames/deletion, error recovery and production cleanup.
 
 See the [CLI guide](https://stato-docs.moarte6.workers.dev/guides/cli/) and [source development guide](https://stato-docs.moarte6.workers.dev/guides/try-locally/).
+
+### Verify a release archive
+
+From the repository root, choose a new output directory and pack the candidate. The same file passed to the test is the input to the publish job.
+
+```sh
+pnpm package:release /tmp/stato-release 0.1.1-rc.1
+pnpm --filter @stato/cli exec playwright-core install chromium
+STATO_RELEASE_ARCHIVE=/tmp/stato-release/stato-docs-0.1.1-rc.1.tgz pnpm --filter @stato/cli exec vitest run test/release-archive.test.ts test/release-examples.test.ts
+```
+
+Set `STATO_BROWSER_EXECUTABLE` to use an existing compatible Chromium installation. The gate installs the archive in temporary npm and pnpm projects, checks static references and marked examples, then exercises production search, keyboard focus and script-free mobile navigation. The release workflow installs Chromium before running this gate.

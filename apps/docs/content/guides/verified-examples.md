@@ -29,6 +29,8 @@ Install [Stato](./getting-started.md), then add the compatible test tools and co
 npm install -D @effect/doctest@4.2.0 vitest@5.1.1 vite@8.3.8 typescript@5.9.3
 ```
 
+The starter uses TypeScript 7 for ordinary configuration checks. Marked examples need the TypeScript 5.9.3 compiler API in the documentation project. Version 0.1.0 of the published CLI resolves a different compiler during the production build. Use the corrected release artifact to enable this gate.
+
 Pin Vite alongside Vitest to keep the optional test toolchain aligned with the supported integration. No separate Vite site config is needed.
 
 Create `vitest.config.ts` using the official plugin:

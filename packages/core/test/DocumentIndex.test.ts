@@ -168,3 +168,26 @@ it.effect("validates Markdown source targets independently of equivalent directo
     assert.strictEqual(error.diagnostics[0]?.target, "./guide.md")
   })
 })
+
+it.effect("validates layout-dependent shell fragments on the target page", () => {
+  return Effect.gen(function* () {
+    const landing = {
+      ...page("index.md", "/"),
+      metadata: { title: "Home", layout: "landing" as const },
+    }
+    const reader = page("guide.md", "/guide/", [
+      "/#top",
+      "/#content",
+      "/#a-heading",
+      "/#sidebar",
+      "/#toc",
+    ])
+    const failure = yield* Effect.flip(buildDocumentIndex([landing, reader], { base: "/" }))
+    assert.deepEqual(
+      failure.diagnostics.map((issue) => {
+        return issue.target
+      }),
+      ["/#sidebar", "/#toc"],
+    )
+  })
+})

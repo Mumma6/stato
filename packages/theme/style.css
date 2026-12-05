@@ -243,6 +243,7 @@ button {
   min-width: 0;
 }
 .stato-sidebar-compact,
+.stato-sidebar-toggle,
 .stato-toc-inline {
   display: none;
 }
@@ -383,10 +384,11 @@ button {
     flex-direction: column;
     gap: 0;
   }
-  .stato-sidebar:not(.stato-sidebar-compact) {
+  .stato-sidebar:not(.stato-sidebar-compact, .stato-sidebar-responsive) {
     display: none;
   }
-  .stato-sidebar-compact {
+  .stato-sidebar-compact,
+  .stato-sidebar-responsive {
     display: block;
     position: static;
     margin-top: var(--stato-space-6);
@@ -394,7 +396,14 @@ button {
     width: 100%;
     overflow: visible;
   }
-  .stato-sidebar-compact nav {
+  .stato-sidebar-toggle {
+    display: block;
+  }
+  .stato-sidebar-toggle:not([open]) + nav {
+    display: none;
+  }
+  .stato-sidebar-compact nav,
+  .stato-sidebar-responsive nav {
     padding-block-start: var(--stato-space-2);
     max-height: var(--stato-mobile-navigation-height);
     overflow-y: auto;

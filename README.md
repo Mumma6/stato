@@ -40,6 +40,8 @@ pnpm install
 pnpm dev
 ```
 
+**Version note.** With npm `stato-docs@0.1.0`, the production search directory is browsable but typing does not filter it. Production builds with marked-example verification also fail with the documented compiler installation. The fixes are in the checkout pending a release.
+
 In an existing project, run `npm install -D stato-docs` to add the `stato` CLI. Markdown sites need no application-level Effect setup.
 
 The starter includes a `stato.config.ts` you can make your own:

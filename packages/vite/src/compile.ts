@@ -1,7 +1,8 @@
 import * as path from "node:path"
 import { fileURLToPath } from "node:url"
+import { isDeepStrictEqual } from "node:util"
 import { buildDocumentIndex } from "@stato/core"
-import { Array, Effect, FileSystem, HashMap, Option } from "effect"
+import { Array, Effect, FileSystem, HashMap, Option, Ref } from "effect"
 import { loadCodeSources } from "./CodeSources.js"
 import { loadSiteConfig, type StatoOptions } from "./config.js"
 import { ContentError, discoverFiles, discoverPages } from "./content.js"
@@ -10,18 +11,29 @@ import { attachHttpApiExplorers, loadHttpApiExplorers } from "./HttpApiExplorers
 import { sitemapFor } from "./Metadata.js"
 import { renderNotFoundPage } from "./NotFoundRendering.js"
 import { loadReferences } from "./references.js"
-import { renderPage } from "./render.js"
+import { prepareRendering, renderPreparedPage } from "./render.js"
 import { embedSchemaReferences, publishSchemaEmbeddings } from "./SchemaEmbeddings.js"
 import { loadSchemaExplorers } from "./SchemaExplorerSource.js"
 import { renderSearchPage } from "./SearchRendering.js"
 import { themeResource } from "./ThemeResource.js"
 import { loadTypeScriptReference } from "./typescript.js"
 
-export const compileSite = Effect.fn("stato.compileSite")(function* (
+interface CachedPage {
+  readonly input: Parameters<typeof renderPreparedPage>[0]
+  readonly html: string
+}
+
+export interface RenderCache {
+  readonly shared: Parameters<typeof renderPreparedPage>[1]
+  readonly pages: HashMap.HashMap<string, CachedPage>
+}
+
+export const compileWithCache = Effect.fn("stato.compileSite")(function* (
   root: string,
   options: StatoOptions = {},
   development = false,
   onDependencies: (paths: ReadonlyArray<string>) => void = () => {},
+  cache?: Ref.Ref<RenderCache | undefined>,
 ) {
   const fileSystem = yield* FileSystem.FileSystem
 
@@ -248,7 +260,19 @@ export const compileSite = Effect.fn("stato.compileSite")(function* (
     }),
   )
 
-  const output = yield* Effect.forEach(index.documents, (document) => {
+  const rendering = prepareRendering(index, {
+    siteTitle: config.site.title,
+    base: config.base,
+    search: config.search,
+    enhanceContent: config.enhanceContent,
+    themePicker: config.themePicker,
+    ...(config.site.url === undefined ? {} : { origin: config.site.url }),
+  })
+  const previous = cache ? yield* Ref.get(cache) : undefined
+  const reusable =
+    previous && isDeepStrictEqual(previous.shared, rendering.shared) ? previous.pages : undefined
+
+  const renderedPages = yield* Effect.forEach(index.documents, (document) => {
     const page = Option.getOrUndefined(HashMap.get(artifacts, document.id))
 
     if (!page) {
@@ -260,20 +284,33 @@ export const compileSite = Effect.fn("stato.compileSite")(function* (
       )
     }
 
-    return renderPage(page, {
-      document,
-      index,
-      siteTitle: config.site.title,
-      base: config.base,
-      search: config.search,
-      enhanceContent: config.enhanceContent,
-      themePicker: config.themePicker,
-      ...(config.site.url === undefined ? {} : { origin: config.site.url }),
-    }).pipe(
+    const input = rendering.page(document, page.body)
+    const saved = reusable && Option.getOrUndefined(HashMap.get(reusable, document.id))
+    const result =
+      saved && isDeepStrictEqual(saved.input, input)
+        ? Effect.succeed(saved.html)
+        : renderPreparedPage(input, rendering.shared)
+
+    return result.pipe(
       Effect.map((html) => {
-        return { fileName: `${document.route.slice(1)}index.html`, html }
+        return { input, html }
       }),
     )
+  })
+
+  if (cache) {
+    yield* Ref.set(cache, {
+      shared: rendering.shared,
+      pages: HashMap.fromIterable(
+        Array.map(renderedPages, (page) => {
+          return [page.input.document.id, page] as const
+        }),
+      ),
+    })
+  }
+
+  const output = Array.map(renderedPages, ({ input, html }) => {
+    return { fileName: `${input.document.route.slice(1)}index.html`, html }
   })
 
   return {
@@ -309,5 +346,14 @@ export const compileSite = Effect.fn("stato.compileSite")(function* (
     dependencies: [...knownDependencies, ...sources.dependencies],
   }
 })
+
+export const compileSite = (
+  root: string,
+  options: StatoOptions = {},
+  development = false,
+  onDependencies: (paths: ReadonlyArray<string>) => void = () => {},
+) => {
+  return compileWithCache(root, options, development, onDependencies)
+}
 
 export type Snapshot = Effect.Success<ReturnType<typeof compileSite>>

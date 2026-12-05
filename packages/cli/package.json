@@ -40,13 +40,14 @@
     "@stato/vite": "workspace:*",
     "effect": "catalog:",
     "@effect/platform-node": "catalog:",
-    "vite": "catalog:",
-    "typescript": "catalog:"
+    "vite": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "@effect/vitest": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "typescript": "catalog:",
+    "playwright-core": "catalog:"
   },
   "files": [
     "dist",

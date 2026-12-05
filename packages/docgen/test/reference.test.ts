@@ -148,3 +148,29 @@ it.effect(
     })
   },
 )
+
+it.effect(
+  "qualifies collection, tuple and union member checks in the reading and search projections",
+  () => {
+    return Effect.gen(function* () {
+      const checked = Schema.String.check(Schema.isMinLength(7))
+      const { reference, document } = yield* generateSchemaReference("catalog.ts", {
+        name: "Catalog",
+        title: "Catalog",
+        route: "/catalog/",
+        schema: Schema.Struct({
+          tags: Schema.Array(checked),
+          pair: Schema.Tuple([Schema.Number, checked]),
+          choice: Schema.Union([Schema.Struct({ label: checked }), Schema.Number]),
+        }),
+      })
+      const rules = reference.sections[0]?.fields.map((field) => {
+        return field.constraints.join(" ")
+      })
+      assert.match(rules?.[0] ?? "", /each item: .*at least 7/)
+      assert.match(rules?.[1] ?? "", /\[1\]: .*at least 7/)
+      assert.match(rules?.[2] ?? "", /alternative 1 → label: .*at least 7/)
+      assert.include(document.text, rules?.[0] ?? "missing rule")
+    })
+  },
+)

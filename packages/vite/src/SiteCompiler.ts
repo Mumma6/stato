@@ -1,7 +1,7 @@
-import { Context, Effect, FileSystem, Layer } from "effect"
-import { compileSite, type Snapshot } from "./compile.js"
+import { Context, Effect, FileSystem, Layer, Ref } from "effect"
+import { type compileSite, compileWithCache, type RenderCache, type Snapshot } from "./compile.js"
 
-/** A replaceable compilation boundary; the layer captures its filesystem dependency. */
+/** One development server owns one render cache and filesystem. Production always renders afresh. */
 export class SiteCompiler extends Context.Service<
   SiteCompiler,
   {
@@ -14,13 +14,17 @@ export class SiteCompiler extends Context.Service<
     SiteCompiler,
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem
-
+      const cache = yield* Ref.make<RenderCache | undefined>(undefined)
       const compile = Effect.fn("SiteCompiler.compile")(function* (
-        ...arguments_: Parameters<typeof compileSite>
+        ...[root, options, development, onDependencies]: Parameters<typeof compileSite>
       ) {
-        return yield* compileSite(...arguments_).pipe(
-          Effect.provideService(FileSystem.FileSystem, fileSystem),
-        )
+        return yield* compileWithCache(
+          root,
+          options,
+          development,
+          onDependencies,
+          development ? cache : undefined,
+        ).pipe(Effect.provideService(FileSystem.FileSystem, fileSystem))
       })
 
       return SiteCompiler.of({ compile })

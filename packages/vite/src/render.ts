@@ -3,7 +3,7 @@ import {
   type DocumentIndex,
   homePageFor,
   linkedFromFor,
-  pageNavigationFor,
+  makePageNavigator,
 } from "@stato/core"
 import { DocumentPage } from "@stato/ui"
 import { Effect, Option } from "effect"
@@ -15,40 +15,48 @@ import { themeScript } from "./ThemeResource.js"
 
 export type RenderablePage = Pick<Page, "document" | "body">
 
-export const renderPage = Effect.fn("stato.renderPage")(function* (
-  page: RenderablePage,
-  context: {
-    readonly document: Document
-    readonly index: DocumentIndex
-    readonly siteTitle: string
-    readonly origin?: string
-    readonly enhanceContent?: boolean
-    readonly search?: boolean
-    readonly themePicker?: boolean
-    readonly base: string
-  },
+interface SitePresentation {
+  readonly siteTitle: string
+  readonly origin?: string
+  readonly enhanceContent?: boolean
+  readonly search?: boolean
+  readonly themePicker?: boolean
+  readonly base: string
+}
+
+export const prepareRendering = (index: DocumentIndex, settings: SitePresentation) => {
+  const navigation = makePageNavigator(index)
+  const home = Option.getOrUndefined(homePageFor(index))
+  const shared = {
+    ...settings,
+    home: home ? `${settings.base}${home.route.slice(1)}` : settings.base,
+    sidebar: index.navigation,
+    search: settings.search ?? false,
+    themePicker: settings.themePicker ?? false,
+  }
+
+  return {
+    shared,
+    page: (document: Document, body: Page["body"]) => {
+      return {
+        document,
+        body,
+        navigation: navigation(document.route),
+        linkedFrom: linkedFromFor(index, document.route),
+      }
+    },
+  }
+}
+
+type Prepared = ReturnType<typeof prepareRendering>
+
+export const renderPreparedPage = Effect.fn("stato.renderPreparedPage")(function* (
+  page: ReturnType<Prepared["page"]>,
+  context: Prepared["shared"],
 ) {
   const rendered = yield* HtmlServer.renderToHtml(
     DocumentPage,
-    {
-      document: context.document,
-      body: page.body,
-      siteTitle: context.siteTitle,
-      home: homePageFor(context.index).pipe(
-        Option.map((page) => {
-          return `${context.base}${page.route.slice(1)}`
-        }),
-        Option.getOrElse(() => {
-          return context.base
-        }),
-      ),
-      base: context.base,
-      sidebar: context.index.navigation,
-      search: context.search ?? false,
-      themePicker: context.themePicker ?? false,
-      navigation: pageNavigationFor(context.index, context.document.route),
-      linkedFrom: linkedFromFor(context.index, context.document.route),
-    },
+    { ...context, ...page },
     { static: true },
   )
 
@@ -59,7 +67,7 @@ export const renderPage = Effect.fn("stato.renderPage")(function* (
     })
   }
 
-  const description = context.document.metadata.description
+  const description = page.document.metadata.description
 
   const descriptionMarkup =
     description === undefined
@@ -67,11 +75,11 @@ export const renderPage = Effect.fn("stato.renderPage")(function* (
       : `<meta name="description" content="${escapeMarkup(description)}">`
 
   const canonical =
-    context.origin === undefined || context.document.metadata.draft
+    context.origin === undefined || page.document.metadata.draft
       ? ""
-      : `<link rel="canonical" href="${escapeMarkup(canonicalUrl(context.origin, context.base, context.document.route))}">`
+      : `<link rel="canonical" href="${escapeMarkup(canonicalUrl(context.origin, context.base, page.document.route))}">`
 
-  const robots = context.document.metadata.draft ? '<meta name="robots" content="noindex">' : ""
+  const robots = page.document.metadata.draft ? '<meta name="robots" content="noindex">' : ""
 
   const enhancement =
     context.enhanceContent &&
@@ -84,3 +92,16 @@ export const renderPage = Effect.fn("stato.renderPage")(function* (
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">${rendered.head}${descriptionMarkup}${canonical}${robots}${themeScript(context.base, context.themePicker ?? false)}<link rel="stylesheet" href="${context.base}stato.css"></head><body>${rendered.html}${enhancement}</body></html>`
 })
+
+export const renderPage = (
+  page: RenderablePage,
+  context: SitePresentation & {
+    readonly document: Document
+    readonly index: DocumentIndex
+  },
+) => {
+  const { document, index, ...settings } = context
+  const prepared = prepareRendering(index, settings)
+
+  return renderPreparedPage(prepared.page(document, page.body), prepared.shared)
+}

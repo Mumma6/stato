@@ -97,8 +97,7 @@ export const DocumentPage = Html.component({
         html.props.themePicker && ThemePicker(html),
       ),
       html.div.class(landing ? "stato-landing-layout" : "stato-layout").children(
-        !landing && Sidebar(html, { key: "wide-sidebar", props: sidebar }),
-        !landing && Sidebar(html, { key: "compact-sidebar", props: { ...sidebar, compact: true } }),
+        !landing && Sidebar(html, { key: "sidebar", props: { ...sidebar, responsive: true } }),
         html.main.attrs({ id: "content", class: "stato-main", tabindex: "-1" }).children(
           html.article.class(landing ? "stato-landing-article" : "stato-article").children(
             !landing &&

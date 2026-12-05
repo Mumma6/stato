@@ -9,7 +9,7 @@ const InstalledManifest = Schema.fromJsonString(
   Schema.Struct({
     name: Schema.Literals(["@stato/cli", registryPackageName]),
     version: Schema.SemVerFromString,
-    dependencies: Schema.Struct({ typescript: Schema.String }),
+    devDependencies: Schema.Struct({ typescript: Schema.String }),
   }),
 )
 
@@ -26,6 +26,6 @@ export const readInstalledPackage = Effect.fn("stato.readInstalledPackage")(func
   return {
     name: installed.name,
     version: SemVer.format(installed.version),
-    typescript: installed.dependencies.typescript,
+    typescript: installed.devDependencies.typescript,
   }
 })

@@ -6,6 +6,7 @@ import {
   children,
   constraints,
   description,
+  projectedConstraints,
   references,
   textAnnotation,
 } from "./SchemaReflection.js"
@@ -30,7 +31,7 @@ export const fields = (node: Node, prefix = ""): ReadonlyArray<ReferenceField> =
             description:
               Option.getOrUndefined(textAnnotation(property.annotations?.description)) ??
               description(property.type),
-            constraints: constraints(checks(property.type)),
+            constraints: projectedConstraints(property.type),
             targets: references(property.type),
           },
           ...fields(property.type, `${name}.`),

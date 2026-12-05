@@ -16,6 +16,7 @@ catalog:
   "@effect/vitest": 4.2.0
   "@types/node": 24.19.4
   effect: 4.2.0
+  playwright-core: 1.65.2
   happy-dom: 21.0.4
   turbo: 2.11.13
   typescript: 7.0.2

@@ -51,6 +51,10 @@ export const linkedFromFor = (
     HashSet.fromIterable,
   )
 
+  if (HashSet.size(sources) === 0) {
+    return []
+  }
+
   const selectedIds = Array.flatMap(index.navigation, (entry) => {
     return entry.route === undefined
       ? []

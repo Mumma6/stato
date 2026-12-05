@@ -53,6 +53,14 @@ export const checkExamples = Effect.fn("stato.checkExamples")(function* (
     catch: failure,
   })
 
+  const content = yield* fileSystem.readFileString(source).pipe(Effect.mapError(failure))
+
+  const snippets = Source.extract(content, Source.isMarkdown(source) ? "markdown" : "jsdoc")
+
+  if (snippets.length === 0) {
+    return { count: 0 }
+  }
+
   const ts = yield* Effect.tryPromise({
     try: () => {
       return import("typescript")
@@ -60,12 +68,10 @@ export const checkExamples = Effect.fn("stato.checkExamples")(function* (
     catch: failure,
   })
 
-  const content = yield* fileSystem.readFileString(source).pipe(Effect.mapError(failure))
-
-  const snippets = Source.extract(content, Source.isMarkdown(source) ? "markdown" : "jsdoc")
-
-  if (snippets.length === 0) {
-    return { count: 0 }
+  if (typeof ts.createCompilerHost !== "function" || !ts.sys) {
+    return yield* failure(
+      "Example verification requires the TypeScript compiler API. Install typescript@5.9.3 in the documentation project.",
+    )
   }
 
   const files = Array.map(snippets, (snippet, index) => {

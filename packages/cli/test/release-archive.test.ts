@@ -4,6 +4,8 @@ import { Array, Config, Effect, FileSystem, Option, Path, Schema } from "effect"
 import { packageRelease } from "../src/PackageRelease.js"
 import { freePort, readPage, runProcess, withServer } from "./ConsumerProcess.js"
 
+import { checkReleaseBrowser } from "./ReleaseBrowser.js"
+
 const Published = Schema.fromJsonString(
   Schema.Struct({
     name: Schema.Literal("stato-docs"),
@@ -72,6 +74,13 @@ it.live(
       assert.isFalse(yield* fileSystem.exists(path.join(root, "node_modules/@effect/docgen")))
       assert.isFalse(yield* fileSystem.exists(path.join(root, "node_modules/@effect/doctest")))
 
+      const homeFile = path.join(root, "content/index.md")
+      const originalHome = yield* fileSystem.readFileString(homeFile)
+      yield* fileSystem.writeFileString(
+        homeFile,
+        `${originalHome}\n## UniqueHeadingToken\n\n## UniqueHeadingToken\n\n[Second occurrence](#uniqueheadingtoken-2)\n`,
+      )
+
       yield* runProcess(root, "npm", ["run", "typecheck"])
       yield* runProcess(root, "npm", ["run", "build"])
       assert.include(
@@ -93,6 +102,20 @@ it.live(
 
       const port = yield* freePort
       const address = `http://localhost:${port}/`
+
+      if (Option.isSome(supplied)) {
+        yield* Effect.scoped(
+          withServer(
+            root,
+            "preview",
+            port,
+            readPage(address, "Your documentation starts here.").pipe(
+              Effect.andThen(checkReleaseBrowser(address)),
+            ),
+            launcher,
+          ),
+        )
+      }
 
       yield* Effect.scoped(
         withServer(
@@ -119,7 +142,7 @@ it.live(
         path.join(root, "references.ts"),
         `import type { References } from "stato-docs/references"
 import { Schema } from "effect"
-export const User = Schema.Struct({ nickname: Schema.String })
+export const User = Schema.Struct({ nickname: Schema.String, tags: Schema.Array(Schema.String.check(Schema.isMinLength(7))) })
 export default { schemas: [{name:"User",title:"User",route:"/reference/user/",schema:User}] } satisfies References
 `,
       )
@@ -134,7 +157,7 @@ export default { "schema:User": schemaExplorer(User) }
 
       yield* fileSystem.writeFileString(
         path.join(root, "content/index.md"),
-        `${currentHome}\n::Schema{ref="schema:User" explore="true"}\n`,
+        `${currentHome}\n\n::Schema{ref="schema:User" explore="true"}\n`,
       )
       yield* fileSystem.writeFileString(
         path.join(root, "stato.config.ts"),
@@ -157,20 +180,34 @@ export default {site:{title:"Released docs"},references:"references.ts",schemaEx
       )
 
       assert.include(reference, "nickname")
-      assert.include(
-        yield* fileSystem.readFileString(path.join(root, "dist/index.html")),
-        "data-stato-explorer",
-      )
+      assert.match(reference, /each item: [^<]*at least 7/)
+      const homeHtml = yield* fileSystem.readFileString(path.join(root, "dist/index.html"))
+      assert.lengthOf([...homeHtml.matchAll(/id="uniqueheadingtoken"/g)], 1)
+      assert.lengthOf([...homeHtml.matchAll(/id="uniqueheadingtoken-2"/g)], 1)
+      assert.include(homeHtml, "data-stato-explorer")
+      assert.match(homeHtml, /each item: [^<]*at least 7/)
 
       yield* Effect.scoped(
         withServer(
           root,
           "preview",
           port,
-          readPage(`${address}manual/reference/user/`, "nickname").pipe(Effect.asVoid),
+          readPage(`${address}manual/reference/user/`, "nickname").pipe(
+            Effect.andThen(
+              Option.isSome(supplied) ? checkReleaseBrowser(`${address}manual/`) : Effect.void,
+            ),
+          ),
           launcher,
         ),
       )
+
+      yield* fileSystem.writeFileString(
+        homeFile,
+        `${currentHome}\n[Missing occurrence](#uniqueheadingtoken-3)\n`,
+      )
+      const broken = yield* runProcess(root, "npm", ["run", "build"], 1)
+      assert.include(broken, "index.md")
+      assert.include(broken, "uniqueheadingtoken-3")
     }).pipe(Effect.provide(NodeServices.layer))
   },
   { timeout: 120000 },

@@ -25,7 +25,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - run: test "$GITHUB_REF" = refs/heads/main
+      - name: Require main for publication
+        if: inputs.publish
+        run: test "$GITHUB_REF" = refs/heads/main
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -37,6 +39,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm typecheck
+      - run: pnpm --filter @stato/cli exec playwright-core install --with-deps chromium
       - name: Pack and test the npm archive
         env:
           RELEASE_VERSION: ${{ inputs.version }}
@@ -44,7 +47,7 @@ jobs:
           pnpm package:release "$RUNNER_TEMP/stato-release" "$RELEASE_VERSION"
           export STATO_RELEASE_ARCHIVE="$RUNNER_TEMP/stato-release/stato-docs-$RELEASE_VERSION.tgz"
           test -f "$STATO_RELEASE_ARCHIVE"
-          pnpm --filter @stato/cli exec vitest run test/release-archive.test.ts
+          pnpm --filter @stato/cli exec vitest run test/release-archive.test.ts test/release-examples.test.ts
       - uses: actions/upload-artifact@v7
         with:
           name: stato-npm-archive

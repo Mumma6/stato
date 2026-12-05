@@ -1,5 +1,5 @@
 import type { Document } from "@stato/core"
-import { Array, Data, HashMap, Option } from "effect"
+import { Array, Data, Option } from "effect"
 import { type Html, Markdown } from "effect/ui/html"
 import { CodeBlockView } from "./CodeBlockView.js"
 import type { CodeHighlight, EmbeddedSchema } from "./ContentModels.js"
@@ -22,9 +22,7 @@ export const MarkdownContent = <M>(
 ) => {
   const document = props.document
 
-  const headings = HashMap.fromIterable(
-    Array.zip(headingNodes(props.body.blocks), document.headings),
-  )
+  const headings = new WeakMap(Array.zip(headingNodes(props.body.blocks), document.headings))
 
   return Markdown.view(html, props.body, {
     islands: contentViews(
@@ -55,7 +53,7 @@ export const MarkdownContent = <M>(
           .children(Markdown.defaultViews.Table(html, table, headerRow, bodyRows))
       },
       Heading: (html, node, content) => {
-        const heading = Option.getOrUndefined(HashMap.get(headings, node))
+        const heading = headings.get(node)
 
         if (heading === undefined) {
           throw new HeadingMismatch({ source: document.source })
