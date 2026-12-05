@@ -9,7 +9,7 @@ order: 3
 Edit `stato.config.ts` in the project root. Add the configuration type to get editor completion and type checking:
 
 ```ts
-import type { StatoConfig } from "@stato/core"
+import type { StatoConfig } from "stato-docs"
 
 export default {
   site: { title: "My project" },
@@ -22,10 +22,10 @@ Stato validates the configuration on every build and reports unknown fields, inc
 
 ## Check configuration with TypeScript
 
-For a standalone docs project, install the configuration types and a compiler:
+The starter includes TypeScript. In an existing project, add the compatible compiler if needed:
 
 ```sh
-npm install -D @stato/core typescript@7.0.2
+npm install -D typescript@7.0.2
 npm pkg set "scripts.typecheck=tsc --noEmit"
 ```
 
@@ -77,7 +77,7 @@ Use only the options you need. [Navigation](./reading.md), [customization](./cus
 For a site mounted at `/docs/`:
 
 ```ts
-import type { StatoConfig } from "@stato/core"
+import type { StatoConfig } from "stato-docs"
 
 export default {
   site: {
@@ -99,7 +99,7 @@ Search runs locally and is enabled by default. Filtering needs JavaScript; its i
 For output with no browser scripts, disable both independent enhancements:
 
 ```ts
-import type { StatoConfig } from "@stato/core"
+import type { StatoConfig } from "stato-docs"
 
 export default {
   site: { title: "My project" },

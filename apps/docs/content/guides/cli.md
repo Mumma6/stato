@@ -6,16 +6,19 @@ order: 9
 
 ## Run the CLI
 
-For this unpublished build, see [local preview](./try-locally.md). After installing Stato, use the scripts from [getting started](./getting-started.md) or call the local executable with `npm exec -- stato`.
+After [installing Stato](./getting-started.md), use the starter's scripts or call the local executable with `npm exec -- stato`.
 
 | Command         | What it does                                 | Default          |
 | --------------- | -------------------------------------------- | ---------------- |
+| `stato init`    | Create a starter in a new directory.         | Requires a path  |
 | `stato dev`     | Serve the site and reload after valid edits. | Port 5173        |
 | `stato build`   | Check content and generate static files.     | `dist/`          |
 | `stato preview` | Serve the existing build.                    | Port 4173        |
 | `stato --help`  | Show commands and options.                   | Command overview |
 
 Pass `--help` after a command to see its options. For example, `npm exec -- stato dev --help` lists the development flags.
+
+Run `npm exec -- stato init docs` to create a starter in `docs/` from a project that already has `stato-docs` installed. Then install dependencies in the new directory. To create a site without an existing project, follow the [npm quick start](./getting-started.md).
 
 ## Select a root or port
 
@@ -33,16 +36,16 @@ These commands load the selected root's `stato.config.ts`. They ignore a separat
 
 ## Direct Vite integration
 
-If your site needs a custom Vite configuration, install the plugin and the compatible Vite version:
+If your site needs a custom Vite configuration, install Stato and the compatible Vite version:
 
 ```sh
-npm install -D @stato/vite vite@8.3.8
+npm install -D stato-docs vite@8.3.8
 ```
 
 Create `vite.config.ts`:
 
 ```ts
-import { stato } from "@stato/vite"
+import { stato } from "stato-docs/vite"
 import { defineConfig } from "vite"
 
 export default defineConfig({

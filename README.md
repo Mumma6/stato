@@ -17,6 +17,8 @@
   <a href="apps/docs/content/guides/effect-references.md">Effect references</a>
   ·
   <a href="examples/basic">Example project</a>
+  ·
+  <a href="https://www.npmjs.com/package/stato-docs">npm</a>
 </p>
 
 ![Stato’s homepage showing how a Markdown file becomes a documentation page](apps/docs/media/stato-landing.jpg)
@@ -27,7 +29,16 @@
 
 ## Quick start
 
-Stato is in preview. [Create a starter from the local package bundle](apps/docs/content/guides/try-locally.md#try-a-site-of-your-own) with Node.js 24.15 and pnpm 10.18.0.
+With Node.js 24.15 and pnpm 10.18.0:
+
+```sh
+pnpm dlx stato-docs init my-docs
+cd my-docs
+pnpm install
+pnpm dev
+```
+
+In an existing project, run `npm install -D stato-docs` to add the `stato` CLI. Markdown sites need no application-level Effect setup.
 
 The starter includes a `stato.config.ts` you can make your own:
 
@@ -49,7 +60,9 @@ title: My project
 Explain what your project does.
 ```
 
-Run `pnpm dev` and open the printed URL. Save a new Markdown file to add another page. Run `pnpm build` to validate and write the site to `dist/`.
+Open the printed URL. Save a new Markdown file to add another page. Run `pnpm build` to validate and write the site to `dist/`.
+
+In npm version `0.1.0`, search opens a browsable page directory. Interactive filtering is fixed on the repository's main branch. See [navigation and search](apps/docs/content/guides/reading.md#local-search).
 
 ## Document your Effect app
 

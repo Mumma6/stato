@@ -1,6 +1,6 @@
 # @stato/cli
 
-The local entry point for creating, developing, building and previewing a Stato site.
+The private workspace behind the `stato` command shipped in [`stato-docs`](https://www.npmjs.com/package/stato-docs). It creates, develops, builds and previews sites.
 
 It uses native `effect/cli`. `ProjectInitializer` owns safe file creation; `SiteRunner` delegates to Vite and scopes server lifetimes. Compilation and rendering stay in their existing packages.
 
@@ -14,11 +14,15 @@ It uses native `effect/cli`. `ProjectInitializer` owns safe file creation; `Site
 | `stato preview [--root <path>] [--port <number>]` | Serve an existing build; default port 4173.                    |
 | `stato --help`                                    | Show native command help; each command also accepts `--help`.  |
 
-Install the CLI in your site with `npm install -D stato`, then use `npm exec -- stato --help` or the scripts from [getting started](../../apps/docs/content/guides/getting-started.md). In the Stato checkout, `pnpm stato` runs the built workspace CLI.
+Install the CLI in an existing project with `npm install -D stato-docs`, then run `npm exec -- stato --help`. To create a site from scratch, follow [Getting started](../../apps/docs/content/guides/getting-started.md). In the Stato checkout, `pnpm stato` runs the built workspace CLI.
 
-## Initialize from a checkout or bundle
+## What init creates
 
-Without `--packages`, init writes absolute checkout links for framework development. With a compatible local bundle, it copies archives into `.stato/packages/` and writes relative dependencies, so the project can move independently. Existing destinations, including empty directories, are refused. Init does not install packages, create missing parent directories, start Git or overwrite files.
+- The npm CLI pins its own `stato-docs` version in the new project's manifest.
+- The workspace CLI uses absolute checkout links for framework development.
+- With `--packages`, init copies compatible local archives to `.stato/packages/` and writes relative dependencies so the project can move independently.
+
+Choose a new destination whose parent exists. Run your package manager in the generated directory to install dependencies. Init leaves Git setup to you.
 
 Servers bind to localhost, fail on occupied ports and close on interruption. The CLI supplies the Vite plugin and ignores a separate `vite.config.ts`. Expected content/index failures use native CLI diagnostics with a nonzero exit status; their original cause remains available programmatically.
 
@@ -41,4 +45,4 @@ Archive tests install the six Markdown runtime packages without repository modul
 
 Consumer tests generate a project outside the monorepo, install/typecheck/build it and exercise dev reload, preview, clear failures and scoped shutdown. The archive fixture also follows a complete Markdown authoring journey: assets, drafts, navigation, renames/deletion, error recovery and production cleanup.
 
-See [getting started](../../apps/docs/content/guides/getting-started.md), [CLI guide](../../apps/docs/content/guides/cli.md) and [local preview](../../apps/docs/content/guides/try-locally.md).
+See the [CLI guide](../../apps/docs/content/guides/cli.md) and [source development guide](../../apps/docs/content/guides/try-locally.md).

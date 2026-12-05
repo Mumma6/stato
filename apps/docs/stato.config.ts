@@ -16,11 +16,11 @@ export default {
   navigation: [
     {
       title: "Get started",
-      pages: ["/", "/guides/getting-started/", "/guides/try-locally/", "/guides/features/"],
+      pages: ["/", "/guides/getting-started/", "/guides/", "/guides/features/"],
     },
     {
       title: "Write and organize",
-      pages: ["/guides/writing/", "/guides/components/", "/guides/reading/", "/guides/"],
+      pages: ["/guides/writing/", "/guides/components/", "/guides/reading/"],
     },
     {
       title: "Configure and publish",

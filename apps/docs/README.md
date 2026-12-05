@@ -1,6 +1,6 @@
 # Stato documentation
 
-The real documentation website, built entirely through Stato's consumer packages.
+Stato's public documentation website. The app builds the site with the local framework so it can document and exercise the same workflow a reader uses after installing [`stato-docs`](https://www.npmjs.com/package/stato-docs).
 
 User guides live in [content](content/). The typed [site config](stato.config.ts) selects navigation, reference modules and the optional verification gate. [references.ts](references.ts) combines real core schemas with small illustrative API/RPC definitions. [fixtures](fixtures/) contains those definitions and the greeting module used by references and verified examples.
 
@@ -21,7 +21,7 @@ For the optional HttpApi request demonstration only, start `pnpm --filter @stato
 
 ## Writing documentation
 
-Start with a reader task and a copyable, complete example. Write installation examples using the intended public npm names. Keep checkout and archive workflows in the local preview guide. Distinguish built-in behavior, opt-in interactions and future work. Link to the next useful guide. Add a new page to configured navigation when it should appear in the sidebar. Build to catch local page, anchor, draft and stable-reference failures.
+Start with a reader task and a copyable, complete example. Use `stato-docs` and its published subpaths in consumer examples. Keep `@stato/*` imports in this app's workspace code and checkout instructions in [Develop from source](content/guides/try-locally.md). Distinguish behavior available on npm from fixes on `main`, opt-in interactions and future work. Add pages to configured navigation when they belong in the sidebar. Build to catch broken page links, anchors, draft links and stable references.
 
 Keep reusable components in [packages/ui](../../packages/ui/) and CSS in [packages/theme](../../packages/theme/). This app composes the framework rather than maintaining another implementation. Public consumer examples belong in [examples](../../examples/), not inside this app's fixtures.
 

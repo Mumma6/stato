@@ -24,7 +24,7 @@ This website uses the following HttpApi contract. The [walkthrough includes the 
 Use one definition-only reference module for Schema and HttpApi selections:
 
 ```ts
-import type { References } from "@stato/docgen/references"
+import type { References } from "stato-docs/references"
 import { UsersApi } from "./definitions/user-api.js"
 import { CreateUser } from "./definitions/user-schema.js"
 
@@ -73,7 +73,7 @@ Optional HttpApi Explorer requests are available through the explicit browser co
 Install the optional UI helpers from [reference setup](./effect-references.md#install-reference-support). Set httpApiExplorer: "http-api-explorers.ts" in stato.config.ts. Its browser-safe module maps a selected API's stable identity to existing OpenAPI operation IDs:
 
 ```ts
-import { httpApiExplorer } from "@stato/ui/http-api-explorer"
+import { httpApiExplorer } from "stato-docs/http-api-explorer"
 import { Effect } from "effect"
 import { HttpApiClient } from "effect/http-api"
 import { UsersApi } from "./definitions/user-api.js"

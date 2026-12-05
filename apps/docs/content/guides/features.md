@@ -12,7 +12,7 @@ Markdown is the foundation of every Stato site. These features work as soon as y
 | --------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | Markdown pages        | Validated title/description, file routes, headings, lists, tables, links and code.        | [Writing pages](./writing.md)                            |
 | Connected reading     | Automatic or configured sidebar groups, TOCs, breadcrumbs, previous/next and Linked from. | [Navigation](./reading.md)                               |
-| Local search          | Ranked browser search across authored and generated content, with shareable queries.      | [Search](./reading.md#local-search)                      |
+| Local search          | A directory of guides and references, with ranked filtering on `main`.                    | [Search and npm availability](./reading.md#local-search) |
 | Rich content          | Syntax highlighting, optional copy controls, tabs, callouts, cards and steps.             | [Components](./components.md)                            |
 | Source-backed code    | Show a real local file without copying or executing its contents.                         | [Source files](./components.md#show-a-source-file)       |
 | A default theme       | Responsive layout, system appearance, optional theme picker and CSS tokens.               | [Customization](./customization.md)                      |

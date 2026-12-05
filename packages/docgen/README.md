@@ -1,16 +1,18 @@
 # @stato/docgen
 
-Optional adapters that turn existing definitions into Stato's shared content model.
+The private workspace that turns existing definitions into Stato's shared content model. Its adapters ship in the `stato-docs` distribution.
 
 Schema, HttpApi, RPC and TypeScript references participate in the same publication, routes, navigation, links and search as authored Markdown. This package supplies validated reading data; UI and Vite own rendering and delivery.
 
 In a Stato site that uses the matching Effect version:
 
 ```sh
-npm install -D @stato/docgen effect@4.2.0
+npm install -D stato-docs effect@4.2.0
 ```
 
-## Entry points
+Use `import type { References } from "stato-docs/references"` in a definition-only `references.ts` module, then select that module in `stato.config.ts`. See the [Effect integration guide](../../apps/docs/content/guides/effect-references.md).
+
+## Workspace entry points
 
 | Export                     | Responsibility                                                      |
 | -------------------------- | ------------------------------------------------------------------- |
@@ -20,8 +22,6 @@ npm install -D @stato/docgen effect@4.2.0
 | `@stato/docgen/rpc`        | RPC selections and official OpenRPC conversion.                     |
 | `@stato/docgen/typescript` | Optional TypeScript/JSDoc reference extraction.                     |
 | `@stato/docgen/examples`   | Optional checking of explicitly marked code examples.               |
-
-Normal consumers select a definition-only `references.ts` module in `stato.config.ts`. Keep actual definitions in reusable modules rather than copying their fields into Markdown.
 
 ## Official tooling and limits
 

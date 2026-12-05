@@ -10,10 +10,10 @@ Add a Markdown file inside `content/`. Stato derives the URL from its location. 
 ## Build locally
 
 ```sh
-pnpm --filter @stato/basic build
-pnpm --filter @stato/basic preview
+pnpm build
+pnpm preview
 ```
 
-The output is ordinary HTML and CSS. You can serve it from any compatible static host.
+Run these commands from your site's root. The build writes HTML, CSS and assets to `dist/`. You can serve that directory with any compatible static host.
 
 [Return to the introduction](../).

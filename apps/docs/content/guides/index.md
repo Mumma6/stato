@@ -31,3 +31,5 @@ Follow [Document an Effect API](./document-an-effect-api.md) for a complete exam
 - [Verified examples and TypeScript references](./verified-examples.md).
 
 You choose which definitions to publish. A site with only Markdown uses the same writing and build workflow.
+
+To work on Stato itself, see [Develop from source](./try-locally.md).

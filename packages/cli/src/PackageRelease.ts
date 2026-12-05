@@ -47,11 +47,11 @@ const run = Effect.fnUntraced(function* (
 
 const readme = `# Stato
 
-Documentation for Effect projects. Write Markdown guides and generate references from the Effect definitions your app already uses.
+Stato builds static documentation sites from Markdown. For Effect projects, it can also generate linked reference pages from your existing Schema, HttpApi and RPC definitions.
 
-## Create a site
+## Start a new site
 
-With Node.js 24.15 and pnpm 10.18.0:
+Use Node.js 24.15 and pnpm 10.18.0 for the quick start.
 
 \`\`\`sh
 pnpm dlx stato-docs init my-docs
@@ -60,13 +60,21 @@ pnpm install
 pnpm dev
 \`\`\`
 
-Edit \`content/index.md\` and set your site title in \`stato.config.ts\`. Run \`pnpm typecheck\` and \`pnpm build\` to validate and create your static site.
+Open the URL printed in your terminal. Edit \`content/index.md\` to update the page and \`stato.config.ts\` to set the site title. Run \`pnpm build\` to write the static site to \`dist/\`. Follow the [getting started guide](https://github.com/Mumma6/stato/blob/main/apps/docs/content/guides/getting-started.md).
 
-For an existing project, install the CLI with \`npm install -D stato-docs\`.
+## Add Stato to an existing project
 
-The package exposes the \`StatoConfig\` type at \`stato-docs\` and the \`References\` type at \`stato-docs/references\`. Set \`references\` in your configuration to add Effect Schema, HttpApi and RPC references. The \`stato-docs/explorer\` and \`stato-docs/http-api-explorer\` entry points enable the corresponding interactive components.
+\`\`\`sh
+npm install -D stato-docs
+\`\`\`
 
-See [Stato on GitHub](https://github.com/Mumma6/stato) for the documentation, examples and issues. [MIT License](./LICENSE).
+The installed command is \`stato\`. Use \`npm exec -- stato --help\` to see its commands, or follow the [existing project walkthrough](https://github.com/Mumma6/stato/blob/main/apps/docs/content/guides/document-an-effect-api.md#give-the-docs-their-own-directory).
+
+## Generate references from Effect
+
+Select the definitions you want to document in a module such as \`references.ts\`. Import its \`References\` type from \`stato-docs/references\` and point \`stato.config.ts\` at the module. You can import the \`StatoConfig\` type from \`stato-docs\`. The [Effect integration guide](https://github.com/Mumma6/stato/blob/main/apps/docs/content/guides/effect-references.md) covers setup, supported definitions and optional browser interactions.
+
+[GitHub](https://github.com/Mumma6/stato) · [Examples](https://github.com/Mumma6/stato/tree/main/examples) · [MIT License](https://github.com/Mumma6/stato/blob/main/LICENSE)
 `
 
 /** Assemble a single registry artifact from the exact files in the private workspace packs. */

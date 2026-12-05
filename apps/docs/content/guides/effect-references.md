@@ -26,23 +26,15 @@ Effect owns the Schema representations and OpenAPI/OpenRPC conversion. Stato tur
 
 ## Install reference support
 
-For the unpublished preview, see [local package setup](./try-locally.md#add-effect-references).
-
-In your existing Stato project, install the reference adapter and the matching Effect version. If your project already declares that Effect version, keep the existing dependency.
+Stato includes Schema, HttpApi and RPC reference generation. If your project imports Effect definitions and does not already declare the compatible Effect version, add it:
 
 ```sh
-npm install -D @stato/docgen effect@4.2.0
+npm install -D effect@4.2.0
 ```
 
 Follow the [Schema guide](./schema-references.md) for a complete first reference. It shows the definition, the selection in `references.ts`, the entry in `stato.config.ts` and the link from Markdown. The [HttpApi](./http-api.md) and [RPC](./rpc.md) guides add contracts to the same selection file.
 
-For optional Schema validation or HttpApi requests in the browser, install the UI helpers as well:
-
-```sh
-npm install -D @stato/ui
-```
-
-Static references only need the selected definitions. Set up an API target or a browser registration when you want interaction. The optional official TypeScript and example-verification tools have their own [installation steps](./verified-examples.md).
+Static references only need the selected definitions. For an interactive reference, register your Schema or configure a test API target using the helpers exported by `stato-docs`. The optional official TypeScript and example-verification tools have their own [installation steps](./verified-examples.md).
 
 If you use TypeScript checking, add `references.ts`, your definition files and any browser registration modules to your [tsconfig include list](./configuration.md#check-configuration-with-typescript).
 

@@ -11,9 +11,10 @@ This walkthrough adds a documentation site to an existing Effect application. Th
 
 ## Give the docs their own directory
 
-Use the [local preview bundle](./try-locally.md#try-a-site-of-your-own) to install Stato and [add the reference adapter](./try-locally.md#add-effect-references). The commands below assume both are installed in the app's project and it uses the [compatible Effect version](./effect-references.md#install-reference-support).
+Run these commands from the app's project root. Use the [compatible Effect version](./effect-references.md#install-reference-support) in the app.
 
 ```sh
+npm install -D stato-docs
 npm pkg set "scripts.docs:dev=stato dev --root docs" \
   "scripts.docs:build=stato build --root docs"
 mkdir -p docs/content
@@ -48,7 +49,7 @@ Definition modules run their top-level code when imported. Keep the module that 
 Create `docs/references.ts`. If you already have a selection file, add the entries to its existing arrays.
 
 ```ts
-import type { References } from "@stato/docgen/references"
+import type { References } from "stato-docs/references"
 import { CreateUser, NotFound, User, UsersApi } from "../src/contracts/user-api.js"
 
 export default {

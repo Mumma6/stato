@@ -46,7 +46,7 @@ export const installReferences = Effect.fn("test.installReferences")(function* (
   ])
 })
 
-/** The first static reference must work with the exact code shown in the public Schema guide. */
+/** Exercise the public Schema guide against the equivalent imports in the private bundle. */
 export const writeSchemaGuide = Effect.fn("test.writeSchemaGuide")(function* (root: string) {
   const fileSystem = yield* FileSystem.FileSystem
   const path = yield* Path.Path
@@ -75,8 +75,14 @@ export const writeSchemaGuide = Effect.fn("test.writeSchemaGuide")(function* (ro
 
   yield* fileSystem.makeDirectory(path.join(root, "definitions"))
   yield* fileSystem.writeFileString(path.join(root, "definitions/person.ts"), snippets.definition)
-  yield* fileSystem.writeFileString(path.join(root, "references.ts"), snippets.selection)
-  yield* fileSystem.writeFileString(path.join(root, "stato.config.ts"), snippets.configuration)
+  yield* fileSystem.writeFileString(
+    path.join(root, "references.ts"),
+    snippets.selection.replace('"stato-docs/references"', '"@stato/docgen/references"'),
+  )
+  yield* fileSystem.writeFileString(
+    path.join(root, "stato.config.ts"),
+    snippets.configuration.replace('"stato-docs"', '"@stato/core"'),
+  )
   yield* fileSystem.writeFileString(
     path.join(root, "content/index.md"),
     '---\ntitle: People guide\n---\n## Create a person\n\n[Person](@ref/schema:Person)\n\n::Schema{ref="schema:Person"}\n',

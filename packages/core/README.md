@@ -1,6 +1,6 @@
 # @stato/core
 
-The renderer-independent foundation shared by Markdown guides and generated references.
+The private, renderer-independent workspace shared by Markdown guides and generated references. The published `stato-docs` package exposes consumer configuration types from this workspace.
 
 Core defines configuration and content models, derives file routes, validates document/reference links and publication, and builds the central document index. Reading projections supply navigation, breadcrumbs, previous/next pages, related reading and a real published home page.
 
@@ -9,14 +9,14 @@ Core defines configuration and content models, derives file routes, validates do
 Most consumers use its configuration type and let the CLI build the site:
 
 ```ts
-import type { StatoConfig } from "@stato/core"
+import type { StatoConfig } from "stato-docs"
 
 export default {
   site: { title: "My project" },
 } satisfies StatoConfig
 ```
 
-Advanced integrations can use `decodeConfig`, `decodePageMetadata`, `buildDocumentIndex`, `pageNavigationFor`, `linkedFromFor` and `homePageFor` through the public entry point. Effects remain lazy until the application boundary runs them.
+Other workspaces use the `@stato/core` entry point to decode configuration and metadata, build the shared index and project navigation. Effects remain lazy until the application boundary runs them.
 
 ## Boundaries
 

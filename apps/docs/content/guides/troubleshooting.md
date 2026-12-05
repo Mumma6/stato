@@ -21,6 +21,8 @@ Run `npm run build` to validate configuration, pages and links. If you have enab
 
 ## Markdown, navigation and links
 
+If the search page opens but typing does not filter results, run `npm ls stato-docs` from your project. Version `0.1.0` includes the page directory and has a known filtering issue. See [local search](./reading.md#local-search) for the release status.
+
 | Symptom                                          | Next action                                                                                                                        |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Missing/invalid frontmatter                      | Add a nonempty `title`; use only supported flat fields and explicit Boolean/number values.                                         |
@@ -62,4 +64,4 @@ Dev retains the last valid document while showing the error. Seeing its old text
 
 ## Enable static Effect references
 
-Install `@stato/docgen` and the compatible Effect version, set `references` in your configuration and confirm that TypeScript includes the definition files. Follow [reference setup](./effect-references.md#install-reference-support). [TypeScript extraction and example verification](./verified-examples.md) have separate compiler and tooling requirements.
+Check the compatible Effect version, set `references` in your configuration and confirm that TypeScript includes the definition files. Follow [reference setup](./effect-references.md#install-reference-support). [TypeScript extraction and example verification](./verified-examples.md) have separate compiler and tooling requirements.

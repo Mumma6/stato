@@ -34,6 +34,6 @@ Install the package to get started.
 
 ## Keep references tied to your code
 
-Select the Schemas, HttpApi contracts or RPC groups you want to document. Stato picks up changes to those definitions on the next build. Readers can follow links from your guides to the generated references and find both through the same search.
+Select the Schemas, HttpApi contracts or RPC groups you want to document. Stato picks up changes to those definitions on the next build. Readers can follow links from your guides to the generated references and browse both in the same site.
 
 See [how to add your first reference](./guides/effect-references.md) or read a [generated API reference](@ref/http-api:UsersApi#post-users).

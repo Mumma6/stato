@@ -11,7 +11,7 @@ Follow [Install reference support](./effect-references.md#install-reference-supp
 Keep RPC definitions in a module that does not start handlers, transports or application services. Select a group in the same `references.ts` module as schemas and HttpApi definitions:
 
 ```ts
-import type { References } from "@stato/docgen/references"
+import type { References } from "stato-docs/references"
 import { UsersRpc } from "./contracts.js"
 
 export default {

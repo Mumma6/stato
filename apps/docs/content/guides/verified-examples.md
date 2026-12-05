@@ -23,7 +23,7 @@ Type checking checks the snippet body using the selected tsconfig. Compiler erro
 
 ## Set up verification in your site
 
-Install the [reference adapter](./effect-references.md#install-reference-support), then add the compatible test tools and compiler:
+Install [Stato](./getting-started.md), then add the compatible test tools and compiler:
 
 ```sh
 npm install -D @effect/doctest@4.2.0 vitest@5.1.1 vite@8.3.8 typescript@5.9.3
@@ -51,13 +51,11 @@ Put marked TypeScript fences in the selected original files. The first example o
 
 Run `npm exec -- vitest run` to execute collected examples. Add the build gate below when publishing must also require separate type checks. Every source selected by the gate must contain at least one marked example, and the selected Vitest configuration must register the official plugin.
 
-### Programmatic checking
-
-`checkExamples` from `@stato/docgen/examples` type-checks marked examples without executing them. Supply the official FileSystem/Path Layers, the original source path and an explicit tsconfig. Virtual checker modules live in a compiler host in memory beside their logical source, preserving imports without writing generated files. The official doctest plugin owns runtime assertion execution.
+Stato checks marked examples against the selected tsconfig using virtual modules beside their logical source. The official doctest plugin evaluates the runtime assertions.
 
 ## Generate TypeScript references
 
-Install the parser and its `tsx` peer in the docs project, alongside the reference adapter:
+Install the parser and its `tsx` peer in the docs project:
 
 ```sh
 npm install -D @effect/docgen@4.2.0 tsx@4.23.15 typescript@5.9.3
@@ -87,7 +85,7 @@ Descriptions and examples use Stato's supported Markdown syntax. Raw HTML is rej
 Enable the optional build gate in `stato.config.ts`:
 
 ```ts
-import type { StatoConfig } from "@stato/core"
+import type { StatoConfig } from "stato-docs"
 
 export default {
   site: { title: "My project" },

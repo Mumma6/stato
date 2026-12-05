@@ -1,6 +1,6 @@
 # @stato/theme
 
-Stato's default documentation theme, written in native CSS.
+The private workspace for Stato's default theme, written in native CSS. The stylesheet ships with `stato-docs`.
 
 It provides responsive layouts, Slate surfaces, restrained blue accents, readable typography, system light/dark mode, visible focus states and shared styles for Markdown, navigation, references and interactive controls.
 
@@ -9,7 +9,7 @@ It provides responsive layouts, Slate surfaces, restrained blue accents, readabl
 The Vite integration loads the default stylesheet automatically. Add an override file through `stato.config.ts`:
 
 ```ts
-import type { StatoConfig } from "@stato/core"
+import type { StatoConfig } from "stato-docs"
 
 export default {
   site: { title: "My project" },
@@ -28,7 +28,7 @@ Overrides load after the default stylesheet, in declared order. Paths resolve fr
 
 ## Boundaries and verification
 
-The only package export is `@stato/theme/style.css`. This package has no TypeScript, runtime, standalone build or test command. UI owns semantic markup; theme owns visual defaults and CSS custom properties.
+The workspace exports `@stato/theme/style.css`. The npm package exposes the same stylesheet at `stato-docs/theme.css`. UI owns semantic markup. This workspace owns visual defaults and CSS custom properties.
 
 From the repository root, run `pnpm build` and `pnpm check`, then inspect `pnpm dev` in light/dark mode and mobile/desktop widths. Keep ordinary reading and native navigation usable without scripts.
 

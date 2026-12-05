@@ -1,6 +1,6 @@
 # @stato/ui
 
-Shared documentation components and progressive interactions built directly with Effect UI.
+The private workspace for shared documentation components and progressive interactions built directly with Effect UI.
 
 The same `DocumentPage` renders Markdown and generated Schema, HttpApi and RPC references. It composes navigation, TOCs, breadcrumbs, related reading, section links and pagination. Other components provide search, code copying, tabs, Schema validation and bounded HttpApi interactions.
 
@@ -10,7 +10,7 @@ Vite supplies validated core documents and compiled reading data. UI renders the
 
 Reusable components belong here; visual defaults belong in [theme](../theme/). Do not build a parallel preview app. Develop through the [docs consumer](../../apps/docs/) and isolated fixtures in [test](test/).
 
-## Entry points
+## Workspace entry points
 
 | Export                        | Purpose                                                             |
 | ----------------------------- | ------------------------------------------------------------------- |
@@ -20,7 +20,7 @@ Reusable components belong here; visual defaults belong in [theme](../theme/). D
 | `@stato/ui/explorer`          | Explicit browser-safe Schema registration with `schemaExplorer`.    |
 | `@stato/ui/http-api-explorer` | Explicit typed request registration with `httpApiExplorer`.         |
 
-The bounded Schema form engine supports selected scalar/object shapes and a JSON-editor fallback for complex input. It is an internal foundation, not a separately published form library.
+Use `stato-docs/explorer` and `stato-docs/http-api-explorer` when registering interactions in an installed site. The Schema form engine is internal. It supports selected scalar and object shapes, with a JSON-editor fallback for complex input.
 
 ## Work on this package
 

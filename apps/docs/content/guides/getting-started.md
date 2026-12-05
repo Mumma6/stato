@@ -4,11 +4,17 @@ description: Start your Effect project's docs with one Markdown file. Add refere
 order: 1
 ---
 
-## Try it today
+## Create a site
 
-Stato is in local preview. From the repository checkout, run `pnpm install --frozen-lockfile` and `pnpm dev`, then open the address in your terminal. Edit `apps/docs/content/guides/getting-started.md` and save to see the change in your browser.
+With Node.js 24.15 and pnpm 10.18.0, create a starter in a new directory:
 
-To start a separate project today, [make a local starter](./try-locally.md#try-a-site-of-your-own). It already includes the configuration, Markdown and scripts shown below.
+```sh
+pnpm dlx stato-docs init my-docs
+cd my-docs
+pnpm install
+```
+
+The starter includes Markdown, a configuration file and commands to preview and build your site. It pins the version of [`stato-docs`](https://www.npmjs.com/package/stato-docs) that created it. Markdown sites need no application-level Effect setup. To add documentation to an existing app, [install the CLI in that project](./document-an-effect-api.md#give-the-docs-their-own-directory).
 
 ## Set your site title
 

@@ -13,7 +13,7 @@ Stato ships a responsive Slate/blue theme with readable typography, subtle borde
 Create `styles.css` beside `stato.config.ts`, then register it:
 
 ```ts
-import type { StatoConfig } from "@stato/core"
+import type { StatoConfig } from "stato-docs"
 
 export default {
   site: { title: "My project" },

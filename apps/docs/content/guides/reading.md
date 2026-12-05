@@ -20,16 +20,16 @@ Related links follow the sidebar's reading order and respect the deployment base
 
 ## Local search
 
-Follow **Search documentation** in the header to search titles, headings, descriptions and page text. Search runs locally in the reader's browser without accounts or external services. Multiple words must all match; titles and headings receive higher ranking. Results can link directly to a matching heading.
+Follow **Search documentation** in the header to open the page directory. Production builds omit drafts, and development includes preview drafts and updates with the rest of the site. The directory is readable without JavaScript.
 
-The query stays in `?q=...`, so searches can be shared, reloaded and restored with the back button. Typing replaces the current entry instead of adding an entry per keystroke; clearing removes the query.
+**npm `0.1.0` includes the directory.** Interactive filtering is fixed on the repository's main branch and awaits a patch release.
 
-The search page includes a complete page directory before JavaScript runs. Filtering requires JavaScript. Production search excludes drafts; development search includes preview drafts and updates with the rest of the site.
+With filtering available, JavaScript searches titles, headings, descriptions and page text locally in the reader's browser. Every query term must match. Titles and headings rank higher, and results can link directly to a matching heading. The `?q=...` query makes searches shareable and restorable when reloading or going back.
 
 Search is enabled by default and reserves `/search/`. Disable it when supplying your own search page:
 
 ```ts
-import type { StatoConfig } from "@stato/core"
+import type { StatoConfig } from "stato-docs"
 
 export default {
   site: { title: "My project" },
@@ -44,7 +44,7 @@ This first implementation targets small documentation sites. Fuzzy matching, a s
 A page's frontmatter description is rendered as its HTML meta description and used in search results. To generate absolute canonical URLs and a sitemap, declare the site's public origin:
 
 ```ts
-import type { StatoConfig } from "@stato/core"
+import type { StatoConfig } from "stato-docs"
 
 export default {
   site: {
@@ -78,7 +78,7 @@ This changes navigation labels only; page titles, routes and publication stay un
 Automatic navigation remains the default. To choose which pages appear and their reading order, declare navigation as a list of named groups. Each group contains existing page routes in the order you want:
 
 ```ts
-import type { StatoConfig } from "@stato/core"
+import type { StatoConfig } from "stato-docs"
 
 export default {
   site: { title: "My project" },
@@ -114,4 +114,4 @@ The logo and links back from search or a missing-page view use a published root 
 
 On tablets and phones, **On this page** appears before the article body. Open it to jump to a section; it starts collapsed and works with a keyboard without JavaScript. Wide screens keep the same section links beside the article. The Pages menu stays independent.
 
-Wide tables scroll within their own focusable region and keep option names intact. Focus a table or code block and use the arrow keys to scroll horizontally. The page itself keeps its normal reading width. Search's directory remains readable without JavaScript; filtering requires it.
+Wide tables scroll within their own focusable region and keep option names intact. Focus a table or code block and use the arrow keys to scroll horizontally. The page itself keeps its normal reading width.

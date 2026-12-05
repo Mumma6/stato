@@ -56,6 +56,6 @@ Without `site.url`, no origin is invented and no sitemap is emitted. See [config
 
 ## Check the reader experience
 
-Before sharing output, inspect a production preview in mobile/desktop widths, light/dark system mode and with JavaScript disabled. Reading and navigation must remain available. Search filtering, copy buttons, tab switching and explorers are optional; use `search: false` and `enhanceContent: false` for script-free HTML.
+Before sharing output, inspect a production preview in mobile and desktop widths, in light and dark mode and with JavaScript disabled. Check that readers can still follow links and open the page directory. Then check the optional browser interactions you use, including [search](./reading.md#local-search). For script-free HTML, set `search: false` and `enhanceContent: false`.
 
 Upload the built files using your host’s static-site workflow. See [troubleshooting](./troubleshooting.md#missing-pages-after-hosting) if local output works but hosted paths do not.

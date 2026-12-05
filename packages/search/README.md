@@ -1,10 +1,10 @@
 # @stato/search
 
-Pure local search over Stato's published document index.
+A private workspace for pure local search over Stato's published document index. The engine is bundled with `stato-docs`.
 
 Markdown and generated references share one projection of titles, descriptions, headings and reading text. Production drafts are excluded before this package sees them. Results rank title/heading matches ahead of body matches, require every query term, and may link directly to a heading.
 
-## Programmatic use
+## Workspace use
 
 Given a validated core index:
 
@@ -19,7 +19,7 @@ const findPages = (index: DocumentIndex, query: string) => {
 }
 ```
 
-The normal consumer enables search through site configuration; no direct package call is needed. Vite generates the search page and UI owns the input, URL state and results display.
+Search is enabled by default in consumer sites. Vite generates the search page and UI owns the input, URL state and result display. See [the search guide](../../apps/docs/content/guides/reading.md#local-search) for configuration and behavior in the npm release.
 
 ## Scope
 

@@ -28,7 +28,7 @@ In a real project, import the definition you already use instead of creating a d
 
 ```ts
 // references.ts
-import type { References } from "@stato/docgen/references"
+import type { References } from "stato-docs/references"
 import { Person } from "./definitions/person.js"
 
 export default {
@@ -47,7 +47,7 @@ Connect the entry:
 
 ```ts
 // stato.config.ts
-import type { StatoConfig } from "@stato/core"
+import type { StatoConfig } from "stato-docs"
 
 export default {
   site: { title: "My project" },
@@ -93,7 +93,7 @@ Skip this section if you only need reference pages. To let a reader try encoded 
 
 ```ts
 // schema-explorers.ts
-import { schemaExplorer } from "@stato/ui/explorer"
+import { schemaExplorer } from "stato-docs/explorer"
 import { Person } from "./definitions/person.js"
 
 export default {
