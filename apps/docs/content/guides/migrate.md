@@ -63,7 +63,7 @@ npx stato check-urls previous-bookmarks.json --json
 npx stato preview
 ```
 
-The build writes `dist/stato-urls.json`. Use a previous copy of that file or the simple route-to-fragments mapping described above. The command exits nonzero for missing addresses. A unique source or generated identity can suggest a moved route, and a unique heading label can suggest a replacement fragment. Review ambiguous cases yourself. Record accepted losses in a separate JSON file keyed by full old address, with a reason for each, and pass `--exceptions exceptions.json`. A recorded exception remains visible in the report.
+The build writes `dist/stato-urls.json`. Use a previous copy or the route-to-fragments mapping above. The audit checks fragments whether the old route includes a trailing slash or omits it. Check the host separately to verify that both URL forms reach the published page. Missing addresses fail the audit. A unique source, reference identity or heading label can suggest a replacement. Review ambiguous matches yourself. To accept a missing address, give its full old URL and a reason in a JSON file and pass `--exceptions exceptions.json`. The report still lists accepted exceptions.
 
 An alias serves a static copy at the old path. Both paths remain usable without JavaScript. An HTTP redirect is an optional host rule. It controls status codes and can preserve the original fragment when the redirect destination has no fragment of its own.
 

@@ -26,10 +26,25 @@ export const UrlInventory = Schema.Struct({
 
 export type UrlInventory = typeof UrlInventory.Type
 
-export const UrlBaseline = Schema.Union([
-  UrlInventory,
-  Schema.Record(Address, Schema.Array(Schema.String)),
-])
+const ForeignRoute = Schema.String.check(
+  Schema.isPattern(/^\/(?:(?:[^/?#\\\s\p{Cc}]+\/)*[^/?#\\\s\p{Cc}]+\/?)?$/u),
+)
+const ForeignBaseline = Schema.Record(Schema.String, Schema.Array(Schema.String)).check(
+  Schema.makeFilter((routes) => {
+    const invalid = Array.findFirst(Object.keys(routes), (route) => {
+      return !Schema.is(ForeignRoute)(route)
+    })
+
+    return Option.isSome(invalid)
+      ? {
+          path: [invalid.value],
+          issue: "Use a public route starting with /, without a query or fragment.",
+        }
+      : undefined
+  }),
+)
+
+export const UrlBaseline = Schema.Union([UrlInventory, ForeignBaseline])
 
 export const UrlExceptions = Schema.Record(Schema.String, Schema.Trim.check(Schema.isNonEmpty()))
 
@@ -158,7 +173,8 @@ export const compareUrlInventories = (
       })
 
   return Array.flatMap(old, ({ route, identity, anchors }): ReadonlyArray<UrlFinding> => {
-    const page = Option.getOrUndefined(HashMap.get(routes, route))
+    const canonicalRoute = route.endsWith("/") ? route : `${route}/`
+    const page = Option.getOrUndefined(HashMap.get(routes, canonicalRoute))
     const alternatives = identity === undefined ? [] : (identities[identity] ?? [])
     const replacement = alternatives.length === 1 ? alternatives[0] : undefined
     const suggestedRoute =

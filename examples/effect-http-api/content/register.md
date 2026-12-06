@@ -5,7 +5,7 @@ description: Issue a library card using the name the reader wants printed on it.
 
 Send the reader's display name to [POST /readers](@ref/http-api:CatalogApi#post-readers). A successful registration returns an empty response. The display name below is the one the library will print on the card.
 
-```json source="requests/register-reader.json"
+```json source="requests/register-reader.json" verify="@ref/schema:RegisterReader"
 ```
 
 ## Request fields

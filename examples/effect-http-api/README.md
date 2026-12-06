@@ -15,7 +15,7 @@ Open the printed address and follow **Register a reader**. The guide contains th
 3. Try `Al` in the form again. The original decoder rejects it. In another terminal run `npm run build`. The JSON request displayed in `content/register.md` fails for the same reason, before site generation.
 4. In `requests/register-reader.json` change `"Al"` to `"Ada"`. Run `npm run build` again, then `npm run preview` to read the corrected static site.
 
-Run `npm run check:requests` to check the guide on its own. Node’s test runner passes the exact JSON file shown in the guide to the same Effect Schema used by the endpoint. The build runs this check before generating the manual. It needs no running library service or credentials.
+Run `npm run check` to validate the site without writing build output. The JSON fence in `content/register.md` names both the file to display and the selected Schema to check. Stato checks that same file with the endpoint's Effect decoder during both check and build. The library service can stay offline.
 
 The [reference selection](references.ts) chooses the published pages. The [browser entry](schema-explorers.ts) opts the registration Schema into interactive validation. The [catalog guide](content/index.md) also demonstrates a query parameter, success response and declared service error.
 

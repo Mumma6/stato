@@ -1,12 +1,25 @@
 ---
 title: Verified examples
-description: Check documentation examples against real code before publishing.
+description: Validate JSON examples against Effect Schemas and verify selected TypeScript snippets before publishing.
 order: 6
 ---
 
+## Check a JSON example against a Schema
+
+An empty JSON fence can display a file and validate its encoded input against a [selected Schema](./schema-references.md).
+
+````md
+```json source="requests/register-reader.json" verify="@ref/schema:RegisterReader"
+```
+````
+
+The `source` path is relative to the project root. `verify` takes the Schema's stable identity, without a fragment. Stato reads the file once and uses the same text for validation, HTML and Markdown. The Schema decoder must run without application services. This check needs no separate test runner.
+
+`stato check` and `stato build` reject malformed JSON, unpublished or missing Schema selections, and values that fail the decoder. The diagnostic identifies the guide and JSON file, and includes the field path when the Schema reports one. Run `stato check --json` in CI for a structured diagnostic. The dev server keeps showing the example while you edit the contract or request. [Try the contract-change walkthrough](./change-an-api-contract.md).
+
 ## Verify what readers copy
 
-Stato uses the official Effect doctest plugin for explicitly marked TypeScript fences. Ordinary code blocks are displayed without execution. Relative imports resolve from the original Markdown or TypeScript file.
+Stato uses the official Effect doctest plugin for explicitly marked TypeScript fences. Relative imports resolve from the original Markdown or TypeScript file.
 
 This example imports the same source used by our generated [Greeting API](/reference/greeting/).
 

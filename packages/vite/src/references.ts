@@ -1,6 +1,7 @@
 import * as path from "node:path"
+import { referenceIdentity } from "@stato/core"
 import { HttpApiBody, RpcBody, SchemaReferenceBody } from "@stato/ui"
-import { Array, Effect, Schema } from "effect"
+import { Array, Effect, HashMap, Schema } from "effect"
 import { type ConfigEnv, loadConfigFromFile } from "vite"
 import { ContentError } from "./content.js"
 
@@ -95,6 +96,13 @@ export const loadReferences = Effect.fn("stato.loadReferences")(function* (
   })
 
   return {
+    schemas: HashMap.fromIterable(
+      Array.flatMap(selected.schemas ?? [], (definition) => {
+        return definition.draft
+          ? []
+          : [[referenceIdentity("schema", definition.name), definition.schema] as const]
+      }),
+    ),
     pages: [
       ...pages,
       ...Array.map(rpcs, ({ document, content }) => {

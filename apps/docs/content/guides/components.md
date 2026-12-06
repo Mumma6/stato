@@ -25,11 +25,11 @@ Use an empty fence with a language and `source="..."` metadata to display the ac
 ```
 ````
 
-Paths resolve from the project root, not from the Markdown file. The file is read as text; it is never imported or executed by this feature. The displayed code uses the same highlighting and optional copy controls as ordinary fences, including inside Tabs and callouts. Editing the source updates development preview automatically.
+Paths resolve from the project root. Stato reads the file as text and displays it with the same highlighting and copy controls as other code blocks, including inside tabs and callouts. Editing the source updates the development preview automatically.
 
-Keep the fence body empty so there is only one copy to maintain. Sources must be regular files within the project, no larger than 256 KiB. Symlinks may point inside the project; outside targets and path escapes fail with the owning page and source field. Production ignores source fences in draft pages. Source fences include entire local files.
+Keep the fence body empty. The block displays the entire file, which must be inside the project and at most 256 KiB. Symlinks must also resolve inside the project. During production builds, Stato skips sources used only in draft pages.
 
-Displaying a file does not verify it. Use the [explicit verification gate](./verified-examples.md#require-verification-before-a-production-build) when examples must pass type and runtime checks before output.
+Add [Schema verification for a JSON file](./verified-examples.md#check-a-json-example-against-a-schema) or set up [type and runtime checks for TypeScript examples](./verified-examples.md#require-verification-before-a-production-build).
 
 ## Callouts
 

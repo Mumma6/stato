@@ -153,6 +153,16 @@ export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(functio
     }),
     1,
   )
+  assert.isFalse(
+    yield* Effect.tryPromise(() => {
+      return page.locator(".stato-sidebar-toggle").isVisible()
+    }),
+  )
+  assert.isTrue(
+    yield* Effect.tryPromise(() => {
+      return page.getByRole("navigation", { name: "Documentation pages" }).isVisible()
+    }),
+  )
 
   if (
     yield* Effect.tryPromise(() => {

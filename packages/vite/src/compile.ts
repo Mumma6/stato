@@ -7,7 +7,7 @@ import {
   isLegacyNavigation,
   urlInventoryFor,
 } from "@stato/core"
-import { Array, Effect, FileSystem, HashMap, HashSet, Option, Ref } from "effect"
+import { Array, Effect, FileSystem, HashMap, HashSet, Option, Ref, type Schema } from "effect"
 import { loadCodeSources } from "./CodeSources.js"
 import { loadSiteConfig, type StatoOptions } from "./config.js"
 import { ContentError, discoverFiles, discoverPages } from "./content.js"
@@ -120,7 +120,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
 
   const generated =
     config.references === undefined
-      ? { pages: [], dependencies: [], resources: [] }
+      ? { pages: [], dependencies: [], resources: [], schemas: HashMap.empty<string, Schema.Top>() }
       : yield* loadReferences(
           root,
           config.references,
@@ -202,9 +202,16 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     httpApiExplorers.definitions,
     config.httpApiExplorer ?? root,
   )
-  const sources = yield* loadCodeSources(root, connected, development, (files) => {
-    return onDependencies([...knownDependencies, ...files])
-  })
+  const sources = yield* loadCodeSources(
+    root,
+    content,
+    connected,
+    development,
+    generated.schemas,
+    (files) => {
+      return onDependencies([...knownDependencies, ...files])
+    },
+  )
   const highlighted = yield* highlightPages(sources.pages)
   const embedded = yield* embedSchemaReferences(highlighted, development, explorers.definitions)
   const diagrams = yield* renderDiagrams(

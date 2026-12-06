@@ -10,6 +10,10 @@ interface MigrationIssue {
   readonly detail: string
 }
 
+const inlineCode = /(?<![`\\])(`+)(?!`).*?(?<!`)\1(?!`)/gu
+const mdxModule =
+  /^ {0,3}(?:import\s+(?:["'{]|\*\s+as\b|[\w$]+(?:\s+from\s+|\s*,))|export\s+(?:[{*]|default\s+|(?:const|let|var|class|(?:async\s+)?function)\s+[\w$]))/u
+
 const reviewMarkdown = (source: string, text: string) => {
   const opening = /^ {0,3}(`{3,}|~{3,})(.*)$/u
   const lines = text.split(/\r?\n/)
@@ -51,10 +55,9 @@ const reviewMarkdown = (source: string, text: string) => {
         ]
       }
 
-      if (
-        /^\s*(?:import|export)\s+(?:[{'"*]|(?:\w|\$)+\s|default\b)/.test(line) &&
-        source.endsWith(".mdx")
-      ) {
+      const prose = line.replace(inlineCode, " ")
+
+      if (source.endsWith(".mdx") && mdxModule.test(prose)) {
         return [
           state,
           issue(
@@ -64,7 +67,7 @@ const reviewMarkdown = (source: string, text: string) => {
         ]
       }
 
-      if (/<\/?(?:[A-Za-z][\w.:-]*(?:\s|\/?>)|>)/.test(line)) {
+      if (/<\/?(?:[A-Za-z][\w.:-]*(?:\s|\/?>)|>)/.test(prose)) {
         return [
           state,
           issue(
@@ -74,14 +77,14 @@ const reviewMarkdown = (source: string, text: string) => {
         ]
       }
 
-      if (/^\s*:{2,}[\w-]/.test(line) || /^\s*\[!\w+\]/.test(line)) {
+      if (/^\s*:{2,}[\w-]/.test(prose) || /^\s*\[!\w+\]/.test(prose)) {
         return [
           state,
           issue("markdown-directive", "Check this directive against Stato's supported components."),
         ]
       }
 
-      if (source.endsWith(".mdx") && /(?<![`\\])\{(?!#)[^{}]+\}/.test(line)) {
+      if (source.endsWith(".mdx") && /(?<!\\)\{(?!#)[^{}]+\}/.test(prose)) {
         return [
           state,
           issue(

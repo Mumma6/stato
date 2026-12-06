@@ -20,7 +20,10 @@
   --stato-radius: 0.5rem;
   --stato-line: 1px solid var(--stato-border);
   --stato-shadow: light-dark(0 1px 3px rgb(15 23 42 / 0.04), 0 1px 3px rgb(0 0 0 / 0.15));
-  --stato-width: 46rem;
+  --stato-width: 52rem;
+  --stato-layout-width: 90rem;
+  --stato-sidebar-width: 17rem;
+  --stato-layout-gutter: clamp(1.25rem, 3vw, 2.75rem);
   --stato-table-cell-min-width: 8rem;
   --stato-mobile-navigation-height: min(18rem, 40vh);
   --stato-body-size: 1rem;
@@ -70,7 +73,8 @@ a:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--stato-space-6);
-  padding: var(--stato-space-4) max(var(--stato-space-6), calc((100% - 70rem) / 2));
+  padding: var(--stato-space-4)
+    max(var(--stato-layout-gutter), calc((100% - var(--stato-layout-width)) / 2));
   border-bottom: var(--stato-line);
 }
 .stato-brand {
@@ -142,7 +146,7 @@ h1 {
   max-width: 58ch;
 }
 .stato-prose h2 {
-  font-size: 1.5rem;
+  font-size: clamp(1.45rem, 1.25rem + 0.5vw, 1.75rem);
   margin: var(--stato-space-12) 0 var(--stato-space-4);
   padding-bottom: var(--stato-space-3);
   border-bottom: var(--stato-line);
@@ -217,6 +221,9 @@ td {
 .stato-prose {
   overflow-wrap: anywhere;
 }
+.stato-article .stato-prose > div > :is(p, ul, ol) {
+  max-inline-size: 72ch;
+}
 .stato-footer {
   border-top: var(--stato-line);
   color: var(--stato-muted);
@@ -224,7 +231,8 @@ td {
   display: flex;
   justify-content: space-between;
   gap: var(--stato-space-4);
-  padding: var(--stato-space-6) max(var(--stato-space-6), calc((100% - 70rem) / 2));
+  padding: var(--stato-space-6)
+    max(var(--stato-layout-gutter), calc((100% - var(--stato-layout-width)) / 2));
 }
 .stato-skip {
   position: absolute;
@@ -258,9 +266,9 @@ button {
 
 .stato-layout {
   display: grid;
-  grid-template-columns: 14rem minmax(0, var(--stato-width)) 10rem;
-  gap: var(--stato-space-8);
-  width: min(100% - var(--stato-space-12), 80rem);
+  grid-template-columns: var(--stato-sidebar-width) minmax(0, var(--stato-width)) 12rem;
+  gap: clamp(var(--stato-space-6), 3vw, 3rem);
+  width: min(100% - 2 * var(--stato-layout-gutter), var(--stato-layout-width));
   margin-inline: auto;
   flex: 1;
   align-items: start;
@@ -269,13 +277,12 @@ button {
   width: 100%;
   min-width: 0;
 }
-.stato-sidebar-compact,
-.stato-sidebar-toggle,
 .stato-anchor-alias {
   display: block;
   scroll-margin-block-start: var(--stato-space-4);
 }
-.stato-toc-inline {
+.stato-toc-inline,
+.stato-sidebar-toggle {
   display: none;
 }
 .stato-sidebar,
@@ -290,9 +297,14 @@ button {
 }
 .stato-sidebar {
   border: var(--stato-line);
-  border-radius: var(--stato-radius);
-  background: var(--stato-surface);
-  padding: var(--stato-space-2);
+  border-radius: calc(var(--stato-radius) + 0.35rem);
+  background: color-mix(in srgb, var(--stato-surface) 94%, var(--stato-accent-soft));
+  padding: var(--stato-space-3);
+  scrollbar-gutter: stable;
+}
+.stato-toc {
+  padding-inline-start: var(--stato-space-3);
+  border-inline-start: var(--stato-line);
 }
 .stato-sidebar summary,
 .stato-toc > p {
@@ -302,16 +314,36 @@ button {
   margin: 0 0 var(--stato-space-4);
 }
 .stato-sidebar summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--stato-space-2);
+  list-style: none;
   cursor: pointer;
   padding: var(--stato-space-2) var(--stato-space-3);
   border-radius: var(--stato-radius);
   line-height: 1.4;
 }
+.stato-sidebar summary::-webkit-details-marker {
+  display: none;
+}
+.stato-sidebar summary::after {
+  content: "";
+  flex: none;
+  inline-size: 0.4em;
+  block-size: 0.4em;
+  border: solid var(--stato-muted);
+  border-width: 0 1.5px 1.5px 0;
+  rotate: -45deg;
+}
+:is(.stato-sidebar[open], .stato-sidebar details[open]) > summary::after {
+  rotate: 45deg;
+}
 .stato-sidebar summary:hover {
   background: var(--stato-bg);
 }
-.stato-sidebar summary::marker {
-  color: var(--stato-muted);
+.stato-nav-section > details:has([aria-current="page"]) > summary {
+  color: var(--stato-accent);
 }
 .stato-sidebar ul,
 .stato-toc ul {
@@ -323,7 +355,7 @@ button {
   margin-block-start: var(--stato-space-1);
 }
 .stato-nav-section > details > ul {
-  margin: var(--stato-space-1) var(--stato-space-2) var(--stato-space-2) var(--stato-space-3);
+  margin: var(--stato-space-1) 0 var(--stato-space-2) var(--stato-space-3);
   border-inline-start: var(--stato-line);
   padding-inline-start: var(--stato-space-2);
 }
@@ -354,6 +386,13 @@ button {
   color: var(--stato-accent);
   background: var(--stato-accent-soft);
   font-weight: 700;
+  border-inline-start-color: var(--stato-accent);
+}
+.stato-sidebar a {
+  border-inline-start: 2px solid transparent;
+}
+.stato-toc a {
+  padding: var(--stato-space-1) var(--stato-space-2);
 }
 .stato-nav-group {
   font-weight: 650;
@@ -368,9 +407,9 @@ button {
   background: var(--stato-accent-soft);
   border-radius: var(--stato-radius);
 }
-@media (max-width: 70rem) {
+@media (max-width: 74rem) {
   .stato-layout {
-    grid-template-columns: 13rem minmax(0, 1fr);
+    grid-template-columns: min(var(--stato-sidebar-width), 27%) minmax(0, var(--stato-width));
   }
   .stato-toc {
     display: none;
@@ -426,6 +465,7 @@ button {
     max-height: none;
     width: 100%;
     overflow: visible;
+    scrollbar-gutter: auto;
   }
   .stato-sidebar-toggle {
     display: block;

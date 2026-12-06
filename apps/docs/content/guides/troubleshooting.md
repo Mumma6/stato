@@ -56,7 +56,7 @@ A successful local build does not configure a hosting provider. Check the [publi
 
 ## Cloudflare returns 403 to a documentation reader
 
-If a Markdown URL opens in your browser but Python's `urllib` gets HTTP 403 with error 1010 on `workers.dev`, Cloudflare's Browser Integrity Check rejected the request before it reached the Worker. Cloudflare manages that check on the shared hostname. The [Python reader example](./reading.md#read-an-api-reference-from-python) identifies the application and reads the same public file.
+If a Markdown URL opens in your browser but a command-line client receives HTTP 403 with error 1010 on `workers.dev`, Cloudflare's Browser Integrity Check rejected the request before it reached the Worker. Try opening the same URL with curl.
 
 If you need to support clients whose request headers you cannot configure, serve the Worker on a custom domain in a zone you control. Cloudflare documents the hostname restrictions and configuration options in its [workers.dev routing guide](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/#browser-integrity-check-on-workersdev).
 

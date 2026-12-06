@@ -66,6 +66,7 @@ These are plain CSS files. Use the `styles` array to compose them; CSS `@import`
 | `--stato-font`, `--stato-mono`                                                          | Reading and code font stacks.                                            |
 | `--stato-body-size`, `--stato-title-size`, `--stato-lead-size`, `--stato-small-size`    | Typography hierarchy.                                                    |
 | `--stato-width`                                                                         | Article width.                                                           |
+| `--stato-layout-width`, `--stato-sidebar-width`, `--stato-layout-gutter`                | Maximum layout width, desktop sidebar width and space at the page edges. |
 | `--stato-radius`, `--stato-shadow`                                                      | Shared rounding and subtle elevation.                                    |
 | `--stato-space-1` through `--stato-space-16`                                            | Existing spacing steps; available steps are 1, 2, 3, 4, 6, 8, 12 and 16. |
 | `--stato-mobile-navigation-height`                                                      | Maximum narrow-screen navigation-list height.                            |

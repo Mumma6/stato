@@ -110,6 +110,48 @@ it.effect("reports source metadata, missing files, boundaries and publication fa
   }).pipe(Effect.provide(testLayer))
 })
 
+it.effect(
+  "only checks JSON sources with an explicit published Schema selection at build time",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* setup()
+      const page = join(root, "content/index.md")
+      const json = "snippets/request.json"
+      const reference = "@ref/schema:Request"
+
+      yield* fileSystem.writeFileString(join(root, json), "{ invalid }")
+      yield* fileSystem.writeFileString(
+        page,
+        ["---", "title: Examples", "---", "", '```json source="snippets/request.json"', "```"].join(
+          "\n",
+        ),
+      )
+      yield* compileSite(root)
+
+      yield* fileSystem.writeFileString(
+        page,
+        [
+          "---",
+          "title: Examples",
+          "---",
+          "",
+          '```json source="snippets/request.json" verify="@ref/schema:Request"',
+          "```",
+        ].join("\n"),
+      )
+      yield* compileSite(root, {}, true)
+      const failure = yield* compileSite(root).pipe(Effect.flip)
+
+      expect(failure).toMatchObject({
+        source: "content/index.md",
+        code: "stato.example-schema-reference",
+      })
+      expect(failure.message).toContain(json)
+      expect(failure.message).toContain(reference)
+    }).pipe(Effect.provide(testLayer))
+  },
+)
+
 it.live(
   "recovers after a missing source is created and reloads a symlink target",
   () => {

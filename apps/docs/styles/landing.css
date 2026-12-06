@@ -13,8 +13,8 @@
   --stato-text: light-dark(#18181b, #fafafa);
   --stato-muted: light-dark(#52525b, #a1a1aa);
   --stato-border: light-dark(#e4e4e7, #303036);
-  --stato-accent: light-dark(#513396, #c4b5fd);
-  --stato-accent-soft: light-dark(#f0ebfb, #2b2240);
+  --stato-accent: light-dark(#5630a5, #cbbaff);
+  --stato-accent-soft: light-dark(#efe8fc, #2d2444);
   --stato-radius: 0.55rem;
   --product-width: 74rem;
   --product-gutter: clamp(1.25rem, 5vw, 3.75rem);
@@ -25,6 +25,8 @@
 
 .stato-header {
   background: var(--stato-bg);
+}
+.stato-landing .stato-header {
   padding-inline: max(var(--product-gutter), calc((100% - var(--product-width)) / 2));
 }
 .stato-brand {

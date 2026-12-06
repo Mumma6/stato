@@ -126,6 +126,7 @@ const verifyExample = Effect.fn("test.verifyReleaseExample")(function* (
   assert.include(article, example === "effect-http-api" ? "List catalog books" : "notifications")
   if (example === "effect-http-api") {
     const contract = path.join(root, "definitions/catalog-api.ts")
+    const request = path.join(root, "requests/register-reader.json")
     yield* checkRegistration(root, 2)
     yield* fileSystem.copy(
       path.join(root, "presentation/stato.config.ts"),
@@ -146,14 +147,22 @@ const verifyExample = Effect.fn("test.verifyReleaseExample")(function* (
     const previous = yield* fileSystem.readFileString(contract)
     const original = previous.replace("isMinCodePoints(2)", "isMinCodePoints(3)")
     yield* fileSystem.writeFileString(contract, original)
+    const check = yield* runProcess(root, manager, ["run", "check", "--", "--json"], 1)
+    assert.include(check, '"code": "stato.example-schema"')
+    assert.include(check, "content/register.md")
+    assert.include(check, "requests/register-reader.json")
+    assert.include(check, '["name"]'.replaceAll('"', '\\"'))
     const stale = yield* runProcess(root, manager, ["run", "build"], 1)
     assert.include(stale, "requests/register-reader.json")
     assert.include(stale, "at least 3 code points")
 
-    yield* fileSystem.writeFileString(
-      path.join(root, "requests/register-reader.json"),
-      '{"name":"Ada"}\n',
-    )
+    yield* fileSystem.writeFileString(request, '{"name":\n')
+    const malformed = yield* runProcess(root, manager, ["run", "check", "--", "--json"], 1)
+    assert.include(malformed, '"code": "stato.example-json"')
+    assert.include(malformed, "requests/register-reader.json")
+
+    yield* fileSystem.writeFileString(request, '{"name":"Ada"}\n')
+    yield* runProcess(root, manager, ["run", "check", "--", "--json"])
     yield* runProcess(root, manager, ["run", "build"])
     yield* checkRegistration(root, 3)
     const borrowing = yield* fileSystem.readFileString(path.join(root, "dist/borrowing/index.html"))

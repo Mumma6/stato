@@ -1,5 +1,30 @@
 import { assert, it } from "@effect/vitest"
-import { compareUrlInventories, type UrlInventory } from "../src/index.js"
+import { Schema } from "effect"
+import { compareUrlInventories, UrlBaseline, type UrlInventory } from "../src/index.js"
+
+it("audits slashless imported routes and rejects malformed keys instead of dropping them", () => {
+  const baseline = Schema.decodeUnknownSync(UrlBaseline)({ "/docs/introduction": ["missing"] })
+  const current = {
+    version: 1,
+    base: "/",
+    pages: [
+      {
+        route: "/docs/introduction/",
+        identity: "introduction.md",
+        title: "Introduction",
+        aliases: [],
+        anchors: [],
+      },
+    ],
+  } satisfies UrlInventory
+
+  assert.deepEqual(compareUrlInventories(baseline, current), [
+    { code: "missing-anchor", address: "/docs/introduction#missing" },
+  ])
+  assert.throws(() => {
+    return Schema.decodeUnknownSync(UrlBaseline)({ "docs/introduction": ["missing"] })
+  }, /Use a public route starting with/)
+})
 
 it("suggests stable moves and unique heading replacements, and records explicit exceptions", () => {
   const anchors = [

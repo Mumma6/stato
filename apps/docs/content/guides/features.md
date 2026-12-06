@@ -31,7 +31,7 @@ Select definitions you already maintain, instead of duplicating their fields in 
 | [Effect RPC](./rpc.md)                                                    | Methods, payloads, results and stream items, declared errors and Schema links.                               | Downloadable OpenRPC contract.                                       |
 | [Schema-backed configuration](./rpc.md#schema-backed-configuration)       | Reference the retained Schema passed to Config.schema.                                                       | Configuration values and secrets are never loaded.                   |
 | [TypeScript/JSDoc](./verified-examples.md#generate-typescript-references) | Opt-in source reference extraction through the official docgen parser.                                       |                                                                      |
-| [Verified examples](./verified-examples.md)                               | Type-check and test explicitly selected marked examples; optionally require them before a production build.  | Execution is an explicit build/test choice.                          |
+| [Verified examples](./verified-examples.md)                               | Validate selected JSON files against their Schema, or type-check and run marked TypeScript examples.         |                                                                      |
 
 Reference generation does not start handlers, transports or production Layers. Entry modules must contain definitions only because their top-level code and lazy construction callbacks can execute during inspection. Interactive browser modules are selected separately.
 

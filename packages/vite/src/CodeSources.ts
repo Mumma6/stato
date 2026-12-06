@@ -4,8 +4,14 @@ import { Array, Effect, FileSystem, HashMap, Match, Option, Schema } from "effec
 import type { Markdown } from "effect/ui/html"
 import { ContentError } from "./content.js"
 import type { RenderablePage } from "./render.js"
+import { verifySchemaExample } from "./SchemaExample.js"
 
-const SourceMetadata = Schema.String.check(Schema.isPattern(/^source="[^"\\\p{Cc}]+"$/u))
+const SourceMetadata = Schema.Struct({
+  source: Schema.String,
+  reference: Schema.optional(Schema.String),
+})
+const sourceMetadataPattern =
+  /^source="(?<source>[^"\\\p{Cc}]+)"(?: +verify="(?<reference>@ref\/schema:[^"\\\s?#\p{Cc}]+)")?$/u
 
 const outside = (root: string, file: string) => {
   const relative = path.relative(root, file)
@@ -59,8 +65,10 @@ const replaceBlocks = (
 /** Read selected files as text, then reuse native Markdown code rendering and highlighting. */
 export const loadCodeSources = Effect.fn("stato.loadCodeSources")(function* (
   root: string,
+  content: string,
   pages: ReadonlyArray<RenderablePage>,
   development: boolean,
+  schemas: HashMap.HashMap<string, Schema.Top>,
   onDependencies: (paths: ReadonlyArray<string>) => void,
 ) {
   const fileSystem = yield* FileSystem.FileSystem
@@ -75,20 +83,32 @@ export const loadCodeSources = Effect.fn("stato.loadCodeSources")(function* (
 
         return yield* Effect.forEach(
           Array.filter(codeBlocks(page.body.document.blocks), (block) => {
-            return Option.isSome(block.meta) && /^source(?:\s|=|$)/.test(block.meta.value)
+            return (
+              Option.isSome(block.meta) && /^(?:source|verify)(?:\s|=|$)/.test(block.meta.value)
+            )
           }),
           Effect.fnUntraced(function* (block) {
-            const metadata = yield* Schema.decodeUnknownEffect(SourceMetadata)(
-              Option.getOrUndefined(block.meta),
+            const { source, reference } = yield* Schema.decodeUnknownEffect(SourceMetadata)(
+              Option.isSome(block.meta)
+                ? block.meta.value.match(sourceMetadataPattern)?.groups
+                : undefined,
             ).pipe(
               Effect.mapError(() => {
                 return new ContentError({
                   source: page.document.source,
-                  detail: 'Code source requires exactly source="project/relative/file" metadata.',
+                  detail:
+                    'Code source requires exactly source="project/relative/file", optionally followed by verify="@ref/schema:Name" on a JSON fence.',
                 })
               }),
             )
-            const source = metadata.slice('source="'.length, -1)
+
+            if (reference !== undefined && !Option.contains(block.language, "json")) {
+              return yield* new ContentError({
+                source: page.document.source,
+                detail: `Code source "${source}" must use a json fence to verify against ${reference}.`,
+              })
+            }
+
             const file = path.resolve(root, source)
 
             if (path.isAbsolute(source) || outside(root, file)) {
@@ -105,7 +125,7 @@ export const loadCodeSources = Effect.fn("stato.loadCodeSources")(function* (
               })
             }
 
-            return { file, source, owner: page.document.source, block }
+            return { file, source, reference, owner: page.document.source, block }
           }),
         )
       }),
@@ -202,6 +222,25 @@ export const loadCodeSources = Effect.fn("stato.loadCodeSources")(function* (
       }),
     ),
   )
+
+  if (!development) {
+    yield* Effect.forEach(
+      requests,
+      ({ owner, source, reference, file }) => {
+        return reference === undefined
+          ? Effect.void
+          : verifySchemaExample(
+              path.relative(root, path.resolve(content, owner)),
+              source,
+              reference,
+              Option.getOrThrow(HashMap.get(contents, file)),
+              HashMap.get(schemas, reference.slice("@ref/".length)),
+            )
+      },
+      { discard: true },
+    )
+  }
+
   const replacements = HashMap.fromIterable(
     Array.map(requests, (request) => {
       return [

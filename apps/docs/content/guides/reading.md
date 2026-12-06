@@ -2,6 +2,7 @@
 title: Navigation and search
 order: 6
 description: Help readers move between guides and generated references.
+headingAliases: read-an-api-reference-from-python=read-a-page-as-markdown
 ---
 
 ## Connected reading
@@ -120,14 +121,7 @@ The [document index](/llms.txt) lists canonical Markdown addresses, including pa
 
 If your project already supplies `public/llms.txt` or its own Markdown at the same paths, set `markdownOutput: false` in `stato.config.ts` to keep serving those files.
 
-### Read an API reference from Python
-
-This example reads the Users API reference with Python's standard library. [Download the script](/examples/read-api.py) and run `python3 read-api.py > users-api.md` to save a copy for your editor.
-
-```python source="public/examples/read-api.py"
-```
-
-For another page, use its **View Markdown** address from the site or its entry in [the document index](/llms.txt). Use your own tool's name and version when adapting the reader. For structured request bodies, status codes and response schemas, follow the reference's [OpenAPI download](/reference/users-api/openapi.json).
+For structured request bodies, status codes and response schemas, use the reference's [OpenAPI download](/reference/users-api/openapi.json).
 
 ## Sites without a root page
 
@@ -135,12 +129,10 @@ The logo and links back from search or a missing-page view use a published root 
 
 ## Read on a smaller screen
 
-On tablets and phones, **On this page** appears before the article body. Open it to jump to a section; it starts collapsed and works with a keyboard without JavaScript. Wide screens keep the same section links beside the article. The Pages menu stays independent.
+On narrower screens, open **On this page** above the article to jump to a heading. On phones, **Browse docs** opens the page navigation. Both controls work with a keyboard and without JavaScript. Wider screens keep the page navigation and section links beside the article.
 
 Wide tables scroll within their own focusable region and keep option names intact. Focus a table or code block and use the arrow keys to scroll horizontally. The page itself keeps its normal reading width.
 
 ## Identify the documentation build
 
 Read `stato-site.json` alongside `llms.txt` for the release or preview label, deployment base and recommended entry points. The footer of the official site also shows the release and links to the matching package when built for a release. The [release workflow](https://github.com/Mumma6/stato/actions/workflows/publish-npm.yml) assembles the static docs and npm archive from the same commit.
-
-The [Markdown index](/llms.txt) links to the guides and generated references for that build.

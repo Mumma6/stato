@@ -119,6 +119,9 @@ export default {
   ])
   assert.include(migration, '"code": "mdx-module"')
   assert.include(migration, '"code": "mdx-component"')
+  assert.strictEqual(migration.match(/"code": "mdx-component"/g)?.length, 2)
+  assert.notInclude(migration, '"code": "mdx-expression"')
+  assert.strictEqual(migration.match(/"code": "mdx-module"/g)?.length, 2)
   assert.include(migration, '"line": 9')
   assert.include(migration, '"code": "mermaid-fence"')
   assert.include(migration, '"directory": "sdk"')
@@ -164,6 +167,18 @@ export default {
   )
   assert.isFalse(yield* fileSystem.exists(path.join(docs, "dist/docs/private-draft/index.html")))
   yield* runProcess(docs, process.execPath, [executable, "check-urls", "bookmarks.json", "--json"])
+  yield* fileSystem.writeFileString(
+    path.join(docs, "slashless-bookmark.json"),
+    JSON.stringify({ "/docs/introduction": ["saknas"] }),
+  )
+  const missingBookmark = yield* runProcess(
+    docs,
+    process.execPath,
+    [executable, "check-urls", "slashless-bookmark.json", "--json"],
+    1,
+  )
+  assert.include(missingBookmark, '"code": "missing-anchor"')
+  assert.include(missingBookmark, "/docs/introduction#saknas")
 
   const port = yield* freePort
   const url = `http://localhost:${port}/`

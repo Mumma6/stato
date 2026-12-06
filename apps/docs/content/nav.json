@@ -7,7 +7,6 @@
         "/guides/getting-started/",
         "/guides/try-locally/",
         "/guides/migrate/",
-        "/guides/change-an-api-contract/",
         "/guides/",
         "/guides/features/"
       ]
@@ -33,22 +32,33 @@
         "/guides/workspace-schema/",
         "/guides/compatibility/",
         "/guides/document-an-effect-api/",
-        "/guides/schema-references/",
-        "/guides/http-api/",
-        "/guides/rpc/",
-        "/guides/verified-examples/"
+        {
+          "section": "Reference guides",
+          "items": ["/guides/schema-references/", "/guides/http-api/", "/guides/rpc/"]
+        },
+        {
+          "section": "Examples and checks",
+          "items": ["/guides/change-an-api-contract/", "/guides/verified-examples/"]
+        }
       ]
     },
     {
       "section": "Generated references",
       "items": [
-        "@ref/schema:StatoConfig",
-        "@ref/schema:PageMetadata",
+        {
+          "section": "Stato configuration",
+          "items": ["@ref/schema:StatoConfig", "@ref/schema:PageMetadata"]
+        },
+        {
+          "section": "Users API contracts",
+          "items": [
+            "@ref/http-api:UsersApi",
+            "@ref/schema:User",
+            "@ref/schema:CreateUser",
+            "@ref/schema:UserNotFound"
+          ]
+        },
         "@ref/schema:Invite",
-        "@ref/http-api:UsersApi",
-        "@ref/schema:User",
-        "@ref/schema:CreateUser",
-        "@ref/schema:UserNotFound",
         "@ref/rpc:UsersRpc",
         "@ref/schema:ReaderSettings",
         "/reference/greeting/"

@@ -8,16 +8,16 @@
   },
   "scripts": {
     "dev": "stato dev",
-    "build": "npm run check:requests && stato build",
+    "build": "stato build",
     "typecheck": "tsc --noEmit",
-    "check:requests": "node --test requests/register-reader.test.ts",
+    "check": "stato check",
     "preview": "stato preview"
   },
   "dependencies": {
     "effect": "4.2.0"
   },
   "devDependencies": {
-    "stato-docs": "^0.1.1",
+    "stato-docs": "^0.1.5",
     "typescript": "7.0.2",
     "@types/node": "24.19.4"
   },

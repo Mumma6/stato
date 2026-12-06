@@ -19,7 +19,6 @@ export default {
   },
   navigationTitles: {
     "/": "Home",
-    "/guides/document-an-effect-api/": "Use your app’s contracts",
     "/guides/effect-references/": "Set up Effect references",
     "/guides/rpc/": "RPC references",
   },

@@ -67,6 +67,6 @@ Continue to [publishing](./publishing.md) or [troubleshooting](./troubleshooting
 
 ## Check without writing a build
 
-Run `npx stato check` against the same production sources as build. It validates links, assets, configuration, selected examples and the rendered site without replacing `dist/`. Use `--json` for CI diagnostics. Both commands honor `--root`. Preview serves the last successful output, so rebuild after source edits or use dev for automatic reload.
+Run `npx stato check` to validate production configuration, links, assets and [selected examples](./verified-examples.md) without replacing `dist/`. Use `--json` for CI diagnostics. Both check and build honor `--root`. Use dev for automatic reload. Preview serves the last successful build.
 
 `npx stato inspect-migration old-content --public public --json` inventories Fumadocs content and metadata. `npx stato check-urls previous.json --current dist/stato-urls.json --json` checks saved public addresses. See the [migration walkthrough](./migrate.md) for inputs and exit behavior.
