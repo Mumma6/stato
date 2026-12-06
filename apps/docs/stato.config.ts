@@ -1,12 +1,11 @@
 import type { StatoConfig } from "@stato/core"
 
 const release = process.env.STATO_DOCS_RELEASE
-const pages = process.env.STATO_DOCS_PAGES === "true"
 
 export default {
   site: {
     title: "Stato",
-    url: pages ? "https://mumma6.github.io" : "https://stato-docs.moarte6.workers.dev",
+    url: "https://stato-docs.moarte6.workers.dev",
     logo: "/stato-mark.svg",
     release: release
       ? { channel: "release", package: "stato-docs", version: release }
@@ -33,7 +32,6 @@ export default {
     { title: "Resolve links and preserve URLs", target: "/guides/writing/" },
     { title: "Troubleshooting", target: "/guides/troubleshooting/" },
   ],
-  base: pages ? "/stato/" : "/",
   themePicker: true,
   contentDir: "content",
   styles: ["styles/landing.css"],

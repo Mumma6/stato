@@ -70,19 +70,6 @@ jobs:
           name: stato-release-documentation
           path: apps/docs/dist
           if-no-files-found: error
-      - name: Build the release mirror for Markdown clients
-        if: inputs.publish
-        env:
-          STATO_DOCS_RELEASE: ${{ inputs.version }}
-          STATO_DOCS_PAGES: "true"
-        run: |
-          pnpm --filter @stato/docs build
-          test -f apps/docs/dist/reference/users-api/index.md
-          grep -Fq 'https://mumma6.github.io/stato/reference/users-api/index.md' apps/docs/dist/llms.txt
-      - uses: actions/upload-pages-artifact@v4
-        if: inputs.publish
-        with:
-          path: apps/docs/dist
       - uses: actions/setup-node@v6
         with:
           node-version: "26"
@@ -129,18 +116,3 @@ jobs:
             tag=alpha
           fi
           npm publish "$RUNNER_TEMP/stato-release/stato-docs-$RELEASE_VERSION.tgz" --access public --tag "$tag" --provenance --ignore-scripts
-
-  publish-docs-mirror:
-    if: ${{ inputs.publish && github.ref == 'refs/heads/main' }}
-    needs: [verify, publish]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/deploy-pages@v4
-        id: deployment

@@ -143,4 +143,4 @@ Wide tables scroll within their own focusable region and keep option names intac
 
 Read `stato-site.json` alongside `llms.txt` for the release or preview label, deployment base and recommended entry points. The footer of the official site also shows the release and links to the matching package when built for a release. The [release workflow](https://github.com/Mumma6/stato/actions/workflows/publish-npm.yml) assembles the static docs and npm archive from the same commit.
 
-On the public `workers.dev` site, a browser or curl can request [llms.txt](/llms.txt) and the [generated configuration Markdown](/reference/config/index.md). For default Python clients, use the [Markdown index on GitHub Pages](https://mumma6.github.io/stato/llms.txt) and follow its links to generated references and guides. The `workers.dev` host can return 403 to the default Python user agent. The [Python reader](/examples/read-api.py) uses an explicit client name. See [Markdown publishing](./publishing.md) when configuring a hostname for automated readers.
+The [Markdown index](/llms.txt) links to the guides and generated references for that build.
