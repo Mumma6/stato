@@ -116,6 +116,9 @@ export const generateSchemaReference = Effect.fn("stato.generateSchemaReference"
         id: `schema:${source}#${definition.name}`,
         source: `${source}#${definition.name}`,
         route,
+        ...(definition.referenceSources === undefined
+          ? {}
+          : { referenceSources: definition.referenceSources }),
         metadata: {
           title,
           ...(summary ? { description: summary } : {}),

@@ -123,6 +123,23 @@ export const DocumentPage = Html.component({
                 current: document.route,
               }),
             landing ? html.header.class("stato-landing-intro").children(title) : title,
+            document.referenceSources &&
+              html.dl
+                .class("stato-reference-sources")
+                .children(
+                  html.dt("Definition"),
+                  html.dd(
+                    html.a
+                      .attr("href", document.referenceSources.definition.url)
+                      .children(html.code(document.referenceSources.definition.label)),
+                  ),
+                  html.dt("Selected in"),
+                  html.dd(
+                    html.a
+                      .attr("href", document.referenceSources.selection.url)
+                      .children(html.code(document.referenceSources.selection.label)),
+                  ),
+                ),
             document.tocTitleId &&
               html.span.attrs({
                 id: document.tocTitleId,

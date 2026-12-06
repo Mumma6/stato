@@ -1,26 +1,11 @@
 import { Array, Effect, Option, Record, Schema } from "effect"
 import { ExampleVerification } from "./ExampleVerification.js"
+import { ExternalHttpUrl } from "./ExternalHttpUrl.js"
 import { NavigationConfig, NavigationTarget } from "./NavigationConfig.js"
 import { PageMetadata } from "./PageMetadata.js"
+import { ReferenceSources } from "./ReferenceSources.js"
 
 const NonEmpty = Schema.Trim.check(Schema.isNonEmpty())
-
-const ProjectUrl = Schema.String.check(
-  Schema.makeFilter(
-    (value) => {
-      return Option.exists(Schema.decodeUnknownOption(Schema.URLFromString)(value), (url) => {
-        return (
-          /^https?:\/\//i.test(value) &&
-          !/[\s\\]/u.test(value) &&
-          (url.protocol === "https:" || url.protocol === "http:") &&
-          !url.username &&
-          !url.password
-        )
-      })
-    },
-    { expected: "an absolute HTTP(S) project URL without credentials" },
-  ),
-)
 
 const SiteRelease = Schema.Union([
   Schema.Struct({
@@ -40,7 +25,7 @@ export const SiteIdentity = Schema.Struct({
       Schema.isPattern(/^\/(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*$/),
     ),
   ),
-  projectLink: Schema.optionalKey(Schema.Struct({ label: NonEmpty, url: ProjectUrl })),
+  projectLink: Schema.optionalKey(Schema.Struct({ label: NonEmpty, url: ExternalHttpUrl })),
   footer: Schema.optionalKey(Schema.Union([NonEmpty, Schema.Literal(false)])),
   release: Schema.optionalKey(SiteRelease),
 })
@@ -50,6 +35,7 @@ export type SiteIdentity = typeof SiteIdentity.Type
 export const TypeScriptSource = Schema.Struct({
   ...PageMetadata.fields,
   source: NonEmpty.check(Schema.isPattern(/\.ts$/)),
+  referenceSources: Schema.optionalKey(ReferenceSources),
   route: Schema.String.check(Schema.isPattern(/^\/(?:[A-Za-z0-9_-]+\/)*$/)),
 })
 

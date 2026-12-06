@@ -18,5 +18,6 @@ export {
 } from "./PageNavigation.js"
 export * from "./Reference.js"
 export { referenceIdentity } from "./ReferenceIdentity.js"
+export { ReferenceSources } from "./ReferenceSources.js"
 export * from "./RpcReference.js"
 export * from "./UrlInventory.js"

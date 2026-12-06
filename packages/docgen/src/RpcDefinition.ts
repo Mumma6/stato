@@ -1,4 +1,4 @@
-import { PageMetadata } from "@stato/core"
+import { PageMetadata, ReferenceSources } from "@stato/core"
 import { Context, Predicate, Schema } from "effect"
 import { Rpc } from "effect/rpc"
 
@@ -24,6 +24,7 @@ export const RpcDefinition = Schema.Struct({
   group: Schema.declare(isInspectableGroup),
   version: Schema.Trim.check(Schema.isNonEmpty()),
   guide: Schema.optionalKey(Schema.String),
+  referenceSources: Schema.optionalKey(ReferenceSources),
 })
 
 export type RpcDefinition = typeof RpcDefinition.Type

@@ -1,4 +1,4 @@
-import { PageMetadata } from "@stato/core"
+import { PageMetadata, ReferenceSources } from "@stato/core"
 import { Data, Schema } from "effect"
 
 export const SchemaDefinition = Schema.Struct({
@@ -8,6 +8,7 @@ export const SchemaDefinition = Schema.Struct({
   route: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^\/(?:[A-Za-z0-9_-]+\/)*$/))),
   schema: Schema.declare(Schema.isSchema),
   guide: Schema.optionalKey(Schema.String),
+  referenceSources: Schema.optionalKey(ReferenceSources),
   side: Schema.optionalKey(Schema.Literals(["encoded", "type"])),
 })
 

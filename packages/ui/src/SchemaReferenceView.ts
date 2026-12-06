@@ -111,9 +111,10 @@ export const SchemaReferenceView = <M>(
           )
           .children("Read the guide"),
       ),
-    html.p
-      .class("stato-reference-source")
-      .children("Definition: ", html.code(props.document.source)),
+    !props.document.referenceSources &&
+      html.p
+        .class("stato-reference-source")
+        .children("Definition: ", html.code(props.document.source)),
   )
 }
 

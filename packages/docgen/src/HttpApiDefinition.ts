@@ -1,4 +1,4 @@
-import { PageMetadata } from "@stato/core"
+import { PageMetadata, ReferenceSources } from "@stato/core"
 import { Data, Schema } from "effect"
 import { HttpApi } from "effect/http-api"
 
@@ -8,6 +8,7 @@ export const HttpApiDefinition = Schema.Struct({
   route: Schema.String.check(Schema.isPattern(/^\/(?:[A-Za-z0-9_-]+\/)*$/)),
   api: Schema.declare<HttpApi.Constraint>(HttpApi.isHttpApi),
   guide: Schema.optionalKey(Schema.String),
+  referenceSources: Schema.optionalKey(ReferenceSources),
 })
 
 export type HttpApiDefinition = typeof HttpApiDefinition.Type

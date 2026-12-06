@@ -1132,3 +1132,23 @@ pre:focus-visible {
   display: block;
   max-inline-size: none;
 }
+
+.stato-reference-sources {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--stato-space-2) var(--stato-space-4);
+  margin: 0 0 var(--stato-space-8);
+  padding: var(--stato-space-3) var(--stato-space-4);
+  border: var(--stato-line);
+  border-radius: var(--stato-radius);
+  background: var(--stato-surface);
+  font-size: var(--stato-small-size);
+}
+.stato-reference-sources dt {
+  color: var(--stato-muted);
+  font-weight: 650;
+}
+.stato-reference-sources dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

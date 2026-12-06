@@ -192,6 +192,7 @@ export const HttpApiView = <M>(
         }),
       ),
     ),
-    html.p.class("stato-reference-source").children("Definition: ", html.code(document.source)),
+    !document.referenceSources &&
+      html.p.class("stato-reference-source").children("Definition: ", html.code(document.source)),
   )
 }

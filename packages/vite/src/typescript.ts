@@ -46,6 +46,9 @@ export const loadTypeScriptReference = Effect.fn("stato.loadTypeScriptReference"
       source: generated.source,
       route: generated.route,
       metadata: generated.metadata,
+      ...(selection.referenceSources === undefined
+        ? {}
+        : { referenceSources: selection.referenceSources }),
       ...markdownFacts(body),
     },
     body: new MarkdownBody({ document: body }),

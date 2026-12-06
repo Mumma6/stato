@@ -33,9 +33,17 @@ export const pageMarkdown = (document: Document, body: PageBody) => {
       },
     }),
   )
+  const sources = document.referenceSources
+
   return serialize([
     heading(1, document.metadata.title),
     ...(document.metadata.description ? [paragraph(document.metadata.description)] : []),
+    ...(sources
+      ? [
+          line(text("Definition: "), link(sources.definition.label, sources.definition.url)),
+          line(text("Selected in: "), link(sources.selection.label, sources.selection.url)),
+        ]
+      : []),
     ...content,
   ])
 }

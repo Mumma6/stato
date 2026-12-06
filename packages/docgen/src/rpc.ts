@@ -180,6 +180,9 @@ export const generateRpcReference = Effect.fn("stato.generateRpcReference")(func
     reference: referenceIdentity("rpc", definition.name),
     source: provenance,
     route: definition.route,
+    ...(definition.referenceSources === undefined
+      ? {}
+      : { referenceSources: definition.referenceSources }),
     metadata: {
       title: definition.title,
       ...(definition.description === undefined ? {} : { description: definition.description }),

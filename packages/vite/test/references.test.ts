@@ -34,7 +34,18 @@ it.effect(
         "---\ntitle: Guide\n---\n## Start\n[Model](/reference/model/#overview-2)",
       )
       yield* fileSystem.writeFileString(join(root, "model.ts"), declaration("name"))
-      yield* fileSystem.writeFileString(join(root, "references.ts"), selection())
+      const referenceSources = {
+        definition: { label: "model.ts", url: "https://example.test/model.ts#L3" },
+        selection: { label: "references.ts", url: "https://example.test/references.ts#L2" },
+      }
+
+      yield* fileSystem.writeFileString(
+        join(root, "references.ts"),
+        selection().replace(
+          "schema:Model",
+          `schema:Model,referenceSources:${JSON.stringify(referenceSources)}`,
+        ),
+      )
       yield* fileSystem.writeFileString(
         join(root, "stato.config.ts"),
         'export default {site:{title:"Schema site"},base:"/docs/",schemaReferences:"references.ts"}',
@@ -58,6 +69,15 @@ it.effect(
       assert.include(window.document.body.textContent, "children")
       assert.include(html, 'href="/docs/guide/"')
       assert.include(html, 'href="/docs/reference/model/#overview-2"')
+
+      const sources = window.document.querySelector(".stato-reference-sources")
+      assert.include(sources?.textContent ?? "", "Definition")
+      assert.include(sources?.textContent ?? "", "Selected in")
+      const markdown = yield* fileSystem.readFileString(join(root, "dist/reference/model/index.md"))
+      Array.forEach([referenceSources.definition, referenceSources.selection], ({ label, url }) => {
+        assert.strictEqual(sources?.querySelector(`a[href="${url}"]`)?.textContent, label)
+        assert.include(markdown, `[${label}](${url})`)
+      })
 
       const ids = Array.map(
         Array.fromIterable(window.document.querySelectorAll("[id]")),

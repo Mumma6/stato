@@ -213,6 +213,9 @@ export const generateHttpApiReference = Effect.fn("stato.generateHttpApiReferenc
         id: `http-api:${provenance}`,
         source: provenance,
         route: definition.route,
+        ...(definition.referenceSources === undefined
+          ? {}
+          : { referenceSources: definition.referenceSources }),
         metadata: {
           title: definition.title,
           ...(definition.description === undefined ? {} : { description: definition.description }),

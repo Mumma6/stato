@@ -1,5 +1,6 @@
 import { Array, Data, Effect, Option, Schema } from "effect"
 import { PageMetadata } from "./PageMetadata.js"
+import { ReferenceSources } from "./ReferenceSources.js"
 
 export const Heading = Schema.Struct({
   id: Schema.String,
@@ -33,6 +34,7 @@ export const Document = Schema.Struct({
   id: Schema.String,
   source: Schema.String,
   reference: Schema.optionalKey(Schema.Trim.check(Schema.isNonEmpty())),
+  referenceSources: Schema.optionalKey(ReferenceSources),
   route: Schema.String,
   metadata: PageMetadata,
   headings: Schema.Array(Heading),
