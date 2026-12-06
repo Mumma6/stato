@@ -5,7 +5,6 @@ import { freePort, readPage, readResponse, runProcess, withServer } from "./Cons
 import { checkMigrationBrowser } from "./MigrationBrowser.js"
 
 const fixture = fileURLToPath(new URL("fixtures/migration", import.meta.url))
-const executable = "./node_modules/stato-docs/bin/stato.js"
 
 const typecheck = {
   module: "NodeNext",
@@ -99,6 +98,12 @@ export default {
   })
 
   yield* runProcess(root, "npm", ["install", "--no-audit", "--ignore-scripts", "--prefer-offline"])
+  const workspaceBinary = path.join(docs, "node_modules", ".bin", "stato")
+  const executable = yield* fileSystem.realPath(
+    (yield* fileSystem.exists(workspaceBinary))
+      ? workspaceBinary
+      : path.join(root, "node_modules", ".bin", "stato"),
+  )
   const missing = yield* runProcess(docs, "npm", ["run", "build"], 1)
   assert.include(missing, "build the workspace package")
   yield* runProcess(root, "npm", ["run", "build", "--workspace", "example-contracts"])
