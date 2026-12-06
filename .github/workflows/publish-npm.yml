@@ -78,7 +78,7 @@ jobs:
         run: |
           pnpm --filter @stato/docs build
           test -f apps/docs/dist/reference/users-api/index.md
-          rg -q 'https://mumma6.github.io/stato/reference/users-api/index.md' apps/docs/dist/llms.txt
+          grep -Fq 'https://mumma6.github.io/stato/reference/users-api/index.md' apps/docs/dist/llms.txt
       - uses: actions/upload-pages-artifact@v4
         if: inputs.publish
         with:
