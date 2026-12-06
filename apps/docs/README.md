@@ -2,7 +2,7 @@
 
 [Stato's public documentation](https://stato-docs.moarte6.workers.dev/) runs on Cloudflare. The app builds the site with the local framework so it can document and exercise the same workflow a reader uses after installing [`stato-docs`](https://www.npmjs.com/package/stato-docs).
 
-User guides live in [content](content/). The typed [site config](stato.config.ts) selects navigation, reference modules and the optional verification gate. [references.ts](references.ts) combines real core schemas with small illustrative API/RPC definitions. [fixtures](fixtures/) contains those definitions and the greeting module used by references and verified examples.
+User guides live in [content](content/). The typed [site config](stato.config.ts) selects navigation, reference modules and the optional verification gate. [references.ts](references.ts) combines real core schemas with small illustrative API/RPC definitions. [fixtures](fixtures/) contains those definitions and the greeting module used by references and verified examples. Generated references show links to the definition and its selection. Update their [pinned source locations](reference-sources.ts) when moving or changing those definitions.
 
 ## Develop and verify
 

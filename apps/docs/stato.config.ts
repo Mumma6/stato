@@ -1,4 +1,5 @@
 import type { StatoConfig } from "@stato/core"
+import { greetingReferenceSources } from "./reference-sources.js"
 
 const release = process.env.STATO_DOCS_RELEASE
 
@@ -46,6 +47,7 @@ export default {
   typescriptReferences: [
     {
       source: "fixtures/greeting.ts",
+      referenceSources: greetingReferenceSources,
       title: "Greeting API",
       description: "Signatures and usage examples for the greet and greetEffect exports.",
       route: "/reference/greeting/",
