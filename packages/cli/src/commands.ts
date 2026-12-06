@@ -79,7 +79,9 @@ const preview = Command.make(
 
 export const commandForPackage = (packageName: "@stato/cli" | typeof registryPackageName) => {
   return Command.make("stato").pipe(
-    Command.withDescription("The Effect-native documentation framework"),
+    Command.withDescription(
+      "Build a static Markdown site and generate references from Effect contracts",
+    ),
     Command.withSubcommands([
       initialize(packageName),
       develop,

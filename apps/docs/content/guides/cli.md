@@ -8,17 +8,26 @@ order: 9
 
 After [installing Stato](./getting-started.md), use the starter's scripts or call the local executable with `npm exec -- stato`.
 
-| Command         | What it does                                 | Default          |
-| --------------- | -------------------------------------------- | ---------------- |
-| `stato init`    | Create a starter in a new directory.         | Requires a path  |
-| `stato dev`     | Serve the site and reload after valid edits. | Port 5173        |
-| `stato build`   | Check content and generate static files.     | `dist/`          |
-| `stato preview` | Serve the existing build.                    | Port 4173        |
-| `stato --help`  | Show commands and options.                   | Command overview |
+| Command                             | What it does                                         | Default                      |
+| ----------------------------------- | ---------------------------------------------------- | ---------------------------- |
+| `stato init`                        | Create a starter in a new directory.                 | Requires a path              |
+| `stato dev`                         | Serve the site and reload after valid edits.         | Port 5173                    |
+| `stato build`                       | Check content and generate static files.             | `dist/`                      |
+| `stato preview`                     | Serve the existing build.                            | Port 4173                    |
+| `stato check`                       | Validate published content without writing a build.  | Add `--json` for diagnostics |
+| `stato inspect-migration <content>` | Inventory Fumadocs pages and navigation.             | Read-only                    |
+| `stato check-urls <baseline>`       | Compare saved URLs and fragments with the new build. | Reads `dist/stato-urls.json` |
+| `stato --help`                      | Show commands and options.                           | Command overview             |
 
 Pass `--help` after a command to see its options. For example, `npm exec -- stato dev --help` lists the development flags.
 
 Run `npm exec -- stato init docs` to create a starter in `docs/` from a project that already has `stato-docs` installed. Then install dependencies in the new directory. To create a site without an existing project, follow the [npm quick start](./getting-started.md).
+
+## Check without writing a build
+
+Run `npm exec -- stato check` to validate production configuration, links, assets and [Schema-checked JSON examples](./verified-examples.md#check-a-json-example-against-a-schema) without replacing `dist/`. Both check and build run the marked TypeScript example gate when configured. Use `--json` for CI diagnostics. Use `--root` to select another project. Use dev for automatic reload. Preview serves the last successful build.
+
+`npx stato inspect-migration old-content --public public --json` inventories Fumadocs content and metadata. `npx stato check-urls previous.json --current dist/stato-urls.json --json` checks saved public addresses. See the [migration walkthrough](./migrate.md) for inputs and exit behavior.
 
 ## Select a root or port
 
@@ -64,9 +73,3 @@ npm exec -- vite preview
 `stato({ configFile: "manual.config.ts" })` selects another site config in this direct integration. Keep `stato.config.ts` for normal CLI use. The legacy inline `content` option remains compatible but cannot conflict with `contentDir`.
 
 Continue to [publishing](./publishing.md) or [troubleshooting](./troubleshooting.md).
-
-## Check without writing a build
-
-Run `npx stato check` to validate production configuration, links, assets and [selected examples](./verified-examples.md) without replacing `dist/`. Use `--json` for CI diagnostics. Both check and build honor `--root`. Use dev for automatic reload. Preview serves the last successful build.
-
-`npx stato inspect-migration old-content --public public --json` inventories Fumadocs content and metadata. `npx stato check-urls previous.json --current dist/stato-urls.json --json` checks saved public addresses. See the [migration walkthrough](./migrate.md) for inputs and exit behavior.

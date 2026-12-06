@@ -65,11 +65,11 @@ Run `npm run dev` and open `/reference/person/` on the printed local address. Yo
 
 `name` supplies the stable selection identity, `title` supplies the page title, and `route` supplies its canonical URL. Optional description, draft, order and guide fields use the same publication rules as Markdown. A guide target must point to a real page; omit it until one exists. The legacy `schemaReferences` config option remains supported, but use `references` for new sites.
 
-The updated reference shows checks on array items, tuple positions and union members alongside the field that contains them. For example, `Schema.Array(Schema.String.check(Schema.isMinLength(7)))` requires each string to contain at least seven characters. The same rule appears in a guide that embeds the reference. Version 0.1.0 omits this item-level rule.
+The field table shows checks on array items, tuple positions and union members alongside the field that contains them. For example, `Schema.Array(Schema.String.check(Schema.isMinLength(7)))` requires each string to contain at least seven UTF-16 code units. The same rule appears in a guide that embeds the reference. Version 0.1.0 omits this item-level rule.
 
 ## Choose the representation
 
-Encoded representation is the default. Add `side: "type"` to a selection for its decoded type view. For `Schema.NumberFromString`, these are string and number respectively.
+Choose the encoded representation (the default) for someone sending input. Choose `side: "type"` for someone using the decoded value inside the application. For example, a setting defined with `Schema.NumberFromString` accepts a string such as `"42"`. Application code receives the number `42`.
 
 Stato reads structure and annotations; static generation does not decode sample values or run transformations. For decoding transformations, `annotate` metadata belongs to the decoded side. Use Effect’s `Schema.annotateEncoded` when the description is specifically about the encoded input. Stato follows the selected official representation rather than copying metadata or validation rules between the two sides. The introductory string schema has no transformation, so its description is available in both views. Nested fields use dotted paths. Required means required within the containing object. Named and recursive references link to sections on the same page.
 
@@ -121,13 +121,13 @@ Add `schemaExplorer: "schema-explorers.ts"` to your existing site config, then u
 ::Schema{ref="schema:Person" explore="true"}
 ```
 
-Install the UI helper as described in the [integration setup](./effect-references.md#install-reference-support). Use the same pure definition and selected identity. Only the explicit browser module and its imports are bundled; do not import the full server reference entry into it. The helper requires a decoder without service requirements.
+The installed `stato-docs` package includes this helper. Use the same pure definition and selected identity. Only the explicit browser module and its imports are bundled; do not import the full server reference entry into it. The helper requires a decoder without service requirements.
 
 Readers choose **Try this schema**, enter encoded input and submit **Validate input**. Validation runs the original decoder, including its checks and transformations. Strings, numbers, booleans, scalar literal choices, nested objects and optional values receive controls. Arrays, complex unions, opaque declarations and deep/recursive shapes use a labeled JSON editor. NumberFromString receives text even when the static reference shows the decoded type.
 
 ### Live example from Stato docs
 
-This website selects a different shared definition, CreateUser, also used by its HttpApi reference:
+Try the [Users API request body](@ref/http-api:UsersApi#post-users) below. Choose **Try this schema**, enter `A` as the name and submit. The decoder requires at least two characters. Try again with `Ada`.
 
 ::Schema{ref="schema:CreateUser" explore="true"}
 

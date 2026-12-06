@@ -7,10 +7,10 @@ description: Move Markdown, navigation and public bookmarks to a static Stato si
 
 Save the published route and anchor inventory before changing generators. For a foreign generator, write a JSON object keyed by public route with the IDs captured from each page, such as `{"/docs/setup/":["install","toc-title"]}`. Keep redirects and assets in the same migration plan.
 
-Install a released Stato version that provides the commands in this guide, or install the release candidate tarball you are validating. Run the migration inventory against a copy of the old source:
+Create a [Stato starter](./getting-started.md) in a new directory and install its dependencies. Run the commands below from that directory. Save the original bookmarks as `previous-bookmarks.json`. For a Fumadocs site, replace `../old-content` and `../old-public` with the paths to its Markdown or MDX and static assets. For another generator, inventory its pages manually and continue with the URL audit.
 
 ```sh
-npx stato inspect-migration old-content --public public --json
+npm exec -- stato inspect-migration ../old-content --public ../old-public --json
 ```
 
 The command reports proposed paths and navigation data. It works without evaluating MDX. Ordinary prose and fences can move into Markdown unchanged. Review the file and line diagnostics for imported components, expressions, directives and diagram fences. Convert each supported Fumadocs `meta.json` into the proposed `nav.json`, then replace entries for generated pages with stable `@ref/` selectors. Enable `navigation.directoryMetadata: "nav.json"`. Start with `unlisted: "error"` if you want to review every omitted page. See [navigation options](./reading.md#choose-groups-and-reading-order).
@@ -40,14 +40,14 @@ Save the proposed metadata as `content/docs/sdk/nav.json`. Add the selected gene
 
 Use a `{ "directory": "sdk" }` item in the parent directory's metadata to place this entire subtree.
 
-Copy public files into `public/` and link to them from the site root, for example `/images/workflow.svg`. An authored `./local-development` is relative to the current **public route**. A link written as `./local-development.md` is relative to the **Markdown source file**. Run `npx stato check --json` for computed locations and suggested replacements. [Writing and links](./writing.md)
+Copy the pages into the new site’s `content/` directory, preserving the folder structure needed for the old URLs. Give each Markdown page a frontmatter `title`. Copy public files into `public/` and link to them from the site root, for example `/images/workflow.svg`. An authored `./local-development` is relative to the current **public route**. A link written as `./local-development.md` is relative to the **Markdown source file**. Run `npx stato check --json` for computed locations and suggested replacements. [Writing and links](./writing.md)
 
 ## Choose replacements for MDX
 
 | Existing feature                                           | Supported replacement                                                                                                                      |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Markdown prose, lists, GFM tables and standard fenced code | Keep the Markdown. Set the fence language for syntax highlighting.                                                                         |
-| Code imported from a file                                  | Use a [source-backed fence](./verified-examples.md) with `source="path/to/file.ts"`.                                                       |
+| Code imported from a file                                  | Use a [source-backed fence](./components.md#show-a-source-file) with `source="path/to/file.ts"`.                                           |
 | JSX callouts, cards, steps and tabs                        | Use the [built-in Markdown components](./components.md). All tab panels can be read with JavaScript disabled.                              |
 | Custom JSX and inline JavaScript                           | Rewrite as Markdown or use the [project component templates](./customization.md). An interactive explorer uses an explicit browser module. |
 | Mermaid                                                    | Keep a single fence and configure a [build-time renderer](./diagrams.md), or link an accessible static image.                              |

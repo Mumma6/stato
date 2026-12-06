@@ -6,13 +6,16 @@ It uses native `effect/cli`. `ProjectInitializer` owns safe file creation; `Site
 
 ## Commands
 
-| Command                                           | Behavior                                                       |
-| ------------------------------------------------- | -------------------------------------------------------------- |
-| `stato init <directory> [--packages <bundle>]`    | Create a starter in a new destination with an existing parent. |
-| `stato dev [--root <path>] [--port <number>]`     | Validate content and reload changes; default port 5173.        |
-| `stato build [--root <path>]`                     | Validate publication and generate static files in `dist/`.     |
-| `stato preview [--root <path>] [--port <number>]` | Serve an existing build; default port 4173.                    |
-| `stato --help`                                    | Show native command help; each command also accepts `--help`.  |
+| Command                                           | Behavior                                                                   |
+| ------------------------------------------------- | -------------------------------------------------------------------------- |
+| `stato init <directory> [--packages <bundle>]`    | Create a starter in a new destination with an existing parent.             |
+| `stato dev [--root <path>] [--port <number>]`     | Validate content and reload changes; default port 5173.                    |
+| `stato build [--root <path>]`                     | Validate publication and generate static files in `dist/`.                 |
+| `stato preview [--root <path>] [--port <number>]` | Serve an existing build; default port 4173.                                |
+| `stato check [--root <path>] [--json]`            | Check published content and selected JSON examples without writing output. |
+| `stato check-urls <baseline> [--current <file>]`  | Compare a previous URL and fragment inventory with the new build.          |
+| `stato inspect-migration <content> [--json]`      | Inspect Fumadocs content and propose navigation metadata.                  |
+| `stato --help`                                    | Show native command help; each command also accepts `--help`.              |
 
 Install the CLI in an existing project with `npm install -D stato-docs`, then run `npm exec -- stato --help`. To create a site from scratch, follow [Getting started](https://stato-docs.moarte6.workers.dev/guides/getting-started/). In the Stato checkout, `pnpm stato` runs the built workspace CLI.
 

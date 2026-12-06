@@ -3,9 +3,11 @@ title: Use an existing workspace Schema
 description: Publish a reference directly from an Effect package in your workspace.
 ---
 
+Start with a [Stato project](./getting-started.md) in your workspace. This example assumes a package named `@example/contracts` exports `WorkflowFailureSchema` with a `retryable` field. Substitute your package name, exported Schema and field link throughout.
+
 Build your application package first. Its package exports must point to existing JavaScript and declaration files. For example, run `npm run build --workspace @example/contracts` or `pnpm --filter @example/contracts build` from your own workspace root.
 
-In the docs package, add the application package as a dependency and create `references.ts`:
+Declare that contracts package in the docs package’s dependencies (for a pnpm workspace, use `"@example/contracts": "workspace:*"` and run `pnpm install` at the workspace root). In the docs package, create `references.ts`:
 
 ```ts
 import { WorkflowFailureSchema } from "@example/contracts"

@@ -15,28 +15,29 @@ To add a page, create `content/install.md`. The lines between the two `---` mark
 title: Installation
 ---
 
-## Install the package
+## Install the handbook
 
-Write the command readers need.
+In the project directory, run `npm install`.
 
 ## Check the result
 
-Explain what success looks like.
+Run `npm run dev` and open the local address. Select **Installation** in the sidebar.
 ```
 
 Stato renders the frontmatter title as the page's main heading. Use `##` and `###` for sections; these also appear in the table of contents.
 
 ## Frontmatter fields
 
-| Field         | Required | Meaning                                                                                  |
-| ------------- | -------- | ---------------------------------------------------------------------------------------- |
-| `title`       | Yes      | A nonempty page title, used in the page and navigation.                                  |
-| `description` | No       | The introduction, HTML description and search-result context.                            |
-| `order`       | No       | A finite number controlling automatic sibling order; lower numbers come first.           |
-| `symbols`     | No       | Comma-separated software identifiers that describe this page, such as `Client.workflow`. |
-| `tocTitleId`  | No       | One legacy fragment for the table of contents on a page with section headings.           |
-| `layout`      | No       | Set `landing` for a wide, single-column page without reading navigation.                 |
-| `draft`       | No       | `true` previews an unpublished page; omission means published.                           |
+| Field            | Required | Meaning                                                                                  |
+| ---------------- | -------- | ---------------------------------------------------------------------------------------- |
+| `title`          | Yes      | A nonempty page title, used in the page and navigation.                                  |
+| `description`    | No       | The introduction, HTML description and search-result context.                            |
+| `order`          | No       | A finite number controlling automatic sibling order; lower numbers come first.           |
+| `symbols`        | No       | Comma-separated software identifiers that describe this page, such as `Client.workflow`. |
+| `headingAliases` | No       | Comma-separated `old-id=current-id` pairs that preserve section bookmarks.               |
+| `tocTitleId`     | No       | One legacy fragment for the table of contents on a page with section headings.           |
+| `layout`         | No       | Set `landing` for a wide, single-column page without reading navigation.                 |
+| `draft`          | No       | `true` previews an unpublished page; omission means published.                           |
 
 Use flat key/value fields, explicit `true` or `false`, and numeric order values. Unknown fields and invalid values fail with the owning file and field.
 
@@ -77,11 +78,11 @@ When renaming a heading or moving a page to Stato, add `headingAliases` to that 
 
 ```md
 ---
-title: Flowmark workflow
-headingAliases: connect--understand--improve-memory--verify-changes=connect-understand-improve-memory-verify-changes
+title: Deployment guide
+headingAliases: deploy-to-production=publish-the-site
 ---
 
-## Connect → Understand → Improve Memory → Verify Changes
+## Publish the site
 ```
 
 Both URLs reach the same heading in the static HTML. The table of contents and the heading's share link use the canonical ID. Stato accepts internal links to either ID and reports missing targets, duplicate aliases and collisions with existing page anchors at build time. IDs in these pairs can contain Unicode letters, marks and numbers, underscores, and hyphens. This option requires a release newer than 0.1.2.

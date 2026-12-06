@@ -6,7 +6,7 @@ Core defines configuration and content models, derives file routes, validates do
 
 ## When to use it
 
-Most consumers use its configuration type and let the CLI build the site:
+Install `stato-docs` in the docs project. Import its configuration type to check your site options in the editor:
 
 ```ts
 import type { StatoConfig } from "stato-docs"

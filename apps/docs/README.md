@@ -23,7 +23,7 @@ The docs dev and build commands assemble the [downloadable library project](../.
 
 ## Writing documentation
 
-Start with a reader task and a copyable, complete example. Use `stato-docs` and its published subpaths in consumer examples. Keep `@stato/*` imports in this app's workspace code and checkout instructions in [Develop from source](content/guides/try-locally.md). Explain behavior available in the published package and show how to configure optional features. Add pages to configured navigation when they belong in the sidebar. Build to catch broken page links, anchors, draft links and stable references.
+Follow the [editorial standards](../../AGENTS.md#editorial-standards) for public copy and examples. Keep `@stato/*` imports in this app's workspace code and checkout instructions in [Develop from source](content/guides/try-locally.md). Explain behavior available in the published package and show how to configure optional features. Add pages to configured navigation when they belong in the sidebar. Build to catch broken page links, anchors, draft links and stable references.
 
 Keep reusable components in [packages/ui](../../packages/ui/) and CSS in [packages/theme](../../packages/theme/). This app composes the framework rather than maintaining another implementation. Public consumer examples belong in [examples](../../examples/), not inside this app's fixtures.
 

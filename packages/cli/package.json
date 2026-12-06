@@ -2,7 +2,7 @@
   "name": "@stato/cli",
   "version": "0.0.0",
   "private": true,
-  "description": "Stato CLI for creating, previewing and building documentation sites for Effect projects.",
+  "description": "CLI for creating, checking and building static Markdown sites with optional Effect references.",
   "keywords": [
     "stato",
     "effect",

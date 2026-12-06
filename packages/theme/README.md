@@ -2,7 +2,7 @@
 
 The private workspace for Stato's default theme, written in native CSS. The stylesheet ships with `stato-docs`.
 
-It provides responsive layouts, Slate surfaces, restrained blue accents, readable typography, system light/dark mode, visible focus states and shared styles for Markdown, navigation, references and interactive controls.
+The default stylesheet lays out Markdown, navigation, references and reader controls. It follows the reader’s color scheme and provides keyboard focus styles. An installed Stato site picks it up automatically.
 
 ## Customize a consumer site
 

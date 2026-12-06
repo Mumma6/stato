@@ -10,7 +10,7 @@ Stato ships a responsive Slate/blue theme with readable typography, subtle borde
 
 ## Put your project in the header
 
-Place your logo in `public/library-mark.png`. In the next Stato release, the same site settings apply to articles, generated references, search and missing pages:
+Place your logo in `public/library-mark.png`. Set the header and footer once in `stato.config.ts` to use them on guides, generated references, search and missing pages.
 
 ```ts
 import type { StatoConfig } from "stato-docs"

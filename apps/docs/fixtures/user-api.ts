@@ -40,7 +40,6 @@ export const UsersApi = HttpApi.make("example-users")
     OpenApi.annotations({
       title: "Example Users API",
       version: "1.0.0",
-      description:
-        "Definition-only contracts used to demonstrate Stato Reference. An optional local test target implements these contracts.",
+      description: "Create a user, search the directory or retrieve one user by ID.",
     }),
   )

@@ -21,6 +21,8 @@ Preview serves that existing output on port 4173. It does not rebuild content ed
 
 The preview address works on your own computer. To get an address for other people, publish the built `dist/` folder. If your team already hosts websites, use its usual static host. For a host that builds from your repository, set the build command to `npm run build` and the publish directory to `dist`, relative to your Stato project.
 
+Use a host build environment that meets the [Node.js requirement](./compatibility.md) and installs development dependencies, including the `stato` executable. Readers only need the resulting static files.
+
 For a starter site, you can also upload the folder in your browser:
 
 1. After the build succeeds, open your project folder. Inside `dist/` you should see `index.html`.

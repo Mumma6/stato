@@ -1,7 +1,7 @@
 {
   "name": "stato-workspace",
   "private": true,
-  "description": "Documentation framework for Effect projects. Write Markdown guides and generate references from Effect definitions.",
+  "description": "Static documentation sites from Markdown, with reference pages generated from Effect Schema, HttpApi and RPC definitions.",
   "keywords": [
     "effect",
     "effect-ts",

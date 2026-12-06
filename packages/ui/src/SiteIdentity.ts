@@ -55,6 +55,5 @@ export const SiteFooter = <Message>(html: Html.H<Message>, identity?: SiteIdenti
               href: `https://www.npmjs.com/package/${encodeURIComponent(release.package)}/v/${release.version}`,
             })
             .children(`${release.package} v${release.version}`),
-        footer === undefined && html.span("The Effect-native documentation framework."),
       )
 }

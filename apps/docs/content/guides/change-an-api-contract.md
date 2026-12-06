@@ -5,7 +5,7 @@ description: Change one request rule and find out which parts of your API manual
 
 A library issues reader cards with `POST /readers`. Its guide shows a request for a reader named `Al`. What happens to that guide when the API starts requiring three characters?
 
-[Download the library project](/stato-example-effect-http-api-1.0.0.tgz) and open the extracted `package` directory. The example uses Node 24.15 or a later supported release and Stato 0.1.5 or later. When testing a preview, install the corresponding Stato archive in the project first with `npm install -D /path/to/stato-docs.tgz`.
+[Download the library project](/stato-example-effect-http-api-1.0.0.tgz) and open the extracted `package` directory. Use Node 24.15 or later in the 24.x series, or Node 26 or later. The project includes its Effect definitions and selects the published Stato package.
 
 ```sh
 npm install

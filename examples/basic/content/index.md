@@ -1,35 +1,26 @@
 ---
-title: Documentation, composed.
-description: A small foundation for clear ideas. Write in Markdown and let Stato take care of the page.
+title: A Markdown handbook
+description: See how one folder of Markdown becomes a site with links, navigation and downloads.
 ---
 
 ## Start with the content
 
-Good documentation makes the next step obvious. Stato turns your Markdown into a readable, portable website, built around **Effect** from the beginning.
+This home page comes from `content/index.md`. The title above also appears in the sidebar. Follow [Your first guide](./guide/) to add a page to your own copy.
 
-This page is generated from a local file. Its title and description are validated before the page is rendered.
+### Give a page an address {#one-file-a-complete-page}
 
-### One file. A complete page.
-
-Keep your content close to your code. A page needs a title, an optional description, and something worth explaining.
+Save the following as `content/install.md`. The file path gives the page its address, `/install/`. The title between the two lines of dashes gives it a name in navigation.
 
 ```markdown
 ---
-title: Your first guide
-description: Make the next step clear.
+title: Install the handbook
 ---
 
-## Welcome
+## Preview the site
 
-Start with a useful idea.
+Run `npm run dev` in the generated project and open the local address.
 ```
 
-## Designed for reading
+## Read the built site {#designed-for-reading}
 
-- Clear hierarchy and a comfortable line length.
-- Light and dark themes that follow your system.
-- Static HTML that you can read with JavaScript disabled.
-
-> Documentation should make a complex system easier to understand, one page at a time.
-
-Continue with [your first guide](./guide/).
+Open [Writing pages](./guide/writing.md) and follow its sample download. Both the page and the file work on a static host. Readers can navigate between the pages with JavaScript disabled.

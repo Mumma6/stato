@@ -4,11 +4,10 @@
 
 <h1 align="center">Stato</h1>
 
-<p align="center"><strong>A documentation framework for the Effect ecosystem.</strong></p>
+<p align="center"><strong>Documentation that understands Effect.</strong></p>
 
 <p align="center">
-  Write guides in Markdown and generate reference pages from the Effect definitions your app already uses.
-  Publish both in one static site with shared navigation and a page directory.
+  Build a static documentation site for any project with Markdown. If you use Effect, generate linked reference pages from your existing Schemas, HttpApi contracts and RPC groups.
 </p>
 
 <p align="center">
@@ -25,9 +24,7 @@
 
 ![Stato’s homepage showing how an API contract change affects a reader registration request](apps/docs/media/stato-landing.jpg)
 
-- **Start with Markdown.** Add pages to your repo and get file-based routes, checked links, syntax highlighting and a default theme.
-- **Keep references tied to your code.** Generate linked pages from Effect Schema, HttpApi and RPC definitions. Each build picks up changes to the definitions you selected.
-- **Give readers something to try.** Embed a Schema, let readers validate input or add a request example for a test endpoint. The docs themselves are portable static HTML.
+In the [library example](examples/effect-http-api/), raising the minimum reader name length updates the guide’s embedded field table and its OpenAPI download. The next build flags the guide’s checked JSON request for `Al` and points to the field that needs an edit.
 
 ## Quick start
 
@@ -48,13 +45,15 @@ See [Migrate an existing docs site](apps/docs/content/guides/migrate.md) for an 
 
 ## Document your Effect app
 
-[Try changing a real API contract](examples/effect-http-api/). Tighten a reader name from two characters to three. Watch the guide and OpenAPI update, then build to find the documented request that became invalid.
-
 Once your site works, [connect your Effect app](https://stato-docs.moarte6.workers.dev/guides/document-an-effect-api/). Select your existing contracts in `references.ts`, then point `stato.config.ts` at that file. Stato builds the reference from the definition. Your Markdown guide can link to it by name, and changes to the contract appear on the next build.
 
 - [Schema](https://stato-docs.moarte6.workers.dev/guides/schema-references/) for fields, checks, embeds and interactive validation.
 - [HttpApi](https://stato-docs.moarte6.workers.dev/guides/http-api/) and [RPC](https://stato-docs.moarte6.workers.dev/guides/rpc/) for operations, inputs, errors and downloadable contracts.
 - [Verified examples](https://stato-docs.moarte6.workers.dev/guides/verified-examples/) for code readers can copy with confidence.
+
+## Package and compatibility
+
+Install `stato-docs` from npm. Its executable is `stato`. A Markdown site needs no Effect imports. Use Effect 4.2.0 for interactive Schema validation, HttpApi and RPC. The optional TypeScript reference and marked-example tools use a different compiler from the starter. [Tested versions](https://stato-docs.moarte6.workers.dev/guides/compatibility/) · [Markdown documentation index](https://stato-docs.moarte6.workers.dev/llms.txt)
 
 ## Examples
 

@@ -4,15 +4,22 @@ description: Read Effect RPC contracts and link definitions independently of the
 order: 10
 ---
 
+## Use an existing RPC group {#a-real-group-definition}
+
+In a [Stato project with reference support](./effect-references.md#install-reference-support), import the same RPC group your client and server use. Keep the module that starts the transport separate.
+
+To reproduce the Users example, create a `definitions/` folder beside your site configuration. Save the [user Schema and HttpApi modules](./document-an-effect-api.md#import-the-contracts-your-app-uses) there as `user-schema.ts` and `user-api.ts`. Save this third module as `definitions/user-rpc.ts`. It reuses the user and error Schemas and defines a lookup and an event stream.
+
+```ts source="fixtures/user-rpc.ts"
+```
+
 ## Select existing contracts
 
-Follow [Install reference support](./effect-references.md#install-reference-support), then add the RPC group to your site. If you already documented an HttpApi, use the same selection file.
-
-Keep RPC definitions in a module that does not start handlers, transports or application services. Select a group in the same `references.ts` module as schemas and HttpApi definitions:
+Create `references.ts` beside `stato.config.ts`, or add the `rpcs` selection to your existing file.
 
 ```ts
 import type { References } from "stato-docs/references"
-import { UsersRpc } from "./contracts.js"
+import { UsersRpc } from "./definitions/user-rpc.js"
 
 export default {
   rpcs: [{
@@ -25,16 +32,9 @@ export default {
 } satisfies References
 ```
 
-Stato uses Effect's official `OpenRpc.fromRpcGroup`. The generated [Users RPC](@ref/rpc:UsersRpc) page includes payload, success and error reading, method annotations, streaming item schemas, middleware errors and a downloadable OpenRPC 1.3.2 document. It shares navigation, TOCs, drafts, route validation and search with ordinary Markdown and other references.
+Set `references: "references.ts"` in the site configuration. Run `npm run build` and `npm run preview`, then open `/reference/users-rpc/`. Compare it with the generated [Users RPC reference](@ref/rpc:UsersRpc). A caller can look up the ID to send to `FindUser`, the user it returns and the error to handle. For `UserEvents`, the reference describes each item in the stream. The OpenRPC 1.3.2 download comes from Effect’s `OpenRpc.fromRpcGroup`.
 
 Use the RPC page to read and share the contract. Interactive requests on documentation pages are available for [HttpApi](./http-api.md#try-an-endpoint).
-
-## A real group definition
-
-This is the actual small RPC group used by the generated reference above. It declares contracts without starting handlers or a transport:
-
-```ts source="fixtures/user-rpc.ts"
-```
 
 ## Stable reference links
 
@@ -52,20 +52,7 @@ RPC methods link automatically to selected schemas and errors using declared Sch
 
 ## Schema-backed configuration
 
-Retain the Schema used by `Config.schema` and select that same definition as an ordinary Schema reference:
-
-```ts
-import { Config, Schema } from "effect"
-
-export const ReaderSettings = Schema.Struct({
-  pageSize: Schema.Int,
-  enableSearch: Schema.Boolean,
-})
-
-export const readerConfiguration = Config.schema(ReaderSettings, "reader")
-```
-
-The [reader settings reference](@ref/schema:ReaderSettings) demonstrates this path. Stato documents declared fields and constraints; it does not parse Config, read secrets, infer environment-variable names, recover defaults from arbitrary Config combinators or execute the configuration. Authors still explain deployment-specific configuration policies.
+If you use `Config.schema`, [publish the Schema behind your settings](./configuration-references.md). It can share the same selection file as an RPC group.
 
 ## Contract limits
 

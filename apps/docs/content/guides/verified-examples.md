@@ -6,7 +6,7 @@ order: 6
 
 ## Check a JSON example against a Schema
 
-An empty JSON fence can display a file and validate its encoded input against a [selected Schema](./schema-references.md).
+The [library project](./change-an-api-contract.md) registers the request Schema as `RegisterReader`. Its guide displays `requests/register-reader.json` in an empty fence. The `verify` attribute checks the file against the same Schema that accepts requests.
 
 ````md
 ```json source="requests/register-reader.json" verify="@ref/schema:RegisterReader"
@@ -34,7 +34,7 @@ greet("Stato") // => "Hello, Stato!"
 
 This page uses the production-build verification gate. A failing assertion points to the source file and test name. A type error points to the fence and the line inside the snippet.
 
-Type checking checks the snippet body using the selected tsconfig. Compiler errors report the source fence location and the local snippet line separately. Runtime assertions are not a substitute for checking types. Only run examples you trust, with deterministic test data and Layers for external dependencies. Use scoped Effects for resources and execute them at the snippet's explicit boundary.
+Use type checks to catch a changed signature and runtime assertions to catch a changed result. Supply deterministic data and test Layers for external dependencies.
 
 ## Provide a test Layer
 
@@ -65,7 +65,7 @@ Install [Stato](./getting-started.md), then add the compatible test tools and co
 npm install -D @effect/doctest@4.2.0 vitest@5.1.1 vite@8.3.8 typescript@5.9.3
 ```
 
-The starter uses TypeScript 7 for ordinary configuration checks. Marked examples need the TypeScript 5.9.3 compiler API in the documentation project. If your project uses Stato 0.1.0, upgrade to 0.1.1 or later so the production build resolves this compiler.
+The starter uses TypeScript 7 for ordinary configuration checks. Marked examples need the TypeScript 5.9.3 compiler API in the documentation project for the type-checking step.
 
 Pin Vite alongside Vitest to keep the optional test toolchain aligned with the supported integration. No separate Vite site config is needed.
 
@@ -85,7 +85,22 @@ export default defineConfig({
 
 Follow the [tsconfig example](./configuration.md#check-configuration-with-typescript) using the compiler version installed above. Include `vitest.config.ts` to check it alongside your site configuration.
 
-Put marked TypeScript fences in the selected original files. The first example on this page is a real marked fence: it uses `import.meta.vitest` after the language and assertions written as trailing comments. Adapt imports to your file location; imports resolve from the original Markdown or TypeScript source, not a temporary test directory.
+Create `content/examples.md` in your site with this complete page. The comment after the call gives the expected result.
+
+````md
+---
+title: Loan periods
+---
+
+A magazine loan lasts one week.
+
+```ts import.meta.vitest name="magazine loan period"
+const loanPeriods = { book: 21, magazine: 7 }
+loanPeriods.magazine // => 7
+```
+````
+
+When a library already exports the function or value, import it from the snippet instead of redefining it there. Relative imports resolve from the Markdown file. The greeting example above imports the function behind the generated reference.
 
 Run `npm exec -- vitest run` to execute collected examples. Add the build gate below when publishing must also require separate type checks. Every source selected by the gate must contain at least one marked example, and the selected Vitest configuration must register the official plugin.
 
@@ -93,30 +108,7 @@ Stato checks marked examples against the selected tsconfig using virtual modules
 
 ## Generate TypeScript references
 
-Install the parser and its `tsx` peer in the docs project:
-
-```sh
-npm install -D @effect/docgen@4.2.0 tsx@4.23.15 typescript@5.9.3
-```
-
-Select a source file, title and route in `stato.config.ts`:
-
-```ts
-export default {
-  site: { title: "My project" },
-  typescriptReferences: [
-    {
-      source: "src/greeting.ts",
-      title: "Greeting API",
-      route: "/reference/greeting/",
-    },
-  ],
-}
-```
-
-The adapter uses Effect’s public parser to read TypeScript source without evaluating the module. Use TypeScript 5.9.3 in the docs project that runs this parser. Markdown and static Schema references can use the compiler from the configuration guide.
-
-Descriptions and examples use Stato's supported Markdown syntax. Raw HTML is rejected. JSDoc inline link tags are currently rejected with a diagnostic; use Markdown links to documentation routes. Generated headings, signatures, declaration positions, navigation and links pass through the same pipeline as authored guides. Source checking remains the consumer project's responsibility.
+To publish signatures and JSDoc for a library module, follow [Document a TypeScript library](./typescript-references.md). You can add example verification independently.
 
 ## Require verification before a production build
 
@@ -135,7 +127,7 @@ export default {
 } satisfies StatoConfig
 ```
 
-Use the compatible tooling above and select your actual example files. The selected Vitest configuration must register the official doctest plugin. Every selected file must contain at least one marked example. Stato first type-checks those fences, then runs their collected tests in a separate process. A failure prevents generated production output. Unselected source files and test suites are excluded from execution.
+Use the compatible tooling above and select your actual example files. In the default mode, Stato type-checks the selected fences, then runs their collected tests in a separate process. A failure prevents generated production output. Unselected source files and test suites are excluded from execution.
 
 This policy is opt-in. Ordinary Markdown needs no test setup. Development preview does not run verification automatically; use your test command while authoring. Production builds verify again. The child process has a 60-second limit and is released through an Effect Scope on failure or cancellation.
 
@@ -170,4 +162,4 @@ verification: {
 
 An existing runtime suite can use its current Vitest configuration with the official doctest plugin and includeSource patterns. Point the Stato runtime gate at that same configuration, or run the suite independently in CI.
 
-A production build with verification enabled emits `stato-examples.json` with the source path, fence line, snippet line, selected mode and outcome. Files selected with no marked examples fail the gate. Type errors include compiler codes and snippet locations. Runtime failures include the selected Vitest run's report. Ordinary code fences and references do not run example code. A configured runtime check evaluates only the selected example modules and their imports, so use deterministic dependencies and test Layers.
+A production build with verification enabled emits `stato-examples.json` with the source path, fence line, snippet line, selected mode and outcome. Files selected with no marked examples fail the gate. Type errors include compiler codes and snippet locations. Runtime failures include the selected Vitest report.

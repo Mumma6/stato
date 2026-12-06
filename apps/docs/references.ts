@@ -11,6 +11,7 @@ export default {
       name: "UsersRpc",
       title: "Users RPC",
       route: "/reference/users-rpc/",
+      description: "Payloads, results and errors for user lookups and the user event stream.",
       group: UsersRpc,
       version: "1.0.0",
       guide: "/guides/rpc/",
@@ -22,13 +23,20 @@ export default {
       name: "UsersApi",
       title: "Users API",
       route: "/reference/users-api/",
+      description: "Request fields, status codes and responses for creating and looking up users.",
       api: UsersApi,
       guide: "/guides/http-api/",
       order: 3,
     },
   ],
   schemas: [
-    { name: "Invite", title: "Invite", route: "/reference/invite/", schema: Invite },
+    {
+      name: "Invite",
+      title: "Invite",
+      description: "Name and role accepted by the invitation form.",
+      route: "/reference/invite/",
+      schema: Invite,
+    },
 
     {
       name: "ReaderSettings",
@@ -49,6 +57,7 @@ export default {
     {
       name: "UserNotFound",
       title: "UserNotFound",
+      description: "The declared error returned when a user lookup fails.",
       route: "/reference/user-not-found/",
       schema: NotFound,
       order: 6,
@@ -57,7 +66,8 @@ export default {
       name: "StatoConfig",
       title: "StatoConfig",
       route: "/reference/config/",
-      description: "The source of truth for stato.config.ts, read directly from core.",
+      description:
+        "Fields accepted in stato.config.ts, including site identity, navigation and reference sources.",
       schema: StatoConfig,
       guide: "/guides/configuration/",
       order: 1,
@@ -66,7 +76,8 @@ export default {
       name: "PageMetadata",
       title: "PageMetadata",
       route: "/reference/page-metadata/",
-      description: "Validated page metadata used by authored and generated documents.",
+      description:
+        "Title, description, order, layout and draft status shared by authored and generated pages.",
       schema: PageMetadata,
       guide: "/guides/writing/",
       order: 2,

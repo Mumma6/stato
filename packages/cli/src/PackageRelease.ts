@@ -47,7 +47,7 @@ const run = Effect.fnUntraced(function* (
 
 const readme = `# Stato
 
-Stato builds static documentation sites from Markdown. For Effect projects, it can also generate linked reference pages from your existing Schema, HttpApi and RPC definitions.
+**Documentation that understands Effect.** Build a static site from Markdown for any project. For an Effect application, select the Schemas, HttpApi contracts and RPC groups your code already uses. Each build updates their reference pages alongside your guides.
 
 ## Start a new site
 
@@ -73,6 +73,8 @@ The installed command is \`stato\`. Use \`npm exec -- stato --help\` to see its 
 ## Generate references from Effect
 
 Select the definitions you want to document in a module such as \`references.ts\`. Import its \`References\` type from \`stato-docs/references\` and point \`stato.config.ts\` at the module. You can import the \`StatoConfig\` type from \`stato-docs\`. The [Effect integration guide](https://stato-docs.moarte6.workers.dev/guides/effect-references/) covers setup, supported definitions and optional browser interactions.
+
+[Try a contract change](https://stato-docs.moarte6.workers.dev/guides/change-an-api-contract/) · [Toolchain compatibility](https://stato-docs.moarte6.workers.dev/guides/compatibility/) · [Markdown index](https://stato-docs.moarte6.workers.dev/llms.txt)
 
 [Documentation](https://stato-docs.moarte6.workers.dev/) · [GitHub](https://github.com/Mumma6/stato) · [Examples](https://github.com/Mumma6/stato/tree/main/examples) · [MIT License](https://github.com/Mumma6/stato/blob/main/LICENSE)
 `

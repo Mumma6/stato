@@ -19,12 +19,15 @@ export default {
   },
   navigationTitles: {
     "/": "Home",
-    "/guides/effect-references/": "Set up Effect references",
+    "/guides/": "Guides by task",
+    "/guides/effect-references/": "Choose a reference",
     "/guides/rpc/": "RPC references",
   },
   navigation: { directoryMetadata: "nav.json", unlisted: "error" },
   entryPoints: [
     { title: "Start a Markdown site", target: "/guides/getting-started/" },
+    { title: "Document an Effect API", target: "/guides/document-an-effect-api/" },
+    { title: "Document a TypeScript library", target: "/guides/typescript-references/" },
     { title: "Migrate a docs site", target: "/guides/migrate/" },
     { title: "Use a workspace Schema", target: "/guides/workspace-schema/" },
     { title: "Configuration reference", target: "/guides/configuration/" },
@@ -40,6 +43,11 @@ export default {
     ? { httpApiExplorer: "http-api-explorers.ts" }
     : {}),
   typescriptReferences: [
-    { source: "fixtures/greeting.ts", title: "Greeting API", route: "/reference/greeting/" },
+    {
+      source: "fixtures/greeting.ts",
+      title: "Greeting API",
+      description: "Signatures and usage examples for the greet and greetEffect exports.",
+      route: "/reference/greeting/",
+    },
   ],
 } satisfies StatoConfig

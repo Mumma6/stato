@@ -41,17 +41,22 @@ it.live(
 
       yield* installReferences(root)
 
-      const guide = yield* fileSystem.readFileString(
-        fileURLToPath(
-          new URL("../../../apps/docs/content/guides/verified-examples.md", import.meta.url),
-        ),
-      )
+      const guides = new URL("../../../apps/docs/content/guides/", import.meta.url)
+      const [guide, referenceGuide] = yield* Effect.all([
+        fileSystem.readFileString(fileURLToPath(new URL("verified-examples.md", guides))),
+        fileSystem.readFileString(fileURLToPath(new URL("typescript-references.md", guides))),
+      ])
       const installArguments = yield* Schema.decodeUnknownEffect(
         Schema.NonEmptyArray(Schema.NonEmptyString),
       )(
-        Array.map(Array.fromIterable(guide.matchAll(/^npm install -D (.+)$/gm)), (command) => {
-          return command[1]
-        }),
+        Array.map(
+          Array.fromIterable(
+            [guide, referenceGuide].join("\n").matchAll(/^npm install -D (.+)$/gm),
+          ),
+          (command) => {
+            return command[1]
+          },
+        ),
       )
       const modules = yield* fileSystem.readFileString(
         path.join(root, "node_modules/.modules.yaml"),

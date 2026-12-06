@@ -47,7 +47,7 @@ export const schemaBlocks = (
       reading.side === "encoded" ? "Encoded representation" : "Decoded type representation",
     ),
     paragraph(
-      "Required means required within the containing object. This structural reference does not reproduce runtime validation.",
+      "A required field must be present when its containing object is supplied. The decoder applies the Schema’s full validation rules at runtime.",
     ),
     ...reading.sections.flatMap((section): BlockContent[] => {
       return [

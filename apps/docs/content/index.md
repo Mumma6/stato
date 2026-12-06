@@ -1,31 +1,33 @@
 ---
 title: Documentation that understands Effect
-description: Write guides in Markdown. Let the Schemas and API contracts your application uses supply the fields, validation rules and wire formats your readers rely on.
+description: Build a static documentation site for any project with Markdown. If you use Effect, generate reference pages from the Schemas, HTTP APIs and RPC groups your code already defines.
 layout: landing
 order: 0
 ---
 
-[Create your documentation site](./guides/getting-started.md)
+[Create a Markdown site](./guides/getting-started.md)
 
 :::Callout{title="RegisterReader · POST /readers"}
 
 ```ts
-name: Schema.String.check(Schema.isMinCodePoints(3))
+name: Schema.String.check(
+  Schema.isMinCodePoints(3)
+)
 ```
 
 **Can I register `Al`?**
 
-The API now needs three characters. The guide shows the new minimum, and its old two-character example fails the build. [Try this contract change](./guides/change-an-api-contract.md).
+Raise the minimum name length from two to three. The field table updates, the OpenAPI download shows the new rule, and the build flags the guide’s checked request for `Al`. [Try the change in the library example](./guides/change-an-api-contract.md).
 :::
 
-## Write, preview, publish
+## Document a request from its Schema {#keep-references-tied-to-your-code}
 
-1. **[Start a Markdown site](./guides/getting-started.md).** Add a Markdown file in `content/`. The filename becomes its URL.
-2. **Preview locally.** Run the dev command and edit the file. The browser reloads when you save.
-3. **Build your site.** Stato checks links and writes HTML, CSS and assets to `dist/`. Serve those files with your static host.
+Explain how to register a reader in Markdown. Embed the request Schema where someone needs to fill in the fields. When the contract changes, rebuild to refresh the embedded fields and the standalone reference together.
 
-## Keep references tied to your code
+Follow a [request from an HTTP operation to its Schema](@ref/http-api:UsersApi#post-users), or [connect an existing Effect application](./guides/document-an-effect-api.md).
 
-Select the Schemas, HttpApi contracts or RPC groups you want to document. Stato picks up changes to those definitions on the next build. Readers can follow links from your guides to the generated references and browse both in the same site.
+## Publish a Markdown site {#write-preview-publish}
 
-See [how to add your first reference](./guides/effect-references.md) or read a [generated API reference](@ref/http-api:UsersApi#post-users).
+Start with a title and a Markdown file. Stato gives each page a URL and includes it in navigation and local search. No Effect code is required in your application.
+
+Run `npm run dev` in the starter to see edits as you write. Run `npm run build` to check local links and generate the HTML, CSS and assets in `dist/`. [Publish those files on your static host](./guides/publishing.md).

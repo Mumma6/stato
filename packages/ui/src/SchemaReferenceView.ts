@@ -25,7 +25,7 @@ export const SchemaReferenceView = <M>(
     html.p
       .class("stato-reference-note")
       .children(
-        "Derived from the definition without running its decoder or application services. Required means required within the containing object. This structural reference does not reproduce runtime validation.",
+        "A required field must be present when its containing object is supplied. The decoder applies the Schema’s full validation rules at runtime.",
       ),
     Array.map(props.reference.sections, (section, index) => {
       const heading = props.document.headings[index]

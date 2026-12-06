@@ -14,6 +14,6 @@ The example displays its own configuration directly, so the page stays aligned w
 
 ## Content location
 
-The content directory is resolved from the project root.
+Here `contentDir` points to the `content/` folder beside `stato.config.ts`. If you move your Markdown files, change that path and rebuild.
 
 [Read the publishing notes](./advanced/publishing.md#draft-pages).

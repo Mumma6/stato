@@ -1,6 +1,6 @@
 # Change an API contract and see what follows
 
-This library issues reader cards and lists books. Its [Effect contracts](definitions/catalog-api.ts) are the source for the field reference, the guide and the downloadable OpenAPI file. Run the example with Node 24.15 or a newer supported Node release.
+This library issues reader cards and lists books. Its [Effect contracts](definitions/catalog-api.ts) are the source for the field reference, the guide and the downloadable OpenAPI file. Copy the example outside the checkout and use Node 24.15 or later in the 24.x series, or Node 26 or later. Run these commands in the copy.
 
 ```sh
 npm install

@@ -142,7 +142,7 @@ export const releaseManifest = Effect.fnUntraced(function* (
     name: registryPackageName,
     version,
     description:
-      "Documentation framework for Effect projects. Write Markdown guides and generate references from Effect definitions.",
+      "Static documentation sites from Markdown, with reference pages generated from Effect Schema, HttpApi and RPC definitions.",
     keywords: ["effect", "effect-ts", "documentation", "markdown", "static-site-generator"],
     license: cli.value.license,
     homepage: cli.value.homepage,

@@ -2,7 +2,7 @@
 
 The private workspace that connects Stato's content, references, UI and theme to Vite for development and portable static output.
 
-This package loads configuration and Markdown, reads source-backed code fences, composes optional reference adapters, builds the shared index, highlights code and renders complete HTML. A scoped development session watches dependencies, reloads successful changes and retains the last valid page when compilation fails.
+This package loads configuration and Markdown, reads source-backed code fences, composes optional reference adapters, builds the shared index, highlights code and renders complete HTML. The development server watches content and imported definitions. If an edit fails to compile, it reports the error and keeps the last valid page visible until the next successful edit.
 
 ## Normal consumer path
 

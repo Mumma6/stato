@@ -8,7 +8,7 @@ order: 7
 
 For a first reference, follow [Document an Effect API](./document-an-effect-api.md) from source to build. This page covers HttpApi selection, OpenAPI exports and optional browser requests in more detail.
 
-Stato Reference reads an existing Effect HttpApi and uses the official OpenAPI converter. It documents methods, paths, parameters, request bodies, response statuses, declared errors and authentication requirements without running handlers or starting a server.
+When a client needs the request body or a response status, link to the operation in the generated reference. Stato reads the methods, paths, parameters, responses and security declarations from Effect’s OpenAPI conversion. The service can stay offline.
 
 Read the generated [Users API](/reference/users-api/) and its linked [CreateUser](/reference/create-user/), [User](/reference/user/) and [UserNotFound](/reference/user-not-found/) schemas. These are illustrative definitions; Stato does not provide a live users API.
 
@@ -62,7 +62,7 @@ The generated page contains static HTML, including its endpoint navigation and s
 
 Read a parameter's allowed string values beside its name. For a request or response with a named model, follow its type link to the fields in the same API reference. An array links to its item model. Fields show their required status, supported string-length limits and descriptions. **View JSON** opens the exact definition with the keyboard or pointer, including with JavaScript disabled. For compound schemas, streaming media and other shapes without a complete compact reading, the page displays the original JSON directly.
 
-JSON Schema shows the wire representation chosen by Effect's converter. Named schemas have separate Effect reference pages for their structural details. Conversion errors identify the selected definition module and API name. The updated renderer includes parameters declared on a Path Item in every operation. An operation can override a parameter with the same name and location. The reader sees whether the effective header, query or path parameter is required. Use inline path items and parameter objects in custom OpenAPI overrides. A reference in either position produces a build diagnostic. Version 0.1.0 only displays operation-level parameters.
+JSON Schema shows the wire representation chosen by Effect's converter. Named schemas have separate Effect reference pages for their structural details. Conversion errors identify the selected definition module and API name. Each operation includes parameters declared on its Path Item. An operation can override a parameter with the same name and location. The reader sees whether the effective header, query or path parameter is required. Use inline path items and parameter objects in custom OpenAPI overrides. A reference in either position produces a build diagnostic. Version 0.1.0 only displays operation-level parameters.
 
 ## Keep execution separate
 
@@ -72,7 +72,7 @@ Optional HttpApi Explorer requests are available through the explicit browser co
 
 ## Try an endpoint
 
-Install the optional UI helpers from [reference setup](./effect-references.md#install-reference-support). Set httpApiExplorer: "http-api-explorers.ts" in stato.config.ts. Its browser-safe module maps a selected API's stable identity to existing OpenAPI operation IDs:
+The installed `stato-docs` package includes the explorer helper. Set `httpApiExplorer: "http-api-explorers.ts"` in `stato.config.ts`. Its browser-safe module maps a selected API's stable identity to existing OpenAPI operation IDs:
 
 ```ts
 import { httpApiExplorer } from "stato-docs/http-api-explorer"
@@ -102,7 +102,7 @@ The form uses the original Schema. It passes the decoded value to the typed clie
 
 Only this explicit module and its imports are bundled. Keep it separate from server bootstrap, credentials and production Services. Input decoders require no services; callbacks may require HttpClient only. Use its supplied transport with API-relative paths and no baseUrl override. Targets must be absolute HTTP(S) URLs without embedded credentials, query or fragment. A target path prefix is allowed and is independent of the documentation base.
 
-Choose Try this endpoint, edit test values, then choose Send request. Opening the panel or editing a field does not send anything. Cancel request interrupts the native UI Command and aborts its scoped fetch; Reset clears the form and previous response. The page displays the configured target, HTTP status, response body as text and contract/network failures. Responses are bounded to 64 KiB before official client decoding; the complete submission has a ten-second cooperative timeout. Redirects are refused, browser credentials are omitted, Cookie/Authorization headers are removed and tracing propagation is disabled. Other explicitly supplied headers remain subject to browser CORS. This slice has no credential editor, streaming/upload UI, automatic retries or RPC execution.
+Choose Try this endpoint, edit test values, then choose Send request. Opening the panel or editing a field does not send anything. Cancel request interrupts the native UI Command and aborts its scoped fetch; Reset clears the form and previous response. The page displays the configured target, HTTP status, response body as text and contract/network failures. Responses are bounded to 64 KiB before official client decoding; the complete submission has a ten-second cooperative timeout. Redirects are refused, browser credentials are omitted, Cookie/Authorization headers are removed and tracing propagation is disabled. Other explicitly supplied headers remain subject to browser CORS. Use the explorer for bounded HTTP requests to a test service.
 
 Browser modules and callbacks are trusted code. They can perform their own effects or bypass the supplied transport; these policies govern the supplied HttpClient rather than sandboxing arbitrary TypeScript. Never embed production secrets. A cross-origin target must allow the documentation site's origin and selected methods/headers through CORS. HTTPS documentation also requires a target allowed by the browser's mixed-content policy. Cancellation stops waiting and reading; it cannot undo server-side changes already made.
 

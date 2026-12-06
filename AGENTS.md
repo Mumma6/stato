@@ -6,6 +6,17 @@ Keep internal maintainer notes in the ignored root `docs/` directory. Public doc
 
 Keep Stato's deployment configuration and provider dependencies in `infrastructure/documentation`. The docs app builds the same static artifacts for local use and Cloudflare. See [the deployment workspace](infrastructure/documentation/README.md) for its commands.
 
+## Editorial standards
+
+- Lead with “Documentation that understands Effect.” Explain what the reader can build. Markdown is enough for any project. Effect applications can generate technical references from definitions they already maintain.
+- Write for the person doing the task. Help a new author publish a first page, an application developer connect a contract, a library maintainer expose an export, or a migrating team preserve a bookmark. Give an agent the same prerequisites and success checks. Point it to the release manifest and Markdown index.
+- Use _guide_ for authored Markdown and _reference_ for a generated page. Use Effect’s names in code and prose (Schema, HttpApi, RPC). Distinguish encoded input from decoded values, OpenAPI from OpenRPC, and selected example checks from ordinary code fences.
+- Give each page one job. A tutorial takes a reader to an observable result. A how-to starts with an existing project and solves one problem. An explanation answers why. A reference records exact fields, defaults, inputs and limits. Link to the next task and keep old routes and heading IDs usable.
+- Use direct verbs, named controls and concrete results. Replace internal milestones, “native” as a benefit, generic praise and lists of implementation details with an example of what changes for the reader. Include a limit where it affects a decision.
+- For copyable examples, name the working directory, files, dependencies and versions. Select existing application definitions, show the smallest complete change, then tell the reader how to check it. Label illustrative data and placeholders. Prefer a source-backed example when a working project already demonstrates the behavior.
+- Before claiming support, exercise the public import or CLI from the released package in an isolated project. Distinguish the npm release, local preview and optional tooling. Describe an experimental integration with its tested versions, opt-in and limits. Keep planned work in maintainer notes.
+- Review titles, descriptions, CLI help, READMEs and HTML and Markdown output together. Check the URL inventory, mobile reading order and both color schemes when changing navigation or first impressions.
+
 ## Package boundaries
 
 - Core owns renderer-independent data and validation. Search and docgen may consume core. Keep DOM, Vite, theme and all Effect UI imports out of these three packages, including type-only imports.

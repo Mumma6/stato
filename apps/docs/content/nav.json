@@ -4,10 +4,9 @@
       "section": "Get started",
       "items": [
         "/",
-        "/guides/getting-started/",
-        "/guides/try-locally/",
-        "/guides/migrate/",
         "/guides/",
+        "/guides/getting-started/",
+        "/guides/migrate/",
         "/guides/features/"
       ]
     },
@@ -16,30 +15,30 @@
       "items": ["/guides/writing/", "/guides/components/", "/guides/reading/", "/guides/diagrams/"]
     },
     {
+      "section": "Generate references",
+      "items": [
+        "/guides/effect-references/",
+        "/guides/change-an-api-contract/",
+        "/guides/document-an-effect-api/",
+        "/guides/workspace-schema/",
+        "/guides/schema-references/",
+        "/guides/http-api/",
+        "/guides/rpc/",
+        "/guides/configuration-references/",
+        "/guides/typescript-references/",
+        "/guides/verified-examples/",
+        "/guides/compatibility/"
+      ]
+    },
+    {
       "section": "Configure and publish",
       "items": [
         "/guides/configuration/",
         "/guides/customization/",
         "/guides/publishing/",
         "/guides/cli/",
-        "/guides/troubleshooting/"
-      ]
-    },
-    {
-      "section": "Effect integrations",
-      "items": [
-        "/guides/effect-references/",
-        "/guides/workspace-schema/",
-        "/guides/compatibility/",
-        "/guides/document-an-effect-api/",
-        {
-          "section": "Reference guides",
-          "items": ["/guides/schema-references/", "/guides/http-api/", "/guides/rpc/"]
-        },
-        {
-          "section": "Examples and checks",
-          "items": ["/guides/change-an-api-contract/", "/guides/verified-examples/"]
-        }
+        "/guides/troubleshooting/",
+        "/guides/try-locally/"
       ]
     },
     {

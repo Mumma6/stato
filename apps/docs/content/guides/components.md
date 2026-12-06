@@ -33,9 +33,17 @@ Add [Schema verification for a JSON file](./verified-examples.md#check-a-json-ex
 
 ## Callouts
 
-:::Callout{tone="tip" title="Keep it simple"}
-Write ordinary Markdown inside a callout. You do not need to understand Effect to use these components.
+:::Callout{tone="tip" title="Preview before sharing"}
+Run `npm run build` and then `npm run preview` to open the same files you will upload.
 :::
+
+To add that callout to a guide, write:
+
+```md
+:::Callout{tone="tip" title="Preview before sharing"}
+Run `npm run build` and then `npm run preview` to open the same files you will upload.
+:::
+```
 
 Use `:::Callout{tone="note"}`, `:::Callout{tone="tip"}` or `:::Callout{tone="warning"}`. The optional `title` overrides its visible label.
 
@@ -58,6 +66,19 @@ Run the development command and open the printed URL.
 :::
 ::::
 
+Copy this structure into your page:
+
+```md
+::::Steps
+:::Step{title="Write content"}
+Create a Markdown file with a title in frontmatter.
+:::
+:::Step{title="Preview locally"}
+Run the development command and open the printed URL.
+:::
+::::
+```
+
 Wrap one or more `Step` containers in `Steps`. Every step requires a title. Use a longer outer colon fence when nesting containers.
 
 ## Tabs
@@ -79,13 +100,26 @@ npm run dev
 :::
 ::::
 
+To offer two versions of an install command, wrap the panels in one labeled group:
+
+```md
+::::Tabs{label="Package manager"}
+:::Tab{title="npm"}
+Run `npm install`.
+:::
+:::Tab{title="pnpm"}
+Run `pnpm install`.
+:::
+::::
+```
+
 `Tabs` requires at least two direct `Tab` containers with unique titles. Use the arrow keys, Home and End to navigate tabs. Without JavaScript, every panel is shown with its title.
 
-This initial vocabulary does not support nested Tabs or headings inside panels. Keep navigation headings outside the group so links and the table of contents remain reachable. Invalid structure or attributes fail with the source file and problem.
+Keep tabs at one level and put section headings outside the panels so readers can reach them from the table of contents. Invalid structure or attributes fail with the source file and problem.
 
 ## Project components
 
-A project component can turn changing application data into a table, instructions or a policy that appears in several guides. Project components require Stato 0.1.1 or later. Set `components: "components.ts"` in `stato.config.ts`. In that module, export your named components:
+A project component can turn changing application data into a table, instructions or a policy that appears in several guides. For a project component that imports Schema, declare the matching Effect version in your docs project with `npm install -D effect@4.2.0`. Set `components: "components.ts"` in `stato.config.ts`. In that module, export your named components:
 
 ```ts
 import { Schema } from "effect"

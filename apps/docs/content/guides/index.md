@@ -4,22 +4,20 @@ description: Create your docs, connect your Effect definitions and publish the s
 order: 1
 ---
 
-## Build your first site
+## Choose a starting point {#build-your-first-site}
 
-1. [Create a site](./getting-started.md) and make the first edit.
-2. [Write pages](./writing.md) with frontmatter, routes and checked links.
-3. [Organize navigation and search](./reading.md).
-4. [Build and publish static output](./publishing.md).
-
-Browse [features](./features.md) to find Markdown tools, Effect integrations and publishing options.
+- [Start a Markdown site](./getting-started.md). Add a page and open the built site locally.
+- [Connect an Effect application](./document-an-effect-api.md). Follow a link from an authored guide to the request fields for an HTTP operation.
+- [Document a TypeScript library](./typescript-references.md). Publish an exported function’s signature and JSDoc.
+- [Migrate an existing site](./migrate.md). Compare old bookmarks with the new routes and heading IDs.
+- [Use the docs from an editor or agent](./reading.md#read-a-page-as-markdown). Find the release label and retrieve a guide or generated contract as Markdown.
 
 ## Make the site your own
 
-- [Configuration](./configuration.md): every option, its default and when to use it.
-- [Content components](./components.md): code, source files, callouts, cards, steps and tabs.
-- [Customization](./customization.md): native CSS, semantic tokens, typography and system light/dark mode.
-- [CLI and Vite](./cli.md): commands, ports, project roots and direct integration.
-- [Troubleshooting](./troubleshooting.md): common failures and their next action.
+- [Write a page](./writing.md) and [organize navigation and search](./reading.md).
+- [Add a code sample, callout or tab group](./components.md).
+- [Choose site options](./configuration.md) and [customize the theme](./customization.md).
+- [Build and publish](./publishing.md), [look up a CLI command](./cli.md) or [troubleshoot a failed build](./troubleshooting.md).
 
 ## Document your Effect app
 
@@ -28,7 +26,7 @@ Follow [Document an Effect API](./document-an-effect-api.md) for a complete exam
 - [Schema references](./schema-references.md), static embeds and optional reader validation.
 - [HttpApi references](./http-api.md), OpenAPI downloads and optional requests.
 - [RPC references](./rpc.md), OpenRPC downloads and stable links between definitions.
-- [Verified examples and TypeScript references](./verified-examples.md).
+- [Verified examples](./verified-examples.md) for checked JSON requests and marked TypeScript snippets.
 
 You choose which definitions to publish. A site with only Markdown uses the same writing and build workflow.
 

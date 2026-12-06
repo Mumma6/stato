@@ -45,4 +45,4 @@ pnpm --filter @stato/docgen typecheck
 pnpm --filter @stato/docgen test
 ```
 
-Follow the [Schema](https://stato-docs.moarte6.workers.dev/guides/schema-references/), [HttpApi](https://stato-docs.moarte6.workers.dev/guides/http-api/), [RPC](https://stato-docs.moarte6.workers.dev/guides/rpc/) and [verified-example](https://stato-docs.moarte6.workers.dev/guides/verified-examples/) guides for consumer configuration.
+Follow the [Schema](https://stato-docs.moarte6.workers.dev/guides/schema-references/), [HttpApi](https://stato-docs.moarte6.workers.dev/guides/http-api/), [RPC](https://stato-docs.moarte6.workers.dev/guides/rpc/), [TypeScript](../../apps/docs/content/guides/typescript-references.md) and [verified-example](https://stato-docs.moarte6.workers.dev/guides/verified-examples/) guides for consumer configuration.

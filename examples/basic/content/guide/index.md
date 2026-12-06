@@ -1,6 +1,6 @@
 ---
 title: Your first guide
-description: Put an idea into words, then give it a home.
+description: Add a Markdown page, follow its link and preview the built handbook.
 ---
 
 ## Write a page
@@ -14,6 +14,6 @@ pnpm build
 pnpm preview
 ```
 
-Run these commands from your site's root. The build writes HTML, CSS and assets to `dist/`. You can serve that directory with any compatible static host.
+Run these commands from the site directory if you use pnpm. In an npm starter, use `npm run build` and `npm run preview`. The build writes HTML, CSS and assets to `dist/`. You can serve that directory with any compatible static host.
 
 [Return to the introduction](../).

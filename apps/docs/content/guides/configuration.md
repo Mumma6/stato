@@ -55,31 +55,34 @@ Run `npm run typecheck` to check the configuration. When you add Effect definiti
 
 All paths below resolve from the project root.
 
-| Option                 | Default     | Purpose                                                                               |
-| ---------------------- | ----------- | ------------------------------------------------------------------------------------- |
-| `site.title`           | Required    | Site identity in headers and page titles.                                             |
-| `site.url`             | Unset       | An HTTP(S) origin for canonical URLs and `sitemap.xml`.                               |
-| `contentDir`           | `"content"` | Directory containing authored Markdown.                                               |
-| `base`                 | `"/"`       | Deployment path prefix, with leading/trailing slashes.                                |
-| `navigation`           | Automatic   | Discovered pages, co-located directory metadata and optional nested editorial groups. |
-| `navigationTitles`     | `{}`        | Shorter labels for existing page/directory routes.                                    |
-| `shortcuts`            | `[]`        | Header links selecting published routes or generated identities.                      |
-| `entryPoints`          | `[]`        | Named guide selections for `stato-site.json` and `llms.txt`.                          |
-| `site.release`         | Unset       | Optional release/preview label with the npm package and release version.              |
-| `aliases`              | `{}`        | Old portable routes mapped to published canonical routes or stable references.        |
-| `components`           | Unset       | Module defining project Markdown components.                                          |
-| `diagramRenderer`      | Unset       | Build-only module that renders one fenced language as SVG.                            |
-| `markdownOutput`       | `true`      | Publish a processed Markdown file for each page and a site-wide `llms.txt` index.     |
-| `search`               | `true`      | Generate local search and reserve `/search/`.                                         |
-| `enhanceContent`       | `true`      | Enable progressive copy, tab, theme and explorer interactions where used.             |
-| `themePicker`          | `false`     | Show System, Light and Dark choices. Requires `enhanceContent`.                       |
-| `styles`               | `[]`        | Native CSS files appended after the default theme, in order.                          |
-| `references`           | Unset       | Definition-only module selecting Schema, HttpApi or RPC references.                   |
-| `schemaExplorer`       | Unset       | Explicit browser-safe original Schema registrations.                                  |
-| `httpApiExplorer`      | Unset       | Explicit browser-safe HttpApi client registrations and targets.                       |
-| `typescriptReferences` | `[]`        | Selected `.ts` files with titles, routes and optional page metadata.                  |
-| `verification`         | Unset       | Marked-example sources and a type, runtime or combined build gate.                    |
-| `schemaReferences`     | Unset       | Legacy alias for `references`; when both are set they must select the same file.      |
+| Option                 | Default          | Purpose                                                                               |
+| ---------------------- | ---------------- | ------------------------------------------------------------------------------------- |
+| `site.title`           | Required         | Site identity in headers and page titles.                                             |
+| `site.logo`            | Unset            | Path from the site root to a logo in `public/`.                                       |
+| `site.projectLink`     | Unset            | Header link with a label and an absolute HTTP(S) URL.                                 |
+| `site.footer`          | Built with Stato | Custom footer text, or `false` to hide the footer.                                    |
+| `site.url`             | Unset            | An HTTP(S) origin for canonical URLs and `sitemap.xml`.                               |
+| `contentDir`           | `"content"`      | Directory containing authored Markdown.                                               |
+| `base`                 | `"/"`            | Deployment path prefix, with leading/trailing slashes.                                |
+| `navigation`           | Automatic        | Discovered pages, co-located directory metadata and optional nested editorial groups. |
+| `navigationTitles`     | `{}`             | Shorter labels for existing page/directory routes.                                    |
+| `shortcuts`            | `[]`             | Header links selecting published routes or generated identities.                      |
+| `entryPoints`          | `[]`             | Named guide selections for `stato-site.json` and `llms.txt`.                          |
+| `site.release`         | Unset            | Optional release/preview label with the npm package and release version.              |
+| `aliases`              | `{}`             | Old portable routes mapped to published canonical routes or stable references.        |
+| `components`           | Unset            | Module defining project Markdown components.                                          |
+| `diagramRenderer`      | Unset            | Build-only module that renders one fenced language as SVG.                            |
+| `markdownOutput`       | `true`           | Publish a processed Markdown file for each page and a site-wide `llms.txt` index.     |
+| `search`               | `true`           | Generate local search and reserve `/search/`.                                         |
+| `enhanceContent`       | `true`           | Enable progressive copy, tab, theme and explorer interactions where used.             |
+| `themePicker`          | `false`          | Show System, Light and Dark choices. Requires `enhanceContent`.                       |
+| `styles`               | `[]`             | Native CSS files appended after the default theme, in order.                          |
+| `references`           | Unset            | Definition-only module selecting Schema, HttpApi or RPC references.                   |
+| `schemaExplorer`       | Unset            | Explicit browser-safe original Schema registrations.                                  |
+| `httpApiExplorer`      | Unset            | Explicit browser-safe HttpApi client registrations and targets.                       |
+| `typescriptReferences` | `[]`             | Selected `.ts` files with titles, routes and optional page metadata.                  |
+| `verification`         | Unset            | Marked-example sources and a type, runtime or combined build gate.                    |
+| `schemaReferences`     | Unset            | Legacy alias for `references`; when both are set they must select the same file.      |
 
 Use only the options you need. [Navigation](./reading.md), [customization](./customization.md), [Effect references](./effect-references.md) and [verification](./verified-examples.md) provide complete examples. The generated [StatoConfig reference](/reference/config/) comes from the same Schema used for runtime validation.
 
