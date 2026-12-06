@@ -43,12 +43,18 @@ export const ProjectLink = <Message>(html: Html.H<Message>, identity?: SiteIdent
 
 export const SiteFooter = <Message>(html: Html.H<Message>, identity?: SiteIdentity) => {
   const footer = identity?.footer
+  const release = identity?.release
   return footer === false
     ? undefined
-    : html.footer
-        .class("stato-footer")
-        .children(
-          footer ?? "Built with Stato",
-          footer === undefined && html.span("The Effect-native documentation framework."),
-        )
+    : html.footer.class("stato-footer").children(
+        footer ?? "Built with Stato",
+        release?.channel === "preview" && html.span("Main branch preview"),
+        release?.channel === "release" &&
+          html.a
+            .attrs({
+              href: `https://www.npmjs.com/package/${encodeURIComponent(release.package)}/v/${release.version}`,
+            })
+            .children(`${release.package} v${release.version}`),
+        footer === undefined && html.span("The Effect-native documentation framework."),
+      )
 }

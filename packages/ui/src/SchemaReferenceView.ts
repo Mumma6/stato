@@ -52,31 +52,39 @@ export const SchemaReferenceView = <M>(
           html.div.class("stato-reference-fields").children(
             html.p.class("stato-reference-caption").children("Fields"),
             Array.map(section.fields, (field) => {
-              return html.div.class("stato-reference-field").children(
-                html.div
-                  .class("stato-reference-field-header")
-                  .children(
-                    html.code(field.name),
-                    html.span
-                      .class(field.required ? "stato-required" : "stato-optional")
-                      .children(field.required ? "Required" : "Optional"),
-                  ),
-                html.pre
-                  .attrs({ tabindex: "0", role: "group", "aria-label": `${field.name} type` })
-                  .children(html.code(field.type)),
-                field.description && html.p(field.description),
-                field.constraints.length > 0 &&
-                  html.ul(
-                    Array.map(field.constraints, (constraint) => {
-                      return html.li(constraint)
+              return html.div
+                .attrs({
+                  class: "stato-reference-field",
+                  id: props.embedded ? undefined : field.anchor,
+                })
+                .children(
+                  html.div
+                    .class("stato-reference-field-header")
+                    .children(
+                      html.code(field.name),
+                      !props.embedded &&
+                        field.anchor &&
+                        SectionLink(html, { id: field.anchor, text: field.name }),
+                      html.span
+                        .class(field.required ? "stato-required" : "stato-optional")
+                        .children(field.required ? "Required" : "Optional"),
+                    ),
+                  html.pre
+                    .attrs({ tabindex: "0", role: "group", "aria-label": `${field.name} type` })
+                    .children(html.code(field.type)),
+                  field.description && html.p(field.description),
+                  field.constraints.length > 0 &&
+                    html.ul(
+                      Array.map(field.constraints, (constraint) => {
+                        return html.li(constraint)
+                      }),
+                    ),
+                  field.targets.length > 0 &&
+                    ReferenceLinks(html, {
+                      targets: field.targets,
+                      document: props.document,
                     }),
-                  ),
-                field.targets.length > 0 &&
-                  ReferenceLinks(html, {
-                    targets: field.targets,
-                    document: props.document,
-                  }),
-              )
+                )
             }),
           ),
       )

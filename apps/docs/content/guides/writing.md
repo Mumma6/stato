@@ -28,13 +28,15 @@ Stato renders the frontmatter title as the page's main heading. Use `##` and `##
 
 ## Frontmatter fields
 
-| Field         | Required | Meaning                                                                        |
-| ------------- | -------- | ------------------------------------------------------------------------------ |
-| `title`       | Yes      | A nonempty page title, used in the page and navigation.                        |
-| `description` | No       | The introduction, HTML description and search-result context.                  |
-| `order`       | No       | A finite number controlling automatic sibling order; lower numbers come first. |
-| `layout`      | No       | Set `landing` for a wide, single-column page without reading navigation.       |
-| `draft`       | No       | `true` previews an unpublished page; omission means published.                 |
+| Field         | Required | Meaning                                                                                  |
+| ------------- | -------- | ---------------------------------------------------------------------------------------- |
+| `title`       | Yes      | A nonempty page title, used in the page and navigation.                                  |
+| `description` | No       | The introduction, HTML description and search-result context.                            |
+| `order`       | No       | A finite number controlling automatic sibling order; lower numbers come first.           |
+| `symbols`     | No       | Comma-separated software identifiers that describe this page, such as `Client.workflow`. |
+| `tocTitleId`  | No       | One legacy fragment for the table of contents on a page with section headings.           |
+| `layout`      | No       | Set `landing` for a wide, single-column page without reading navigation.                 |
+| `draft`       | No       | `true` previews an unpublished page; omission means published.                           |
 
 Use flat key/value fields, explicit `true` or `false`, and numeric order values. Unknown fields and invalid values fail with the owning file and field.
 
@@ -98,6 +100,18 @@ Put static files in `public/` and link to their output paths:
 ```
 
 These examples assume corresponding files in `public/images/` and `public/`. Missing local files fail validation. Public assets are copied into the build; they do not become documentation pages.
+
+## Heading fragments
+
+A heading normally gets an ID based on its text. Append `{#stable-id}` to keep that ID after you edit the visible text:
+
+```md
+## Configure the client {#client-setup}
+```
+
+Use a unique ID containing Unicode letters, marks, digits, underscores or hyphens. To keep several old bookmarks on one heading, use `headingAliases` in frontmatter. The TOC and heading share controls always use the canonical ID.
+
+Use `tocTitleId: toc-title` when the old address pointed to the table of contents rather than an authored heading. It adds one fragment target in the reading layout at desktop and mobile widths. Run [the URL audit](./migrate.md#audit-published-urls) before publishing.
 
 ## Drafts
 

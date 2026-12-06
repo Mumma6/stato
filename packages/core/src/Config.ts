@@ -22,6 +22,18 @@ const ProjectUrl = Schema.String.check(
   ),
 )
 
+const SiteRelease = Schema.Union([
+  Schema.Struct({
+    channel: Schema.Literal("preview"),
+    package: NonEmpty,
+  }),
+  Schema.Struct({
+    channel: Schema.Literal("release"),
+    package: NonEmpty,
+    version: Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/)),
+  }),
+])
+
 export const SiteIdentity = Schema.Struct({
   logo: Schema.optionalKey(
     Schema.String.check(
@@ -30,6 +42,7 @@ export const SiteIdentity = Schema.Struct({
   ),
   projectLink: Schema.optionalKey(Schema.Struct({ label: NonEmpty, url: ProjectUrl })),
   footer: Schema.optionalKey(Schema.Union([NonEmpty, Schema.Literal(false)])),
+  release: Schema.optionalKey(SiteRelease),
 })
 
 export type SiteIdentity = typeof SiteIdentity.Type
@@ -41,6 +54,8 @@ export const TypeScriptSource = Schema.Struct({
 })
 
 export type TypeScriptSource = typeof TypeScriptSource.Type
+
+const HeaderShortcut = Schema.Struct({ title: NonEmpty, target: NavigationTarget })
 
 export const StatoConfig = Schema.Struct({
   site: Schema.Struct({
@@ -76,6 +91,8 @@ export const StatoConfig = Schema.Struct({
   }),
   verification: Schema.optionalKey(ExampleVerification),
   navigation: Schema.optionalKey(NavigationConfig),
+  shortcuts: Schema.optionalKey(Schema.Array(HeaderShortcut)),
+  entryPoints: Schema.optionalKey(Schema.Array(HeaderShortcut)),
   navigationTitles: Schema.optionalKey(
     Schema.Record(Schema.String, NonEmpty).check(
       Schema.makeFilter(
@@ -97,6 +114,7 @@ export const StatoConfig = Schema.Struct({
   themePicker: Schema.optionalKey(Schema.Boolean),
   typescriptReferences: Schema.optionalKey(Schema.Array(TypeScriptSource)),
   components: Schema.optionalKey(NonEmpty),
+  diagramRenderer: Schema.optionalKey(NonEmpty),
   references: Schema.optionalKey(NonEmpty),
   schemaReferences: Schema.optionalKey(NonEmpty),
   schemaExplorer: Schema.optionalKey(NonEmpty),
@@ -105,6 +123,13 @@ export const StatoConfig = Schema.Struct({
 })
 
 export type StatoConfig = typeof StatoConfig.Type
+
+/** Preserve the caller's literal configuration. Vite decodes it when the site loads. */
+export const defineConfig = <const Configuration extends StatoConfig>(
+  configuration: Configuration,
+): Configuration => {
+  return configuration
+}
 
 export const decodeConfig = Effect.fn("stato.decodeConfig")((input: unknown) => {
   return Schema.decodeUnknownEffect(StatoConfig, { onExcessProperty: "error" })(input).pipe(
@@ -116,6 +141,8 @@ export const decodeConfig = Effect.fn("stato.decodeConfig")((input: unknown) => 
         styles: config.styles ?? [],
         navigationTitles: config.navigationTitles ?? {},
         navigation: config.navigation,
+        shortcuts: config.shortcuts ?? [],
+        entryPoints: config.entryPoints ?? [],
         markdownOutput: config.markdownOutput ?? true,
         search: config.search ?? true,
         enhanceContent: config.enhanceContent ?? true,
@@ -123,6 +150,7 @@ export const decodeConfig = Effect.fn("stato.decodeConfig")((input: unknown) => 
         contentDir: config.contentDir ?? "content",
         base: config.base ?? "/",
         components: config.components,
+        diagramRenderer: config.diagramRenderer,
         references: config.references ?? config.schemaReferences,
         schemaReferences: config.schemaReferences,
         schemaExplorer: config.schemaExplorer,

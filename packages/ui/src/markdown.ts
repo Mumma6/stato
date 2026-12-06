@@ -136,10 +136,14 @@ const blocks = (nodes: ReadonlyArray<Markdown.Block>): Facts => {
 }
 
 /** Extract portable facts through exhaustive matching of the upstream vocabulary. */
-export const markdownFacts = (body: Markdown.Document) => {
+export const markdownFacts = (
+  body: Markdown.Document,
+  pins?: ReadonlyArray<string | undefined>,
+  reserved?: ReadonlyArray<string>,
+) => {
   const facts = blocks(body.blocks)
 
-  return { ...facts, headings: allocateHeadings(facts.headings) }
+  return { ...facts, headings: allocateHeadings(facts.headings, pins, reserved) }
 }
 
 /** Retain upstream node identity when associating allocated anchors with the rendered body. */

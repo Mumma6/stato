@@ -10,6 +10,7 @@ export const Heading = Schema.Struct({
     Schema.Array(
       Schema.Struct({
         name: Schema.String,
+        id: Schema.optionalKey(Schema.String),
         detail: Schema.String,
       }),
     ),
@@ -35,6 +36,8 @@ export const Document = Schema.Struct({
   route: Schema.String,
   metadata: PageMetadata,
   headings: Schema.Array(Heading),
+  tocTitleId: Schema.optionalKey(Schema.String),
+  symbols: Schema.optionalKey(Schema.Array(Schema.String)),
   links: Schema.Array(DocumentLink),
   text: Schema.String,
 })

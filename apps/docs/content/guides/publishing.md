@@ -75,3 +75,33 @@ Without `site.url`, no origin is invented and no sitemap is emitted. See [config
 Before sharing output, inspect a production preview in mobile and desktop widths, in light and dark mode and with JavaScript disabled. Check that readers can still follow links and open the page directory. Then check the optional browser interactions you use, including [search](./reading.md#local-search). For script-free HTML, set `search: false` and `enhanceContent: false`.
 
 Upload the built files using your host’s static-site workflow. See [troubleshooting](./troubleshooting.md#missing-pages-after-hosting) if local output works but hosted paths do not.
+
+## Vercel workspace example
+
+For a project with `apps/docs` as its Vercel Root Directory, use this project configuration. Adjust the package names and workspace build command to build your contract dependencies before docs.
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
+  "buildCommand": "cd ../.. && pnpm --filter example-docs... build",
+  "outputDirectory": "dist",
+  "trailingSlash": true,
+  "redirects": [
+    { "source": "/", "destination": "/docs/introduction/", "permanent": false }
+  ],
+  "headers": [
+    {
+      "source": "/:path*/index.md",
+      "headers": [{ "key": "Content-Type", "value": "text/markdown; charset=utf-8" }]
+    }
+  ]
+}
+```
+
+Enable source access outside the chosen Root Directory when the build reads workspace packages. Use Vercel's directory indexing for `dist/<route>/index.html`. Avoid a wildcard fallback to the home page so that missing documents and assets return HTTP 404. Vercel serves the static asset types, including CSS, SVG and JSON. The explicit Markdown header makes the UTF-8 media type predictable.
+
+With `base: "/"` and sources under `content/docs/`, Vercel can serve the entire `dist` directory at the origin. With `base: "/docs/"`, build normally and stage the output under a `docs/` subdirectory of the host's publish directory, or use a host routing layer that mounts the output there. In the mounted case the root entry redirect and Markdown MIME rules must refer to the public `/docs/` paths.
+
+Use `curl -I` on a direct document address and a missing page and asset. Open both the old and canonical heading links in a browser with JavaScript disabled. A URL fragment never reaches the host, so leave the redirect destination fragment-free and verify that the browser carries the original fragment through slash normalization. [Vercel monorepos](https://vercel.com/docs/monorepos) · [Vercel project configuration](https://vercel.com/docs/project-configuration)

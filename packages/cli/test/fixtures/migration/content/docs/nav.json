@@ -1,0 +1,7 @@
+{
+  "items": [
+    "introduction",
+    { "section": "SDK", "items": [{ "directory": "sdk" }] },
+    { "section": "Guides", "items": [{ "directory": "guides" }] }
+  ]
+}

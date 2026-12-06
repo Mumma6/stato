@@ -47,7 +47,7 @@ it.live(
         ),
       )
       const installArguments = yield* Schema.decodeUnknownEffect(
-        Schema.Tuple([Schema.NonEmptyString, Schema.NonEmptyString]),
+        Schema.NonEmptyArray(Schema.NonEmptyString),
       )(
         Array.map(Array.fromIterable(guide.matchAll(/^npm install -D (.+)$/gm)), (command) => {
           return command[1]

@@ -1,4 +1,4 @@
-import type { Heading } from "@stato/core"
+import { type Heading, reservedPageAnchors } from "@stato/core"
 import { Array, Effect, HashMap, HashSet, Option } from "effect"
 import { ContentError } from "./ContentError.js"
 
@@ -8,6 +8,7 @@ export const applyHeadingAliases = Effect.fnUntraced(function* (
   source: string,
   headings: ReadonlyArray<Heading>,
   declaration: string | undefined,
+  layoutAnchors: ReadonlyArray<string> = [],
 ) {
   if (declaration === undefined) {
     return headings
@@ -19,7 +20,10 @@ export const applyHeadingAliases = Effect.fnUntraced(function* (
     }),
   )
   const initial = {
-    used: HashSet.union(canonical, HashSet.make("content", "sidebar", "toc", "top")),
+    used: HashSet.union(
+      canonical,
+      HashSet.fromIterable([...reservedPageAnchors, ...layoutAnchors]),
+    ),
     aliases: HashMap.empty<string, ReadonlyArray<string>>(),
   }
   const { aliases } = yield* Effect.reduce(

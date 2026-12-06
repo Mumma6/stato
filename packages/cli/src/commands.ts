@@ -1,8 +1,11 @@
 import { Console, Effect, Option, Schema } from "effect"
 import { Argument, Command, Flag } from "effect/cli"
+import { makeCheckCommand } from "./CheckCommand.js"
 import { registryPackageName } from "./InstalledPackage.js"
+import { migrationCommand } from "./MigrationCommand.js"
 import { ProjectInitializer } from "./ProjectInitializer.js"
 import { SiteRunner } from "./SiteRunner.js"
+import { urlCheck } from "./UrlCheck.js"
 
 const root = Flag.String("root").pipe(
   Flag.withDefault("."),
@@ -77,7 +80,15 @@ const preview = Command.make(
 export const commandForPackage = (packageName: "@stato/cli" | typeof registryPackageName) => {
   return Command.make("stato").pipe(
     Command.withDescription("The Effect-native documentation framework"),
-    Command.withSubcommands([initialize(packageName), develop, build, preview]),
+    Command.withSubcommands([
+      initialize(packageName),
+      develop,
+      build,
+      preview,
+      makeCheckCommand(root),
+      urlCheck,
+      migrationCommand,
+    ]),
   )
 }
 

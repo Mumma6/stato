@@ -4,8 +4,18 @@ import { Markdown } from "effect/ui/html"
 
 import { CodeHighlight, EmbeddedSchema } from "./ContentModels.js"
 
+export const StaticDiagram = Schema.Struct({
+  language: Schema.String,
+  source: Schema.String,
+  alt: Schema.String,
+  url: Schema.String,
+})
+
+export type StaticDiagram = typeof StaticDiagram.Type
+
 export class MarkdownBody extends Schema.TaggedClass<MarkdownBody>()("MarkdownBody", {
   document: Markdown.Document,
+  diagrams: Schema.optionalKey(Schema.Array(StaticDiagram)),
   highlights: Schema.optionalKey(Schema.Array(CodeHighlight)),
   embeddings: Schema.optionalKey(Schema.Array(EmbeddedSchema)),
 }) {}

@@ -25,8 +25,12 @@ it.effect(
         navigationTitles: config.navigationTitles,
       })
       assert.deepEqual(index.navigation, [
-        { title: "Learn", depth: 0, directory: "/guides/" },
-        { title: "Quick start", route: "/guides/start/", depth: 1 },
+        {
+          title: "Learn",
+          directory: "/guides/",
+          collapsed: false,
+          children: [{ title: "Quick start", route: "/guides/start/", children: [] }],
+        },
       ])
       assert.strictEqual(index.documents[0]?.metadata.title, "Start")
       const failure = yield* buildDocumentIndex([document], {

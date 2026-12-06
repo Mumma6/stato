@@ -7,7 +7,7 @@ import {
 import { Array, Effect, HashMap, Option, Order, Record, Schema } from "effect"
 import type * as Representation from "effect/SchemaRepresentation"
 
-import { ReferenceError, SchemaDefinition } from "./SchemaDefinition.js"
+import { ReferenceError, SchemaDefinition, schemaRoute } from "./SchemaDefinition.js"
 import { fields, limits } from "./SchemaFields.js"
 import { description, projectedConstraints, references } from "./SchemaReflection.js"
 import { typeText } from "./SchemaTypeText.js"
@@ -32,6 +32,15 @@ export const generateSchemaReference = Effect.fn("stato.generateSchemaReference"
         side === "type" ? Schema.toType(definition.schema) : definition.schema,
       )
 
+      const title = definition.title ?? definition.name
+      const route = definition.route ?? schemaRoute(definition.name)
+      const rootName =
+        inspected.representation._tag === "Reference" ? inspected.representation.$ref : undefined
+      const root =
+        rootName === undefined || !Object.hasOwn(inspected.references, rootName)
+          ? inspected.representation
+          : (inspected.references[rootName] ?? inspected.representation)
+      const summary = definition.description ?? description(root)
       const nodes = [
         ["Overview", inspected.representation] as const,
         ...Array.sort(
@@ -66,19 +75,22 @@ export const generateSchemaReference = Effect.fn("stato.generateSchemaReference"
       const reference: ReferenceContent = {
         side,
         ...(definition.guide === undefined ? {} : { guide: definition.guide }),
-        sections: Array.map(nodes, ([title, node]) => {
+        sections: Array.map(nodes, ([title, node], index) => {
           return {
             title,
             type: typeText(node),
             description: description(node),
             constraints: projectedConstraints(node),
             targets: Array.map(references(node), target),
-            fields: Array.map(fields(node), (field) => {
-              return {
-                ...field,
-                targets: Array.map(field.targets, target),
-              }
-            }),
+            fields: Array.map(
+              fields(node, index === 0 || title === rootName ? undefined : title),
+              (field) => {
+                return {
+                  ...field,
+                  targets: Array.map(field.targets, target),
+                }
+              },
+            ),
           }
         }),
         limitations: Array.dedupe(
@@ -103,10 +115,10 @@ export const generateSchemaReference = Effect.fn("stato.generateSchemaReference"
         reference: referenceIdentity("schema", definition.name),
         id: `schema:${source}#${definition.name}`,
         source: `${source}#${definition.name}`,
-        route: definition.route,
+        route,
         metadata: {
-          title: definition.title,
-          ...(definition.description === undefined ? {} : { description: definition.description }),
+          title,
+          ...(summary ? { description: summary } : {}),
           ...(definition.draft === undefined ? {} : { draft: definition.draft }),
           ...(definition.order === undefined ? {} : { order: definition.order }),
         },
@@ -122,6 +134,7 @@ export const generateSchemaReference = Effect.fn("stato.generateSchemaReference"
             declarations: Array.map(fields, (field) => {
               return {
                 name: field.name,
+                ...(field.anchor === undefined ? {} : { id: field.anchor }),
                 detail: [
                   field.type,
                   field.required ? "Required" : "Optional",

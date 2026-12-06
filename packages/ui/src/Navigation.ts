@@ -1,11 +1,12 @@
-import { Heading, NavigationEntry } from "@stato/core"
+import { Heading, NavigationNode, navigationContains } from "@stato/core"
 import { Array, Schema } from "effect"
+import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 
 export const Sidebar = Html.component({
   name: "Sidebar",
   props: Schema.Struct({
-    entries: Schema.Array(NavigationEntry),
+    entries: Schema.Array(NavigationNode),
     responsive: Schema.optionalKey(Schema.Boolean),
     current: Schema.String,
     base: Schema.String,
@@ -24,54 +25,36 @@ export const Sidebar = Html.component({
     const compact = html.props.compact ?? false
 
     const { entries, current, base } = html.props
-    const renderEntry = (entry: NavigationEntry, grouped = false) => {
+    const renderLink = (node: NavigationNode) => {
+      return node.route === undefined
+        ? html.span.class("stato-nav-group").children(node.title)
+        : html.a
+            .attrs({
+              href: `${base}${node.route.slice(1)}`,
+              "aria-current": node.route === current ? "page" : undefined,
+            })
+            .children(node.title)
+    }
+    const renderEntry = (node: NavigationNode): View.Content<never, never> => {
+      if (node.children.length === 0) {
+        return html.li(renderLink(node))
+      }
+
       return html.li
-        .attr(
-          "style",
-          grouped || entry.depth === 0 ? undefined : `--stato-nav-depth: ${entry.depth}`,
-        )
+        .class("stato-nav-section")
         .children(
-          entry.route === undefined
-            ? html.span.class("stato-nav-group").children(entry.title)
-            : html.a
-                .attrs({
-                  href: `${base}${entry.route.slice(1)}`,
-                  "aria-current": entry.route === current ? "page" : undefined,
-                })
-                .children(entry.title),
-        )
-    }
-
-    const isSection = (entry: NavigationEntry) => {
-      return entry.route === undefined && entry.directory === undefined && entry.depth === 0
-    }
-
-    const links = html.ul(
-      Array.map(entries, (entry, index) => {
-        if (isSection(entry)) {
-          const pages = Array.takeWhile(Array.drop(entries, index + 1), (candidate) => {
-            return candidate.group === entry.title && candidate.route !== undefined
-          })
-
-          const active = Array.some(pages, (page) => {
-            return page.route === current
-          })
-
-          return html.li.class("stato-nav-section").children(
-            html.details.attr("open", active ? "" : undefined).children(
-              html.summary(entry.title),
+          html.details
+            .attr("open", !node.collapsed || navigationContains(node, current) ? "" : undefined)
+            .children(
+              html.summary(node.title),
               html.ul(
-                Array.map(pages, (page) => {
-                  return renderEntry(page, true)
-                }),
+                node.route !== undefined && html.li(renderLink(node)),
+                Array.map(node.children, renderEntry),
               ),
             ),
-          )
-        }
-
-        return entry.group === undefined && renderEntry(entry)
-      }),
-    )
+        )
+    }
+    const links = html.ul(Array.map(entries, renderEntry))
 
     const navigation = html.nav
       .attrs({

@@ -1,5 +1,6 @@
 import { Array, HashMap, Option, Schema } from "effect"
 import type { DocumentIndex } from "./DocumentIndex.js"
+import { navigationPlacements, routeAncestors } from "./Navigation.js"
 
 export class PageLink extends Schema.Class<PageLink>("PageLink")({
   title: Schema.String,
@@ -17,85 +18,82 @@ export class PageNavigation extends Schema.Class<PageNavigation>("PageNavigation
   next: Schema.optionalKey(PageLink),
 }) {}
 
-/** Reading order follows the index's published navigation, including generated pages. */
+/** Reading order and placed breadcrumbs follow the same tree as the sidebar. */
 export const makePageNavigator = (index: DocumentIndex) => {
-  const pages = Array.flatMap(index.navigation, (entry) => {
-    return entry.route === undefined
-      ? []
-      : [new PageLink({ title: entry.title, route: entry.route })]
+  const placements = navigationPlacements(index.navigation)
+  const selected = Array.filter(placements, (entry) => {
+    return entry.route !== undefined
   })
-
   const positions = HashMap.fromIterable(
-    Array.map(pages, (page, position) => {
-      return [page.route, position] as const
+    Array.flatMap(selected, (entry, position) => {
+      return entry.route === undefined ? [] : [[entry.route, position] as const]
     }),
   )
-  const byRoute = HashMap.fromIterable(
-    Array.flatMap(index.navigation, (entry) => {
-      return entry.route === undefined ? [] : [[entry.route, entry] as const]
-    }),
-  )
+  const linkAt = (position: number) => {
+    const entry = selected[position]
+
+    return entry?.route === undefined
+      ? undefined
+      : new PageLink({ title: entry.title, route: entry.route })
+  }
   const directories = HashMap.fromIterable(
-    Array.flatMap(index.navigation, (entry) => {
+    Array.flatMap(placements, (entry) => {
       return entry.directory === undefined ? [] : [[entry.directory, entry.title] as const]
     }),
   )
-
   const home = Option.getOrUndefined(HashMap.get(index.byRoute, "/"))
-
+  const homePosition = Option.getOrUndefined(HashMap.get(positions, "/"))
   const homeTitle =
-    home?.metadata.layout === "landing"
-      ? (Option.getOrUndefined(HashMap.get(byRoute, "/"))?.title ?? home.metadata.title)
+    home?.metadata.layout === "landing" && homePosition !== undefined
+      ? (selected[homePosition]?.title ?? home.metadata.title)
       : home?.metadata.title
 
   return (route: string): PageNavigation => {
-    if (!HashMap.has(index.byRoute, route)) {
+    const document = Option.getOrUndefined(HashMap.get(index.byRoute, route))
+
+    if (document === undefined) {
       return new PageNavigation({ breadcrumbs: [] })
     }
 
     const position = Option.getOrUndefined(HashMap.get(positions, route))
-    const segments = Array.filter(route.split("/"), Boolean)
-
-    const ancestors = Array.map(segments, (segment, index) => {
-      return { segment, route: `/${Array.join(Array.take(segments, index + 1), "/")}/` }
-    })
-
+    const entry = position === undefined ? undefined : selected[position]
     const homeBreadcrumb =
       homeTitle === undefined || route === "/"
         ? []
         : [new Breadcrumb({ title: homeTitle, route: "/" })]
+    const hierarchy =
+      entry !== undefined
+        ? Array.map(entry.ancestors, (ancestor) => {
+            return new Breadcrumb({
+              title: ancestor.title,
+              ...(ancestor.route === undefined ? {} : { route: ancestor.route }),
+            })
+          })
+        : Array.map(Array.dropRight(routeAncestors(route), 1), (ancestor) => {
+            const parent = Option.getOrUndefined(HashMap.get(index.byRoute, ancestor))
+            const label = Option.getOrUndefined(HashMap.get(directories, ancestor))
 
-    const breadcrumbs = [
-      ...homeBreadcrumb,
-      ...Array.map(ancestors, (ancestor) => {
-        const document = Option.getOrUndefined(HashMap.get(index.byRoute, ancestor.route))
-
-        return new Breadcrumb({
-          title:
-            document?.metadata.title ??
-            Option.getOrUndefined(HashMap.get(directories, ancestor.route)) ??
-            ancestor.segment.replace(/[-_]/g, " "),
-          ...(document === undefined ? {} : { route: ancestor.route }),
-        })
-      }),
-    ]
-
-    const selected = Option.getOrUndefined(HashMap.get(byRoute, route))
-    const current = Option.getOrUndefined(HashMap.get(index.byRoute, route))
-    const groupedBreadcrumbs =
-      selected?.group !== undefined && route !== "/" && current !== undefined
-        ? [
-            ...homeBreadcrumb,
-            new Breadcrumb({ title: selected.group }),
-            new Breadcrumb({ title: current.metadata.title, route }),
-          ]
-        : breadcrumbs
-    const previous = position === undefined ? undefined : pages[position - 1]
-
-    const next = position === undefined ? undefined : pages[position + 1]
+            return new Breadcrumb({
+              title:
+                label ??
+                parent?.metadata.title ??
+                ancestor.slice(0, -1).split("/").at(-1)?.replace(/[-_]/g, " ") ??
+                ancestor,
+              ...(parent === undefined ? {} : { route: ancestor }),
+            })
+          })
+    const previous = position === undefined ? undefined : linkAt(position - 1)
+    const next = position === undefined ? undefined : linkAt(position + 1)
 
     return new PageNavigation({
-      breadcrumbs: groupedBreadcrumbs,
+      breadcrumbs:
+        route === "/"
+          ? []
+          : [
+              ...homeBreadcrumb,
+              ...hierarchy,
+              new Breadcrumb({ title: document.metadata.title, route }),
+            ],
       ...(previous === undefined ? {} : { previous }),
       ...(next === undefined ? {} : { next }),
     })

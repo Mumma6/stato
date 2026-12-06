@@ -3,6 +3,7 @@ import { Schema } from "effect"
 /** Portable reading data. Official Schema reflection remains owned by docgen. */
 export const ReferenceField = Schema.Struct({
   name: Schema.String,
+  anchor: Schema.optionalKey(Schema.String),
   type: Schema.String,
   required: Schema.Boolean,
   description: Schema.String,

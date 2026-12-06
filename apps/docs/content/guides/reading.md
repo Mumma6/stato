@@ -24,9 +24,9 @@ Follow **Search documentation** in the header to open the page directory. Produc
 
 Try filtering in [Stato's documentation search](/search/). It searches titles, headings, descriptions and page text in the browser. Every query term must match. Titles and headings rank higher, and results can link directly to a matching heading. Share a query using the `?q=...` address.
 
-Search for [`pageSize`](/search/?q=pageSize) to see its type, whether it is required, and its validation rules. Select the result to open the Schema section that declares the field. You can also search by HttpApi operation ID or parameter name to jump to the endpoint that uses it.
+Search for [`pageSize`](/search/?q=pageSize) to see its type, whether it is required, and its validation rules. Select the result to open the exact field declaration. You can also search by HttpApi operation ID or parameter name to jump to the endpoint that uses it. Method queries work with empty call parentheses, and a page can declare a qualified name such as `Client.workflow` in a comma-separated `symbols` frontmatter field.
 
-A query with no ordinary results can still lead to a guide or declaration. Try the [misspelled field search](/search/?q=pageSzie). A close match shows the spelling from the reference and links to the declaring section. Stato allows one missing, extra, substituted or swapped letter in a word of at least four characters. Other terms must match the same title, section or declaration context. The search keeps your original query, including in the shareable URL.
+A query with no ordinary results can still lead to a guide or declaration. Try the [misspelled field search](/search/?q=pageSzie). A close match shows the spelling from the reference and links to the declaration. Stato allows one missing, extra, substituted or swapped letter in a word of at least four characters. Other terms must match the same title, section or declaration context. The search keeps your original query, including in the shareable URL.
 
 Sites built with `stato-docs@0.1.0` serve the browsable directory. See [troubleshooting](./troubleshooting.md#markdown-navigation-and-links) if typing has no effect on a site you maintain.
 
@@ -61,52 +61,56 @@ Use an HTTP(S) origin without a path, query, credentials or fragment. Configure 
 
 Draft previews have `noindex` metadata and omit canonical URLs. Search also uses `noindex`. These settings generate files locally; they never deploy anything.
 
-## Navigation labels
-
-Use navigationTitles in stato.config.ts to label existing directory groups or shorten page labels. Keys are canonical routes, including the trailing slash:
-
-```ts
-navigationTitles: {
-  "/guides/": "Learn",
-  "/guides/getting-started/": "Quick start",
-  "/reference/": "Reference",
-}
-```
-
-This changes navigation labels only; page titles, routes and publication stay unchanged. Targets must identify a published page or directory. Automatic ordering remains controlled by frontmatter order. Directory labels apply to automatic navigation. With explicit groups, each group supplies its own title.
-
 ## Choose groups and reading order
 
-Automatic navigation remains the default. To choose which pages appear and their reading order, declare navigation as a list of named groups. Each group contains existing page routes in the order you want:
+An ordinary Markdown site discovers its pages automatically. Add a directory metadata file when its sidebar needs editorial order:
 
 ```ts
 import type { StatoConfig } from "stato-docs"
 
 export default {
   site: { title: "My project" },
-  navigation: [
-    { title: "Start here", pages: ["/", "/guides/getting-started/"] },
-    { title: "Learn", pages: ["/guides/writing/", "/guides/configuration/"] },
-  ],
-  navigationTitles: {
-    "/guides/getting-started/": "Quick start",
-  },
+  navigation: { directoryMetadata: "nav.json", unlisted: "append" },
+  shortcuts: [{ title: "API", target: "@ref/schema:Person" }],
 } satisfies StatoConfig
 ```
 
-All selected routes must exist in the published index. Groups and page lists must be nonempty; use one level of groups in this first implementation. Selecting the same document twice, even through different reference/route spellings, fails with the configuration file and navigation field. Missing pages, directories without their own page, assets and fragments cannot be selected as pages. Explicitly selecting a draft works in development and fails a production build.
+With a selected Person reference and a docs directory under content, put this in content/docs/nav.json:
 
-For an already selected generated reference, a stable target such as @ref/schema:CreateUser can replace its route in a group's pages array. This keeps the selection valid when the reference route moves. There is no need to use Effect references when documenting an ordinary Markdown project.
+```json
+{
+  "title": "SDK",
+  "index": "index",
+  "collapsed": true,
+  "items": [
+    { "section": "Get started", "items": ["introduction"] },
+    { "section": "Reference", "items": [{ "directory": "methods" }, "@ref/schema:Person"] }
+  ]
+}
+```
 
-Previous/next links follow the configured page order across groups, using shortened navigation labels where configured. Breadcrumbs for a selected page show its group and full document title; the home document remains a link when one exists. Page headings and routes stay unchanged. All links honor the deployment base and work without JavaScript.
+A plain name selects a page relative to the metadata file's directory. Use a canonical route ending in a slash to select a page elsewhere. An `@ref/` identity follows a generated page when its route changes. A directory selector takes one immediate child name. Its contents can follow discovery or use another metadata file. Virtual sections can contain other sections and need no landing page.
 
-A page omitted from navigation remains published, searchable and reachable through ordinary links and Linked from. It retains canonical path breadcrumbs and has no previous/next links. Related reading lists selected sources first in navigation order, then other published sources in deterministic source order. Navigation controls presentation, not publication. Remove navigation to restore automatic organization and frontmatter order.
+| Setting               | Default                               | Behavior                                                                                                                                                      |
+| --------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `discover`            | `true`                                | Discover remaining pages and directories. With `false`, the root uses explicit items, and any directory selected explicitly can still discover its own pages. |
+| `directoryMetadata`   | Unset                                 | Read the named JSON file alongside content in each directory.                                                                                                 |
+| `navigation.items`    | Unset                                 | Set root items inline. Set root items in either the config or root JSON file.                                                                                 |
+| `unlisted`            | `"append"`                            | Append remaining entries inside curated directories. Use `"omit"` to leave them out of the tree or `"error"` to reject unplaced published pages.              |
+| Directory `title`     | Index title or directory name         | Overrides `navigationTitles` for the directory.                                                                                                               |
+| Directory `order`     | Index frontmatter order, then route   | Controls where an automatically discovered directory appears among siblings.                                                                                  |
+| Directory `index`     | Canonical directory index, if present | Set a page selector to use another landing page or `false` to leave the directory label unlinked.                                                             |
+| Directory `collapsed` | `false`                               | Native disclosure state before reader interaction. Virtual sections default to collapsed. Active ancestors always open.                                       |
+
+Use `navigationTitles` to shorten page labels by canonical route. Page titles and route identities still belong to the document. Explicit order takes precedence over frontmatter `order`. A document or directory may be placed once in the sidebar. Header shortcuts have independent labels and may point to a page already in the tree. Explicitly selecting a draft works in dev and fails in production. The legacy array of `{ title, pages }` groups still works with its existing omission behavior.
+
+Breadcrumbs follow the selected tree. Previous and next links walk that same tree depth first. A published page omitted from the tree remains available directly, in search, in Markdown exports and through internal links. It uses path breadcrumbs and has no previous or next link.
 
 ## Share a section
 
 Each page title and section heading has a `#` link to its existing anchor. Hover over a heading or focus the link with your keyboard; narrow and touch layouts show it directly. Follow it to put the section address in the browser, then copy that address, or use your browser's copy-link action. This works without JavaScript.
 
-The same behavior applies to generated Schema, HttpApi and RPC sections. Embedded Schema captions do not add duplicate page anchors. Heading text still determines Markdown anchors, so renaming a heading can change incoming section links.
+The same behavior applies to generated Schema, HttpApi and RPC sections. Embedded Schema captions do not add duplicate page anchors. Keep a Markdown fragment stable across title edits with an [explicit heading ID](./writing.md#heading-fragments).
 
 ## Read a page as Markdown
 
@@ -134,3 +138,9 @@ The logo and links back from search or a missing-page view use a published root 
 On tablets and phones, **On this page** appears before the article body. Open it to jump to a section; it starts collapsed and works with a keyboard without JavaScript. Wide screens keep the same section links beside the article. The Pages menu stays independent.
 
 Wide tables scroll within their own focusable region and keep option names intact. Focus a table or code block and use the arrow keys to scroll horizontally. The page itself keeps its normal reading width.
+
+## Identify the documentation build
+
+Read `stato-site.json` alongside `llms.txt` for the release or preview label, deployment base and recommended entry points. The footer of the official site also shows the release and links to the matching package when built for a release. The [release workflow](https://github.com/Mumma6/stato/actions/workflows/publish-npm.yml) assembles the static docs and npm archive from the same commit.
+
+On the public `workers.dev` site, a browser or curl can request [llms.txt](/llms.txt) and the [generated configuration Markdown](/reference/config/index.md). For default Python clients, use the [Markdown index on GitHub Pages](https://mumma6.github.io/stato/llms.txt) and follow its links to generated references and guides. The `workers.dev` host can return 403 to the default Python user agent. The [Python reader](/examples/read-api.py) uses an explicit client name. See [Markdown publishing](./publishing.md) when configuring a hostname for automated readers.

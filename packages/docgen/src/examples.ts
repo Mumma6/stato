@@ -20,20 +20,8 @@ export class InvalidExamples extends Data.TaggedError("InvalidExamples")<{
   }
 }
 
-/** Type-check marked examples without executing them. Vitest's official plugin owns execution. */
-export const checkExamples = Effect.fn("stato.checkExamples")(function* (
-  sourcePath: string,
-  options: { readonly tsconfig: string },
-) {
-  const fileSystem = yield* FileSystem.FileSystem
-
-  const path = yield* Path.Path
-
-  const source = path.resolve(sourcePath)
-
-  const configFile = path.resolve(options.tsconfig)
-
-  const failure = (cause: unknown) => {
+const sourceFailure = (source: string) => {
+  return (cause: unknown) => {
     return new InvalidExamples({
       issues: [
         {
@@ -45,20 +33,43 @@ export const checkExamples = Effect.fn("stato.checkExamples")(function* (
       ],
     })
   }
+}
 
+const loadSnippets = Effect.fnUntraced(function* (source: string) {
+  const fileSystem = yield* FileSystem.FileSystem
+  const failure = sourceFailure(source)
   const Source = yield* Effect.tryPromise({
     try: () => {
       return import("@effect/doctest/Source")
     },
     catch: failure,
   })
-
   const content = yield* fileSystem.readFileString(source).pipe(Effect.mapError(failure))
 
-  const snippets = Source.extract(content, Source.isMarkdown(source) ? "markdown" : "jsdoc")
+  return Source.extract(content, Source.isMarkdown(source) ? "markdown" : "jsdoc")
+})
+
+export const inspectExamples = Effect.fnUntraced(function* (source: string) {
+  const snippets = yield* loadSnippets(source)
+
+  return Array.map(snippets, (snippet) => {
+    return { fenceLine: snippet.line, snippetLine: 1 }
+  })
+})
+
+/** Type-check marked examples without executing them. Vitest's official plugin owns execution. */
+export const checkExamples = Effect.fn("stato.checkExamples")(function* (
+  sourcePath: string,
+  options: { readonly tsconfig: string },
+) {
+  const path = yield* Path.Path
+  const source = path.resolve(sourcePath)
+  const configFile = path.resolve(options.tsconfig)
+  const failure = sourceFailure(source)
+  const snippets = yield* loadSnippets(source)
 
   if (snippets.length === 0) {
-    return { count: 0 }
+    return { count: 0, snippets: [] }
   }
 
   const ts = yield* Effect.tryPromise({
@@ -179,5 +190,10 @@ export const checkExamples = Effect.fn("stato.checkExamples")(function* (
     return yield* new InvalidExamples({ issues })
   }
 
-  return { count: snippets.length }
+  return {
+    count: snippets.length,
+    snippets: Array.map(snippets, (snippet) => {
+      return { fenceLine: snippet.line, snippetLine: 1 }
+    }),
+  }
 })

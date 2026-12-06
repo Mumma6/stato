@@ -139,7 +139,7 @@ export const generateRpcReference = Effect.fn("stato.generateRpcReference")(func
             return identifier === selected
               ? [
                   {
-                    label: selection.title,
+                    label: selection.title ?? selection.name,
                     target: `@ref/${referenceIdentity("schema", selection.name)}`,
                   },
                 ]

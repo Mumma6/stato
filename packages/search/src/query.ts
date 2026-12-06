@@ -1,6 +1,6 @@
 import { Array, Option, Order, Schema } from "effect"
 import { closeMatchFor, correctableWord, normalize } from "./CloseMatches.js"
-import type { SearchEntry, SearchHeading } from "./SearchIndex.js"
+import type { SearchEntry } from "./SearchIndex.js"
 
 export class SearchResult extends Schema.Class<SearchResult>("SearchResult")({
   title: Schema.String,
@@ -10,47 +10,57 @@ export class SearchResult extends Schema.Class<SearchResult>("SearchResult")({
   matchedTerm: Schema.optionalKey(Schema.String),
 }) {}
 
-const matchingDeclaration = (
-  headings: ReadonlyArray<SearchHeading>,
-  terms: ReadonlyArray<string>,
-) => {
-  let best:
-    | {
-        readonly name: string
-        readonly detail: string
-        readonly url: string
-        readonly boost: number
-      }
-    | undefined
+const symbolText = (value: string) => {
+  return normalize(value)
+    .replace(/<[^<>]*>(?=\s*(?:\(|$))/gu, "")
+    .replace(/\(\s*\)/gu, "")
+}
+
+const matchingDeclaration = (entry: SearchEntry, terms: ReadonlyArray<string>) => {
   const phrase = terms.join(" ")
+  const declarations = [
+    ...(entry.symbols ?? []).map((name) => {
+      return { name, detail: entry.description, url: entry.url }
+    }),
+    ...entry.headings.flatMap((heading) => {
+      return (heading.declarations ?? []).map((declaration) => {
+        return {
+          ...declaration,
+          url:
+            declaration.id === undefined
+              ? heading.url
+              : `${entry.url}#${encodeURIComponent(declaration.id)}`,
+        }
+      })
+    }),
+  ]
 
-  for (const heading of headings) {
-    if (!heading.declarations?.length) {
-      continue
-    }
+  interface DeclarationMatch {
+    readonly name: string
+    readonly detail: string
+    readonly url: string
+    readonly boost: number
+  }
 
-    const context = normalize(heading.title)
-    const contextTerms = terms.filter((term) => {
-      return context.includes(term)
-    }).length
+  const initial: DeclarationMatch | undefined = undefined
 
-    for (const declaration of heading.declarations) {
-      const name = normalize(declaration.name)
+  return Array.reduce<(typeof declarations)[number], DeclarationMatch | undefined>(
+    declarations,
+    initial,
+    (best, declaration) => {
+      const name = symbolText(declaration.name)
       const exact = terms.includes(name) || phrase === name
       const leaf = name.slice(name.lastIndexOf(".") + 1)
 
       if (!exact && !terms.includes(leaf)) {
-        continue
+        return best
       }
 
-      const boost = (exact ? 160 : 130) + 10 * contextTerms
-      if (best === undefined || boost > best.boost) {
-        best = { ...declaration, url: heading.url, boost }
-      }
-    }
-  }
+      const boost = exact ? 160 : 130
 
-  return best
+      return best === undefined || boost > best.boost ? { ...declaration, boost } : best
+    },
+  )
 }
 
 /** Bounded all-term matching with title and heading boosts, without HTML snippets. */
@@ -60,7 +70,7 @@ export const searchDocuments = (
   limit = 30,
 ): ReadonlyArray<SearchResult> => {
   const terms = Array.take(
-    Array.dedupe(Array.filter(normalize(query.slice(0, 256)).split(/\s+/), Boolean)),
+    Array.dedupe(Array.filter(symbolText(query.slice(0, 256)).trim().split(/\s+/), Boolean)),
     8,
   )
 
@@ -69,7 +79,7 @@ export const searchDocuments = (
   }
 
   const exact = Array.flatMap(entries, (entry) => {
-    const title = normalize(entry.title)
+    const title = symbolText(entry.title)
 
     const description = normalize(entry.description)
 
@@ -79,12 +89,12 @@ export const searchDocuments = (
       return normalize(heading.title)
     })
 
-    const declaration = matchingDeclaration(entry.headings, terms)
+    const declaration = matchingDeclaration(entry, terms)
 
     if (
       !Array.every(terms, (term) => {
         return (
-          (declaration !== undefined && normalize(declaration.name).includes(term)) ||
+          (declaration !== undefined && symbolText(declaration.name).includes(term)) ||
           title.includes(term) ||
           description.includes(term) ||
           text.includes(term) ||
@@ -133,7 +143,7 @@ export const searchDocuments = (
         url:
           declaration?.url ?? (title.includes(firstTerm) ? entry.url : (heading?.url ?? entry.url)),
         excerpt: declaration?.detail.slice(0, 220) || excerpt,
-        score: score + (declaration?.boost ?? 0),
+        score: score + (declaration?.boost ?? 0) + (title === terms.join(" ") ? 100 : 0),
       }),
     ]
   })

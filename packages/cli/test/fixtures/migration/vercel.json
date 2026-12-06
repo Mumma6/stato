@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd .. && npm ci",
+  "buildCommand": "cd .. && npm run build --workspace example-contracts && npm run build --workspace example-docs",
+  "outputDirectory": "dist",
+  "trailingSlash": true,
+  "redirects": [
+    { "source": "/", "destination": "/docs/introduction/", "permanent": false },
+    { "source": "/docs/", "destination": "/docs/introduction/", "permanent": false }
+  ],
+  "headers": [
+    {
+      "source": "/:path*/index.md",
+      "headers": [{ "key": "Content-Type", "value": "text/markdown; charset=utf-8" }]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import type { NavigationConfig } from "./NavigationConfig.js"
+import type { DirectoryNavigationSource, NavigationConfig } from "./NavigationConfig.js"
 
 export interface IndexOptions {
   readonly base: string
@@ -9,5 +9,8 @@ export interface IndexOptions {
   readonly assets?: ReadonlyArray<string>
   readonly navigationTitles?: Readonly<Record<string, string>>
   readonly navigation?: NavigationConfig | undefined
+  readonly directoryNavigation?: ReadonlyArray<DirectoryNavigationSource>
+  readonly shortcuts?: ReadonlyArray<{ readonly title: string; readonly target: string }>
+  readonly entryPoints?: IndexOptions["shortcuts"]
   readonly configurationSource?: string
 }

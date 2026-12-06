@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url"
 import { NodeServices } from "@effect/platform-node"
 import { assert, it } from "@effect/vitest"
 import { checkExamples } from "@stato/docgen/examples"
-import { Effect } from "effect"
+import { Array, Effect } from "effect"
 
 it.effect(
   "type-checks the exact runnable Markdown and JSDoc examples",
@@ -17,7 +17,12 @@ it.effect(
         },
       )
 
-      assert.deepEqual(results, [{ count: 1 }, { count: 2 }])
+      assert.deepEqual(
+        Array.map(results, ({ count }) => {
+          return count
+        }),
+        [2, 2],
+      )
     }).pipe(Effect.provide(NodeServices.layer))
   },
   20000,

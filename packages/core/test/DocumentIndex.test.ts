@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest"
 import { Array, Effect, HashMap, Option } from "effect"
 import { allocateHeadings, buildDocumentIndex, type Document } from "../src/index.js"
+import { navigationPlacements } from "../src/Navigation.js"
 
 const page = (
   source: string,
@@ -131,7 +132,7 @@ it.effect("filters drafts and derives groups and explicit page order from one pr
 
     assert.isFalse(HashMap.has(production.byRoute, "/draft/"))
     assert.deepEqual(
-      Array.map(production.navigation, (n) => {
+      Array.map(navigationPlacements(production.navigation), (n) => {
         return n.title
       }),
       ["index.md", "guide", "B", "A"],

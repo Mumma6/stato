@@ -215,6 +215,11 @@ export default defineConfig({plugins: [plugin()], test: {includeSource: ["conten
     yield* fileSystem.readFileString(path.join(root, "dist/reference/length/index.html")),
     "Count the characters",
   )
+  const coverage = yield* fileSystem.readFileString(path.join(root, "dist/stato-examples.json"))
+  assert.include(coverage, '"source": "content/verified.md"')
+  assert.include(coverage, '"fenceLine": 5')
+  assert.include(coverage, '"mode": "both"')
+  assert.include(coverage, '"outcome": "passed"')
   const typed = yield* fileSystem.readFileString(path.join(root, "dist/reference/length/index.md"))
   assert.include(typed, "Count the characters")
   if (example === "effect-http-api") {
@@ -240,6 +245,29 @@ export default defineConfig({plugins: [plugin()], test: {includeSource: ["conten
   yield* fileSystem.writeFileString(snippet, valid.replace("// => 4", "// => 3"))
   const wrong = yield* runProcess(root, manager, ["run", "build"], 1)
   assert.include(wrong, "Selected runtime examples failed")
+
+  const currentConfig = yield* fileSystem.readFileString(config)
+  yield* fileSystem.writeFileString(
+    config,
+    currentConfig.replace(', vitestConfig: "vitest.config.ts"', ', mode: "type"'),
+  )
+  // The incorrect expected value above is a runtime failure, so this check succeeds.
+  yield* runProcess(root, manager, ["run", "build"])
+  assert.include(
+    yield* fileSystem.readFileString(path.join(root, "dist/stato-examples.json")),
+    '"mode": "type"',
+  )
+
+  yield* fileSystem.writeFileString(
+    config,
+    currentConfig.replace('tsconfig: "tsconfig.json",', 'mode: "runtime",'),
+  )
+  yield* fileSystem.writeFileString(snippet, valid)
+  yield* runProcess(root, manager, ["run", "build"])
+  assert.include(
+    yield* fileSystem.readFileString(path.join(root, "dist/stato-examples.json")),
+    '"mode": "runtime"',
+  )
 })
 
 describe.skipIf(!archive)("examples installed from the release artifact", () => {

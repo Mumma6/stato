@@ -48,6 +48,41 @@ jobs:
           export STATO_RELEASE_ARCHIVE="$RUNNER_TEMP/stato-release/stato-docs-$RELEASE_VERSION.tgz"
           test -f "$STATO_RELEASE_ARCHIVE"
           pnpm --filter @stato/cli exec vitest run test/release-archive.test.ts test/release-examples.test.ts
+      - name: Build and verify release-matched documentation
+        env:
+          STATO_DOCS_RELEASE: ${{ inputs.version }}
+        run: |
+          pnpm --filter @stato/docs build
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs"
+            import { strict as assert } from "node:assert"
+            const site = JSON.parse(readFileSync("apps/docs/dist/stato-site.json", "utf8"))
+            assert.deepEqual(site.release, {
+              channel: "release", package: "stato-docs", version: process.env.STATO_DOCS_RELEASE,
+            })
+            for (const entry of site.entryPoints) {
+              assert.ok(readFileSync(`apps/docs/dist${entry.markdown}`, "utf8").length)
+            }
+            assert.match(readFileSync("apps/docs/dist/index.html", "utf8"), /stato-docs v/)
+          '
+      - uses: actions/upload-artifact@v7
+        with:
+          name: stato-release-documentation
+          path: apps/docs/dist
+          if-no-files-found: error
+      - name: Build the release mirror for Markdown clients
+        if: inputs.publish
+        env:
+          STATO_DOCS_RELEASE: ${{ inputs.version }}
+          STATO_DOCS_PAGES: "true"
+        run: |
+          pnpm --filter @stato/docs build
+          test -f apps/docs/dist/reference/users-api/index.md
+          rg -q 'https://mumma6.github.io/stato/reference/users-api/index.md' apps/docs/dist/llms.txt
+      - uses: actions/upload-pages-artifact@v4
+        if: inputs.publish
+        with:
+          path: apps/docs/dist
       - uses: actions/setup-node@v6
         with:
           node-version: "26"
@@ -94,3 +129,18 @@ jobs:
             tag=alpha
           fi
           npm publish "$RUNNER_TEMP/stato-release/stato-docs-$RELEASE_VERSION.tgz" --access public --tag "$tag" --provenance --ignore-scripts
+
+  publish-docs-mirror:
+    if: ${{ inputs.publish && github.ref == 'refs/heads/main' }}
+    needs: [verify, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

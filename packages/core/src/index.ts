@@ -6,6 +6,8 @@ export { linkedFromFor, RelatedDocument } from "./DocumentRelations.js"
 export { ExampleVerification } from "./ExampleVerification.js"
 export { homePageFor } from "./HomePage.js"
 export * from "./HttpApiReference.js"
+export type { DirectoryNavigationSource, NavigationItem } from "./NavigationConfig.js"
+export { DirectoryNavigation, isLegacyNavigation } from "./NavigationConfig.js"
 export * from "./PageMetadata.js"
 export {
   Breadcrumb,
@@ -17,3 +19,4 @@ export {
 export * from "./Reference.js"
 export { referenceIdentity } from "./ReferenceIdentity.js"
 export * from "./RpcReference.js"
+export * from "./UrlInventory.js"

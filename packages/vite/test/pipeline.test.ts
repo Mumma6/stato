@@ -70,6 +70,8 @@ it.effect("discovers nested Markdown, builds static pages and rejects route coll
       "index.md",
       "llms.txt",
       "search",
+      "stato-site.json",
+      "stato-urls.json",
       "stato.css",
     ])
 

@@ -140,3 +140,9 @@ Definition imports execute top-level TypeScript, and official inspection may con
 Browser validation runs only after submission, with pending controls, Reset, readable failures and a cooperative three-second timeout. Custom checks are trusted code and may have side effects; blocking synchronous work cannot be preempted by that timeout. No decoded result or generated sample is displayed.
 
 Opaque declarations and custom checks expose the structure Stato can read from the Schema. Use the original decoder to check behavior defined by a custom callback.
+
+## Link to an individual field
+
+Follow the link next to a generated field to copy its exact address. For a root field named `retryable`, use `@ref/schema:WorkflowFailure#field-retryable` from Markdown. The address stays the same when you name the root Schema or insert other fields. Named child references and union variants have separate anchors. In an untagged union, keep member order stable when preserving variant bookmarks.
+
+To show encoded and decoded examples side by side in your site, select the same definition twice with distinct names and routes. Set `side: "encoded"` for wire values and `side: "type"` for decoded values. Link both from an explanatory guide. The reference reports structural constraints where they can be inspected and labels opaque runtime checks.

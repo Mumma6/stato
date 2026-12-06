@@ -14,18 +14,37 @@ import { typeText } from "./SchemaTypeText.js"
 
 type Node = Representation.Representation
 
-export const fields = (node: Node, prefix = ""): ReadonlyArray<ReferenceField> => {
+const anchorPart = (name: string) => {
+  return name.replace(/[^a-zA-Z0-9_-]/gu, (character) => {
+    return `~${character.codePointAt(0)?.toString(16)}~`
+  })
+}
+
+export const fields = (
+  node: Node,
+  section?: string,
+  path: ReadonlyArray<string> = [],
+): ReadonlyArray<ReferenceField> => {
   return Match.value(node).pipe(
     Match.tag("Suspend", (node) => {
-      return fields(node.thunk, prefix)
+      return fields(node.thunk, section, path)
+    }),
+    Match.tag("Union", (node) => {
+      return Array.flatMap(node.types, (member, position) => {
+        return fields(member, section, [...path, `variant-${position + 1}`])
+      })
     }),
     Match.tag("Objects", (node) => {
       return Array.flatMap(node.propertySignatures, (property) => {
-        const name = `${prefix}${String(property.name)}`
+        const segments = [...path, String(property.name)]
+        const name = segments.join(".")
+        const id = Array.map(segments, anchorPart).join(".")
+        const anchor = section === undefined ? `field-${id}` : `field.${anchorPart(section)}.${id}`
 
         return [
           {
             name,
+            anchor,
             type: typeText(property.type),
             required: !property.isOptional,
             description:
@@ -34,7 +53,7 @@ export const fields = (node: Node, prefix = ""): ReadonlyArray<ReferenceField> =
             constraints: projectedConstraints(property.type),
             targets: references(property.type),
           },
-          ...fields(property.type, `${name}.`),
+          ...fields(property.type, section, segments),
         ]
       })
     }),

@@ -7,6 +7,7 @@ import {
   linkedFromFor,
   pageNavigationFor,
 } from "../src/index.js"
+import { navigationPlacements } from "../src/Navigation.js"
 
 const page = (id: string, route: string): Document => {
   return {
@@ -36,7 +37,7 @@ it.effect(
         ],
       })
       assert.deepEqual(
-        Array.flatMap(index.navigation, (entry) => {
+        Array.flatMap(navigationPlacements(index.navigation), (entry) => {
           return entry.route === undefined ? [] : [entry.route]
         }),
         [reference.route, "/", guide.route],
@@ -56,7 +57,7 @@ it.effect(
         base: "/",
         navigation: [{ title: "Reference", pages: ["@ref/schema:Person"] }],
       })
-      assert.strictEqual(moved.navigation[1]?.route, "/person/")
+      assert.strictEqual(moved.navigation[0]?.children[0]?.route, "/person/")
     })
   },
 )
@@ -114,7 +115,7 @@ it.effect(
         development: true,
         navigation: [{ title: "Preview", pages: [draft.route] }],
       })
-      assert.strictEqual(development.navigation[1]?.route, draft.route)
+      assert.strictEqual(development.navigation[0]?.children[0]?.route, draft.route)
       const missingHome = yield* buildDocumentIndex([guide], {
         base: "/",
         navigationTitles: { "/": "Home" },
@@ -186,3 +187,61 @@ it.effect(
     })
   },
 )
+
+it.effect("uses nested placements for reading order and applies local unlisted rules", () => {
+  return Effect.gen(function* () {
+    const method = page("workflow", "/sdk/workflow/")
+    const unlisted = page("New method", "/sdk/new/")
+    const indexPage = { ...page("SDK", "/sdk/"), source: "sdk/index.md" }
+    const root = {
+      base: "/",
+      directoryNavigation: [
+        {
+          directory: "/sdk/",
+          source: "content/sdk/nav.json",
+          metadata: {
+            title: "SDK reference",
+            index: "index",
+            collapsed: true,
+            items: [{ section: "Run markers", items: ["workflow", "@ref/schema:Person"] }],
+          },
+        },
+      ],
+    } as const
+    const navigation = { items: [{ section: "SDK", items: [{ directory: "sdk" }] }] } as const
+    const candidates = [unlisted, indexPage, method, reference]
+    const appended = yield* buildDocumentIndex(candidates, { ...root, navigation })
+    const placement = pageNavigationFor(appended, method.route)
+
+    assert.deepEqual(
+      placement.breadcrumbs.map(({ title }) => {
+        return title
+      }),
+      ["SDK", "SDK reference", "Run markers", "workflow"],
+    )
+    assert.strictEqual(placement.previous?.route, indexPage.route)
+    assert.strictEqual(placement.next?.route, reference.route)
+    assert.strictEqual(pageNavigationFor(appended, reference.route).next?.route, unlisted.route)
+
+    const omitted = yield* buildDocumentIndex(candidates, {
+      ...root,
+      navigation: { ...navigation, unlisted: "omit" },
+    })
+    assert.isTrue(HashMap.has(omitted.byRoute, unlisted.route))
+    assert.isUndefined(pageNavigationFor(omitted, unlisted.route).previous)
+    assert.isUndefined(pageNavigationFor(omitted, reference.route).next)
+
+    const rejected = yield* buildDocumentIndex(candidates, {
+      ...root,
+      navigation: { ...navigation, unlisted: "error" },
+    }).pipe(Effect.flip)
+    assert.include(rejected.message, "navigation.unlisted")
+    assert.include(rejected.message, "/sdk/new/")
+
+    const duplicate = yield* buildDocumentIndex(candidates, {
+      ...root,
+      navigation: { items: [...navigation.items, { directory: "sdk" }] },
+    }).pipe(Effect.flip)
+    assert.include(duplicate.message, "already selected")
+  })
+})

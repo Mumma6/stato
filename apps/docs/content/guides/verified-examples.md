@@ -21,6 +21,27 @@ This page uses the production-build verification gate. A failing assertion point
 
 Type checking checks the snippet body using the selected tsconfig. Compiler errors report the source fence location and the local snippet line separately. Runtime assertions are not a substitute for checking types. Only run examples you trust, with deterministic test data and Layers for external dependencies. Use scoped Effects for resources and execute them at the snippet's explicit boundary.
 
+## Provide a test Layer
+
+Use a small Layer to control the values an Effect reads. The example runs the Effect at the marked fence's explicit execution boundary.
+
+```ts import.meta.vitest name="provides a deterministic test layer"
+import { Context, Effect, Layer } from "effect"
+
+class GreetingPrefix extends Context.Service<GreetingPrefix, { readonly text: string }>()(
+  "example/GreetingPrefix",
+) {}
+
+const testPrefix = Layer.succeed(GreetingPrefix, { text: "Hello" })
+const message = Effect.gen(function* () {
+  const prefix = yield* GreetingPrefix
+
+  return `${prefix.text}, documentation!`
+})
+
+Effect.runSync(Effect.provide(message, testPrefix)) // => "Hello, documentation!"
+```
+
 ## Set up verification in your site
 
 Install [Stato](./getting-started.md), then add the compatible test tools and compiler:
@@ -113,3 +134,25 @@ This is the actual module imported by the examples above and selected by this si
 ```
 
 The source fence reads the file without evaluating it. The separate verification gate checks the marked examples in the selected original files. Code display and test execution are explicit, independent choices; neither a source fence nor syntax highlighting makes arbitrary code verified.
+
+## Adopt verification in stages
+
+Set `mode: "type"` and give Stato the marked sources and your `tsconfig` to type-check without running examples. Set `mode: "runtime"` with `vitestConfig` to use your existing doctest-enabled Vitest project without the additional compiler check. The default `"both"` requires both configurations.
+
+For type-only verification, install the two direct development dependencies below. Keep your existing application build and test commands.
+
+```sh
+npm install -D @effect/doctest@4.2.0 typescript@5.9.3
+```
+
+```ts
+verification: {
+  mode: "type",
+  sources: ["content/examples.md"],
+  tsconfig: "tsconfig.json",
+}
+```
+
+An existing runtime suite can use its current Vitest configuration with the official doctest plugin and includeSource patterns. Point the Stato runtime gate at that same configuration, or run the suite independently in CI.
+
+A production build with verification enabled emits `stato-examples.json` with the source path, fence line, snippet line, selected mode and outcome. Files selected with no marked examples fail the gate. Type errors include compiler codes and snippet locations. Runtime failures include the selected Vitest run's report. Ordinary code fences and references do not run example code. A configured runtime check evaluates only the selected example modules and their imports, so use deterministic dependencies and test Layers.

@@ -14,6 +14,7 @@ export class SearchEntry extends Schema.Class<SearchEntry>("SearchEntry")({
   url: Schema.String,
   text: Schema.String,
   headings: Schema.Array(SearchHeading),
+  symbols: Schema.optionalKey(Schema.Array(Schema.String)),
 }) {}
 
 /** Only consume the published index; never rediscover or import original sources. */
@@ -30,6 +31,7 @@ export const createSearchIndex = (
       description: document.metadata.description ?? "",
       url,
       text: document.text,
+      ...(document.symbols === undefined ? {} : { symbols: document.symbols }),
       headings: Array.map(document.headings, (heading) => {
         return new SearchHeading({
           title: heading.text,

@@ -2,6 +2,7 @@ import * as path from "node:path"
 import { type Document, decodePageMetadata, PageLayout, routeFromPath } from "@stato/core"
 import {
   ContentIslands,
+  headingNodes,
   MarkdownBody,
   markdownFacts,
   type PageBody,
@@ -13,6 +14,7 @@ import { MarkdownParser } from "effect/ui/html"
 
 import { ContentError } from "./ContentError.js"
 import { applyHeadingAliases } from "./HeadingAliases.js"
+import { resolveHeadingPins } from "./HeadingPins.js"
 import { type ComponentRegistry, componentIslands, expandComponents } from "./MarkdownComponents.js"
 
 export { ContentError } from "./ContentError.js"
@@ -30,6 +32,12 @@ const Frontmatter = Schema.Struct({
   order: Schema.optionalKey(Schema.NumberFromString.check(Schema.isFinite())),
   layout: Schema.optionalKey(PageLayout),
   headingAliases: Schema.optionalKey(Schema.String),
+  tocTitleId: Schema.optionalKey(Schema.String),
+  symbols: Schema.optionalKey(
+    Schema.String.check(
+      Schema.isPattern(/^[$\p{L}_][$\p{L}\p{N}_.]*(?:\s*,\s*[$\p{L}_][$\p{L}\p{N}_.]*)*$/u),
+    ),
+  ),
 })
 
 export const parsePage = Effect.fn("stato.parsePage")(function* (
@@ -70,7 +78,7 @@ export const parsePage = Effect.fn("stato.parsePage")(function* (
     }),
   )
 
-  const { headingAliases, ...pageMetadata } = raw
+  const { headingAliases, tocTitleId, symbols, ...pageMetadata } = raw
   const metadata = yield* decodePageMetadata(source, {
     ...pageMetadata,
     draft: raw.draft === "true",
@@ -89,8 +97,25 @@ export const parsePage = Effect.fn("stato.parsePage")(function* (
     }),
   )
 
-  const facts = markdownFacts(parsed.document)
-  const headings = yield* applyHeadingAliases(source, facts.headings, headingAliases)
+  const nodes = headingNodes(parsed.document.blocks)
+
+  if (
+    tocTitleId !== undefined &&
+    (metadata.layout === "landing" ||
+      !Array.some(nodes, (node) => {
+        return node.level === 2 || node.level === 3
+      }))
+  ) {
+    return yield* new ContentError({
+      source,
+      detail: "tocTitleId requires a documentation page with at least one level 2 or 3 heading.",
+    })
+  }
+
+  const { pins, body } = yield* resolveHeadingPins(source, parsed.document, nodes, tocTitleId)
+  const layoutAnchors = tocTitleId === undefined ? [] : [tocTitleId]
+  const facts = markdownFacts(body, pins, layoutAnchors)
+  const headings = yield* applyHeadingAliases(source, facts.headings, headingAliases, layoutAnchors)
 
   return {
     document: {
@@ -100,8 +125,10 @@ export const parsePage = Effect.fn("stato.parsePage")(function* (
       metadata,
       ...facts,
       headings,
+      ...(tocTitleId === undefined ? {} : { tocTitleId }),
+      ...(symbols === undefined ? {} : { symbols: symbols.split(/\s*,\s*/) }),
     },
-    body: new MarkdownBody({ document: parsed.document }),
+    body: new MarkdownBody({ document: body }),
     markdown,
   } satisfies Page
 })

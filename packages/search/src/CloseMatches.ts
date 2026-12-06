@@ -100,7 +100,9 @@ export const closeMatchFor = (
         declaration.name,
         `${context} ${normalize(declaration.name)}`,
         `${entry.title} › ${declaration.name}`,
-        heading.url,
+        declaration.id === undefined
+          ? heading.url
+          : `${entry.url}#${encodeURIComponent(declaration.id)}`,
         declaration.detail.slice(0, 220),
         90,
       )

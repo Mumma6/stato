@@ -34,6 +34,7 @@ export const prepareRendering = (index: DocumentIndex, settings: SitePresentatio
     ...settings,
     home: home ? `${settings.base}${home.route.slice(1)}` : settings.base,
     sidebar: index.navigation,
+    shortcuts: index.shortcuts,
     search: settings.search ?? false,
     themePicker: settings.themePicker ?? false,
   }

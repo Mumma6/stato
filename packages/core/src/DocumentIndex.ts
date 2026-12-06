@@ -4,18 +4,19 @@ import type { Document } from "./Document.js"
 import { incomingLinksFor } from "./DocumentRelations.js"
 import type { IndexOptions } from "./IndexOptions.js"
 import { resolveLink } from "./LinkResolution.js"
-import type { NavigationEntry } from "./Navigation.js"
+import type { NavigationNode } from "./Navigation.js"
 import { resolvePageAliases } from "./PageAliases.js"
 
-export { allocateHeadings } from "./Headings.js"
+export { allocateHeadings, anchorIdPattern, reservedPageAnchors } from "./Headings.js"
 
-export { NavigationEntry } from "./Navigation.js"
+export { NavigationNode, navigationContains } from "./Navigation.js"
 
 export const Diagnostic = Schema.Struct({
   kind: Schema.Literals(["route", "link", "anchor", "draft", "asset", "reference", "navigation"]),
   source: Schema.String,
   target: Schema.String,
   detail: Schema.String,
+  suggestion: Schema.optionalKey(Schema.String),
 })
 
 export type Diagnostic = typeof Diagnostic.Type
@@ -40,7 +41,9 @@ export interface DocumentIndex {
   readonly byId: HashMap.HashMap<string, Document>
   readonly byRoute: HashMap.HashMap<string, Document>
   readonly byReference: HashMap.HashMap<string, Document>
-  readonly navigation: ReadonlyArray<NavigationEntry>
+  readonly navigation: ReadonlyArray<NavigationNode>
+  readonly entryPoints: ReadonlyArray<{ readonly title: string; readonly route: string }>
+  readonly shortcuts: ReadonlyArray<{ readonly title: string; readonly route: string }>
 }
 
 export const buildDocumentIndex = Effect.fn("stato.buildDocumentIndex")(function* (
@@ -202,6 +205,8 @@ export const buildDocumentIndex = Effect.fn("stato.buildDocumentIndex")(function
       }),
     ),
     navigation: navigation.entries,
+    shortcuts: navigation.shortcuts,
+    entryPoints: navigation.entryPoints,
     byReference: HashMap.fromIterable(
       Array.flatMap(documents, (document) => {
         return document.reference === undefined ? [] : [[document.reference, document] as const]

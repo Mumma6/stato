@@ -12,8 +12,8 @@ export { HttpApiDefinition, HttpApiReferenceError } from "./HttpApiDefinition.js
 
 import { httpApiOperations } from "./HttpApiOperations.js"
 import { componentRefs, describeWireSchema, json, media } from "./HttpApiWire.js"
-import type { SchemaDefinition } from "./index.js"
 import { referenceIdentifiers } from "./ReferenceIdentities.js"
+import { type SchemaDefinition, schemaRoute } from "./SchemaDefinition.js"
 
 /** Official OpenAPI conversion owns wire schemas, status codes, security and exclusions. */
 export const generateHttpApiReference = Effect.fn("stato.generateHttpApiReference")(function* (
@@ -114,7 +114,12 @@ export const generateHttpApiReference = Effect.fn("stato.generateHttpApiReferenc
                 return []
               },
               onSome: (selection) => {
-                return [{ label: `${selection.title} · Effect Schema`, target: selection.route }]
+                return [
+                  {
+                    label: `${selection.title ?? selection.name} · Effect Schema`,
+                    target: selection.route ?? schemaRoute(selection.name),
+                  },
+                ]
               },
             }),
           ]

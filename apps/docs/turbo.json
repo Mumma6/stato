@@ -2,6 +2,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
+      "env": ["STATO_DOCS_RELEASE", "STATO_DOCS_PAGES"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/examples/effect-http-api/**"],
       "outputs": ["dist/**", "public/stato-example-effect-http-api-*.tgz"]
     }

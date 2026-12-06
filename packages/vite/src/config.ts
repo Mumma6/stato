@@ -1,6 +1,7 @@
 import * as path from "node:path"
 import { decodeConfig } from "@stato/core"
 import { Effect, FileSystem } from "effect"
+import type { PlatformError } from "effect/PlatformError"
 import type { ConfigEnv } from "vite"
 import { loadConfigFromFile } from "vite"
 import { ContentError } from "./content.js"
@@ -10,11 +11,15 @@ export interface StatoOptions {
   readonly configFile?: string
 }
 
+type LoadedSiteConfig = Effect.Success<ReturnType<typeof decodeConfig>> & {
+  readonly dependencies: ReadonlyArray<string>
+}
+
 export const loadSiteConfig = Effect.fn("stato.loadSiteConfig")(function* (
   root: string,
   options: StatoOptions,
   env: ConfigEnv,
-) {
+): Effect.fn.Return<LoadedSiteConfig, ContentError | PlatformError, FileSystem.FileSystem> {
   const fileSystem = yield* FileSystem.FileSystem
 
   const file = path.resolve(root, options.configFile ?? "stato.config.ts")
@@ -38,8 +43,11 @@ export const loadSiteConfig = Effect.fn("stato.loadSiteConfig")(function* (
       aliases: {},
       navigationTitles: {},
       navigation: undefined,
+      shortcuts: [],
+      entryPoints: [],
       verification: undefined,
       components: undefined,
+      diagramRenderer: undefined,
       references: undefined,
       schemaReferences: undefined,
       schemaExplorer: undefined,
@@ -71,7 +79,7 @@ export const loadSiteConfig = Effect.fn("stato.loadSiteConfig")(function* (
 
   const config = yield* decodeConfig(loaded.config).pipe(
     Effect.mapError((cause) => {
-      return new ContentError({ source: file, detail: cause.message })
+      return new ContentError({ source: file, code: "stato.configuration", detail: cause.message })
     }),
   )
 

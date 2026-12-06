@@ -1,6 +1,6 @@
-import type { Document, DocumentIndex } from "@stato/core"
+import { type Document, type DocumentIndex, inventoryFilename, type StatoConfig } from "@stato/core"
 import type { PageBody } from "@stato/ui"
-import { HashMap, HashSet, Match, Option } from "effect"
+import { Array, HashMap, HashSet, Match, Option } from "effect"
 import type { List, RootContent } from "mdast"
 import { gfmToMarkdown } from "mdast-util-gfm"
 import { toMarkdown } from "mdast-util-to-markdown"
@@ -68,6 +68,8 @@ export const discoveryIndex = (
   documents: ReadonlyArray<Document>,
   base: string,
   origin?: string,
+  entryPoints: DocumentIndex["entryPoints"] = [],
+  release?: StatoConfig["site"]["release"],
 ) => {
   const list: List = {
     type: "list",
@@ -85,7 +87,36 @@ export const discoveryIndex = (
       }
     }),
   }
-  return serialize([heading(1, title), heading(2, "Documentation"), list])
+  const entries = Array.filter(entryPoints, (entry) => {
+    return Array.some(documents, (document) => {
+      return document.route === entry.route
+    })
+  })
+  const startingPoints: List = {
+    type: "list",
+    children: Array.map(entries, (entry) => {
+      const path = `${base}${entry.route.slice(1)}index.md`
+      const url = origin ? new URL(path, origin).href : path
+
+      return { type: "listItem", children: [line(link(entry.title, url))] }
+    }),
+  }
+
+  return serialize([
+    heading(1, title),
+    ...(release === undefined
+      ? []
+      : [
+          paragraph(
+            release.channel === "release"
+              ? `${release.package} v${release.version}`
+              : "Main branch preview",
+          ),
+        ]),
+    ...(entries.length === 0 ? [] : [heading(2, "Start here"), startingPoints]),
+    heading(2, "Documentation"),
+    list,
+  ])
 }
 
 /** Check portable file/directory conflicts in both directions. */
@@ -115,4 +146,31 @@ export const conflictingPublicationFile = (
       })
     )
   })
+}
+
+export const siteInformation = (
+  index: DocumentIndex,
+  site: StatoConfig["site"],
+  base: string,
+  markdown: boolean,
+) => {
+  return {
+    version: 1,
+    title: site.title,
+    release: site.release,
+    base,
+    urlInventory: `${base}${inventoryFilename}`,
+    ...(markdown ? { markdownIndex: `${base}llms.txt` } : {}),
+    entryPoints: Array.flatMap(index.entryPoints, ({ title, route }) => {
+      const document = Option.getOrUndefined(HashMap.get(index.byRoute, route))
+
+      if (document === undefined || document.metadata.draft) {
+        return []
+      }
+
+      const url = `${base}${route.slice(1)}`
+
+      return [{ title, url, ...(markdown ? { markdown: `${url}index.md` } : {}) }]
+    }),
+  }
 }

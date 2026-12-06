@@ -31,7 +31,7 @@ it.effect("chooses a real published home through root, navigation and document f
 
     const unlisted = yield* buildDocumentIndex([document("/z/"), document("/a/")], {
       base: "/",
-      navigation: [],
+      navigation: { discover: false },
     })
 
     expect(Option.getOrThrow(homePageFor(unlisted)).route).toBe("/a/")

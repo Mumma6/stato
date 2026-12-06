@@ -1,113 +1,53 @@
-import { Array, HashMap, Option, Order, pipe, Schema } from "effect"
-import type { Document } from "./Document.js"
+import { Array, Schema } from "effect"
 
-export const NavigationEntry = Schema.Struct({
-  title: Schema.String,
-  route: Schema.optionalKey(Schema.String),
-  depth: Schema.Number,
-  group: Schema.optionalKey(Schema.String),
-  directory: Schema.optionalKey(Schema.String),
+export interface NavigationNode {
+  readonly title: string
+  readonly route?: string
+  readonly directory?: string
+  readonly collapsed?: boolean
+  readonly children: ReadonlyArray<NavigationNode>
+}
+
+export const NavigationNode: Schema.Codec<NavigationNode> = Schema.suspend(() => {
+  return Schema.Struct({
+    title: Schema.String,
+    route: Schema.optionalKey(Schema.String),
+    directory: Schema.optionalKey(Schema.String),
+    collapsed: Schema.optionalKey(Schema.Boolean),
+    children: Schema.Array(NavigationNode),
+  })
 })
 
-export type NavigationEntry = typeof NavigationEntry.Type
+interface NavigationPlacement extends NavigationNode {
+  readonly ancestors: ReadonlyArray<NavigationNode>
+}
 
-export const navigationFor = (
-  documents: ReadonlyArray<Document>,
-  titles: Readonly<Record<string, string>> = {},
-): ReadonlyArray<NavigationEntry> => {
-  const routes = HashMap.fromIterable(
-    Array.map(documents, (document) => {
-      return [document.route, document] as const
-    }),
+export const navigationPlacements = (
+  nodes: ReadonlyArray<NavigationNode>,
+  ancestors: ReadonlyArray<NavigationNode> = [],
+): ReadonlyArray<NavigationPlacement> => {
+  return Array.flatMap(nodes, (node) => {
+    return [{ ...node, ancestors }, ...navigationPlacements(node.children, [...ancestors, node])]
+  })
+}
+
+export const navigationContains = (node: NavigationNode, route: string): boolean => {
+  return (
+    node.route === route ||
+    Array.some(node.children, (child) => {
+      return navigationContains(child, route)
+    })
   )
+}
 
-  const paths = pipe(
-    documents,
-    Array.flatMap(({ route }) => {
-      const segments = Array.filter(route.split("/"), Boolean)
+export const parentRoute = (route: string): string => {
+  return route.slice(0, route.lastIndexOf("/", route.length - 2) + 1)
+}
 
-      return segments.length === 0
-        ? []
-        : Array.map(Array.range(1, segments.length), (length) => {
-            return `/${Array.join(Array.take(segments, length), "/")}/`
-          })
-    }),
-    Array.dedupe,
-  )
+export const routeAncestors = (route: string): ReadonlyArray<string> => {
+  const segments = Array.filter(route.split("/"), Boolean)
 
-  const walk = (parent: string, depth: number): ReadonlyArray<NavigationEntry> => {
-    return pipe(
-      paths,
-      Array.filter((route) => {
-        return (
-          route.startsWith(parent) && Array.filter(route.split("/"), Boolean).length === depth + 1
-        )
-      }),
-      Array.sort(
-        Order.make((leftRoute: string, rightRoute: string) => {
-          const leftOrder = pipe(
-            HashMap.get(routes, leftRoute),
-            Option.map((document) => {
-              return document.metadata.order ?? Infinity
-            }),
-            Option.getOrElse(() => {
-              return Infinity
-            }),
-          )
-
-          const rightOrder = pipe(
-            HashMap.get(routes, rightRoute),
-            Option.map((document) => {
-              return document.metadata.order ?? Infinity
-            }),
-            Option.getOrElse(() => {
-              return Infinity
-            }),
-          )
-
-          return Order.Number(
-            leftOrder - rightOrder || leftRoute.localeCompare(rightRoute, "en"),
-            0,
-          )
-        }),
-      ),
-      Array.flatMap((route) => {
-        return [
-          Option.match(HashMap.get(routes, route), {
-            onNone: () => {
-              return {
-                title:
-                  titles[route] ??
-                  Array.last(Array.filter(route.split("/"), Boolean))
-                    .pipe(
-                      Option.getOrElse(() => {
-                        return "Pages"
-                      }),
-                    )
-                    .replace(/[-_]/g, " "),
-                depth,
-                directory: route,
-              }
-            },
-            onSome: (document) => {
-              return { title: titles[route] ?? document.metadata.title, route, depth }
-            },
-          }),
-          ...walk(route, depth + 1),
-        ]
-      }),
-    )
-  }
-
-  return [
-    ...Option.match(HashMap.get(routes, "/"), {
-      onNone: () => {
-        return []
-      },
-      onSome: (home) => {
-        return [{ title: titles["/"] ?? home.metadata.title, route: "/", depth: 0 }]
-      },
-    }),
-    ...walk("/", 0),
-  ]
+  return Array.map(segments, (_, position) => {
+    return `/${Array.join(Array.take(segments, position + 1), "/")}/`
+  })
 }

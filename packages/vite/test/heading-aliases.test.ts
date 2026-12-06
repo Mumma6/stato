@@ -76,3 +76,31 @@ it.effect("publishes legacy heading links and reports conflicting or missing tar
     )
   }).pipe(Effect.provide(testLayer))
 })
+
+it.effect("pins heading fragments across edits while reserving duplicate and layout IDs", () => {
+  return Effect.gen(function* () {
+    const { root, fileSystem } = yield* fixture("stato-heading-pins-")
+    yield* fileSystem.makeDirectory(join(root, "content"))
+    yield* fileSystem.writeFileString(
+      join(root, "stato.config.ts"),
+      'export default {site:{title:"Manual"}, enhanceContent:false, search:false}',
+    )
+    const source = join(root, "content/index.md")
+    const prose =
+      "---\ntitle: Manual\ntocTitleId: toc-title\nheadingAliases: älter=Équipe\n---\n## Équipe\n\n## **A new title!** {#Équipe}\n\n[Legacy](#älter)\n\n[Contents](#toc-title)\n"
+    yield* fileSystem.writeFileString(source, prose)
+    const result = yield* compileSite(root)
+    const html = result.assets[0]?.html ?? ""
+    const { document } = yield* windowFor(html)
+    assert.strictEqual(
+      document.getElementById("Équipe")?.getAttribute("aria-label"),
+      "A new title!",
+    )
+    assert.strictEqual(document.getElementById("älter")?.closest("h2")?.id, "Équipe")
+    assert.isNotNull(document.getElementById("toc-title"))
+    assert.notInclude(html, "{#")
+    yield* fileSystem.writeFileString(source, `${prose}\n## Collision {#toc-title}\n`)
+    const rejected = yield* compileSite(root).pipe(Effect.flip)
+    assert.include(rejected.message, 'Invalid or duplicate anchor "#toc-title"')
+  }).pipe(Effect.provide(testLayer))
+})

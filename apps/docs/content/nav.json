@@ -1,0 +1,58 @@
+{
+  "items": [
+    {
+      "section": "Get started",
+      "items": [
+        "/",
+        "/guides/getting-started/",
+        "/guides/try-locally/",
+        "/guides/migrate/",
+        "/guides/change-an-api-contract/",
+        "/guides/",
+        "/guides/features/"
+      ]
+    },
+    {
+      "section": "Write and organize",
+      "items": ["/guides/writing/", "/guides/components/", "/guides/reading/", "/guides/diagrams/"]
+    },
+    {
+      "section": "Configure and publish",
+      "items": [
+        "/guides/configuration/",
+        "/guides/customization/",
+        "/guides/publishing/",
+        "/guides/cli/",
+        "/guides/troubleshooting/"
+      ]
+    },
+    {
+      "section": "Effect integrations",
+      "items": [
+        "/guides/effect-references/",
+        "/guides/workspace-schema/",
+        "/guides/compatibility/",
+        "/guides/document-an-effect-api/",
+        "/guides/schema-references/",
+        "/guides/http-api/",
+        "/guides/rpc/",
+        "/guides/verified-examples/"
+      ]
+    },
+    {
+      "section": "Generated references",
+      "items": [
+        "@ref/schema:StatoConfig",
+        "@ref/schema:PageMetadata",
+        "@ref/schema:Invite",
+        "@ref/http-api:UsersApi",
+        "@ref/schema:User",
+        "@ref/schema:CreateUser",
+        "@ref/schema:UserNotFound",
+        "@ref/rpc:UsersRpc",
+        "@ref/schema:ReaderSettings",
+        "/reference/greeting/"
+      ]
+    }
+  ]
+}

@@ -6,6 +6,8 @@ order: 1
 
 ## Create a site
 
+Bringing content or contracts you already maintain? Follow [Migrate an existing docs site](./migrate.md) or [Use an existing workspace Schema](./workspace-schema.md).
+
 Already have a Stato site? Go straight to [editing a page](./writing.md#start-with-a-useful-page).
 
 To create a site, use Node.js 24.15 or newer in the 24.x series, or Node.js 26 or later. You can check your version with `node --version`. If you need Node.js, [download it here](https://nodejs.org/en/download).
@@ -34,6 +36,8 @@ pnpm dev
 ```
 :::
 ::::
+
+To reproduce a starter, replace `@latest` with the release you want, for example `npx stato-docs@0.1.3 init my-docs`. Use the guides that match that installed release.
 
 Open the local address printed in the terminal. You should see **Welcome**, with **Writing pages** in the navigation. Keep the terminal running while you edit.
 

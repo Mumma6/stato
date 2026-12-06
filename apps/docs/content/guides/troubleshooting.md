@@ -69,3 +69,10 @@ Dev retains the last valid document while showing the error. Seeing its old text
 ## Enable static Effect references
 
 Check the compatible Effect version, set `references` in your configuration and confirm that TypeScript includes the definition files. Follow [reference setup](./effect-references.md#install-reference-support). [TypeScript extraction and example verification](./verified-examples.md) have separate compiler and tooling requirements.
+
+## Migration checks
+
+- An extensionless `./local-development` on `/guide/start/` resolves to `/guide/start/local-development/`. If the files are Markdown siblings, use `./local-development.md`. Run `npx stato check --json` to see the computed route and any suggested edit.
+- If preview shows yesterday's page, run `npx stato build` first. Use `npx stato dev` for live authoring and watcher diagnostics.
+- If a workspace import points at missing `dist`, run the application package's build before the docs check. Confirm its package exports point at the built JavaScript and declarations. Use the [compatibility matrix](./compatibility.md) when the definition loads but inspection fails.
+- If a missing hosted page returns 200, remove the catch-all rule that serves your homepage. Request a missing document and asset after configuring the [static host](./publishing.md#missing-pages).

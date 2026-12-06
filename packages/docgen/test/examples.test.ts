@@ -32,7 +32,7 @@ it.effect(
         source,
         '# Example\n\n```ts import.meta.vitest\nimport {add} from "./helper.js"\nconst result:number=add(1,2)\nthrow new Error("type checking must never execute this")\n```',
       )
-      assert.deepEqual(yield* checkExamples(source, options).pipe(Effect.scoped), { count: 1 })
+      assert.strictEqual((yield* checkExamples(source, options).pipe(Effect.scoped)).count, 1)
       yield* fileSystem.writeFileString(
         source,
         "# Example\n\n```ts import.meta.vitest\nconst result:string=42\n```",
@@ -48,7 +48,7 @@ it.effect(
         source,
         "# Example\n\n```ts import.meta.vitest\nconst result:number=42\n```",
       )
-      assert.deepEqual(yield* checkExamples(source, options), { count: 1 })
+      assert.strictEqual((yield* checkExamples(source, options)).count, 1)
       assert.isFalse(
         Array.some(yield* fileSystem.readDirectory(root), (name) => {
           return name.startsWith(".stato-check-")

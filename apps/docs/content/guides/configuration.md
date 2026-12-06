@@ -49,31 +49,43 @@ Add a `tsconfig.json` if you do not already have one:
 
 Run `npm run typecheck` to check the configuration. When you add Effect definitions, a reference selection or browser registrations, include those files too. If the site lives in an existing TypeScript project, keep its compiler configuration and add the Stato files to its include list.
 
+`defineConfig(config)` returns the supplied object unchanged and preserves its inferred literal types. Use `satisfies StatoConfig` for excess-property checking in your editor. Dev, check and build decode the configuration with Schema, reject unknown fields and validate file, route and reference selections where they are used.
+
 ## Available options
 
 All paths below resolve from the project root.
 
-| Option                 | Default     | Purpose                                                                           |
-| ---------------------- | ----------- | --------------------------------------------------------------------------------- |
-| `site.title`           | Required    | Site identity in headers and page titles.                                         |
-| `site.url`             | Unset       | An HTTP(S) origin for canonical URLs and `sitemap.xml`.                           |
-| `contentDir`           | `"content"` | Directory containing authored Markdown.                                           |
-| `base`                 | `"/"`       | Deployment path prefix, with leading/trailing slashes.                            |
-| `navigation`           | Automatic   | One level of named groups selecting existing pages in reading order.              |
-| `navigationTitles`     | `{}`        | Shorter labels for existing page/directory routes.                                |
-| `markdownOutput`       | `true`      | Publish a processed Markdown file for each page and a site-wide `llms.txt` index. |
-| `search`               | `true`      | Generate local search and reserve `/search/`.                                     |
-| `enhanceContent`       | `true`      | Enable progressive copy, tab, theme and explorer interactions where used.         |
-| `themePicker`          | `false`     | Show System, Light and Dark choices. Requires `enhanceContent`.                   |
-| `styles`               | `[]`        | Native CSS files appended after the default theme, in order.                      |
-| `references`           | Unset       | Definition-only module selecting Schema, HttpApi or RPC references.               |
-| `schemaExplorer`       | Unset       | Explicit browser-safe original Schema registrations.                              |
-| `httpApiExplorer`      | Unset       | Explicit browser-safe HttpApi client registrations and targets.                   |
-| `typescriptReferences` | `[]`        | Selected `.ts` files with titles, routes and optional page metadata.              |
-| `verification`         | Unset       | Explicit marked-example sources, tsconfig and Vitest config for a build gate.     |
-| `schemaReferences`     | Unset       | Legacy alias for `references`; when both are set they must select the same file.  |
+| Option                 | Default     | Purpose                                                                               |
+| ---------------------- | ----------- | ------------------------------------------------------------------------------------- |
+| `site.title`           | Required    | Site identity in headers and page titles.                                             |
+| `site.url`             | Unset       | An HTTP(S) origin for canonical URLs and `sitemap.xml`.                               |
+| `contentDir`           | `"content"` | Directory containing authored Markdown.                                               |
+| `base`                 | `"/"`       | Deployment path prefix, with leading/trailing slashes.                                |
+| `navigation`           | Automatic   | Discovered pages, co-located directory metadata and optional nested editorial groups. |
+| `navigationTitles`     | `{}`        | Shorter labels for existing page/directory routes.                                    |
+| `shortcuts`            | `[]`        | Header links selecting published routes or generated identities.                      |
+| `entryPoints`          | `[]`        | Named guide selections for `stato-site.json` and `llms.txt`.                          |
+| `site.release`         | Unset       | Optional release/preview label with the npm package and release version.              |
+| `aliases`              | `{}`        | Old portable routes mapped to published canonical routes or stable references.        |
+| `components`           | Unset       | Module defining project Markdown components.                                          |
+| `diagramRenderer`      | Unset       | Build-only module that renders one fenced language as SVG.                            |
+| `markdownOutput`       | `true`      | Publish a processed Markdown file for each page and a site-wide `llms.txt` index.     |
+| `search`               | `true`      | Generate local search and reserve `/search/`.                                         |
+| `enhanceContent`       | `true`      | Enable progressive copy, tab, theme and explorer interactions where used.             |
+| `themePicker`          | `false`     | Show System, Light and Dark choices. Requires `enhanceContent`.                       |
+| `styles`               | `[]`        | Native CSS files appended after the default theme, in order.                          |
+| `references`           | Unset       | Definition-only module selecting Schema, HttpApi or RPC references.                   |
+| `schemaExplorer`       | Unset       | Explicit browser-safe original Schema registrations.                                  |
+| `httpApiExplorer`      | Unset       | Explicit browser-safe HttpApi client registrations and targets.                       |
+| `typescriptReferences` | `[]`        | Selected `.ts` files with titles, routes and optional page metadata.                  |
+| `verification`         | Unset       | Marked-example sources and a type, runtime or combined build gate.                    |
+| `schemaReferences`     | Unset       | Legacy alias for `references`; when both are set they must select the same file.      |
 
 Use only the options you need. [Navigation](./reading.md), [customization](./customization.md), [Effect references](./effect-references.md) and [verification](./verified-examples.md) provide complete examples. The generated [StatoConfig reference](/reference/config/) comes from the same Schema used for runtime validation.
+
+## Upgrade programmatic navigation consumers
+
+Existing `stato.config.ts` arrays of titled groups continue to load. If your code reads the result of `compileSite` from `stato-docs/vite`, `index.navigation` now contains recursive `NavigationNode` values. Traverse each node and then its `children` to preserve the sidebar's reading order. A node with a `route` links to the document at that placement. Carry ancestor nodes during traversal to render breadcrumbs. The shared tree gives directories and virtual groups an explicit identity and disclosure state.
 
 ## Deployment base
 

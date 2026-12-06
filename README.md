@@ -44,6 +44,8 @@ Open the local address printed in the terminal. You should see **Welcome**. In t
 
 Stop the server with Ctrl+C and run `npm run build` inside `my-docs` to generate the static site in `dist/`. The [getting started guide](https://stato-docs.moarte6.workers.dev/guides/getting-started/) includes pnpm commands and shows how to add a second page.
 
+See [Migrate an existing docs site](apps/docs/content/guides/migrate.md) for an existing site, or [Use an existing workspace Schema](apps/docs/content/guides/workspace-schema.md) to publish from your current application package.
+
 ## Document your Effect app
 
 [Try changing a real API contract](examples/effect-http-api/). Tighten a reader name from two characters to three. Watch the guide and OpenAPI update, then build to find the documented request that became invalid.

@@ -1,6 +1,7 @@
 import { Array, HashMap, HashSet, Option, Schema } from "effect"
 import type { Document } from "./Document.js"
 import type { DocumentIndex } from "./DocumentIndex.js"
+import { navigationPlacements } from "./Navigation.js"
 
 export class RelatedDocument extends Schema.Class<RelatedDocument>("RelatedDocument")({
   title: Schema.String,
@@ -55,7 +56,7 @@ export const linkedFromFor = (
     return []
   }
 
-  const selectedIds = Array.flatMap(index.navigation, (entry) => {
+  const selectedIds = Array.flatMap(navigationPlacements(index.navigation), (entry) => {
     return entry.route === undefined
       ? []
       : HashMap.get(index.byRoute, entry.route).pipe(

@@ -8,11 +8,23 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process"
 export class VerificationFailure extends Data.TaggedError("VerificationFailure")<{
   readonly source: string
   readonly detail: string
+  readonly code?: string
+  readonly line?: number
 }> {
   override get message() {
     return `${this.source}: ${this.detail}`
   }
 }
+
+interface VerifiedExample {
+  readonly source: string
+  readonly fenceLine: number
+  readonly snippetLine: number
+  readonly mode: "type" | "runtime" | "both"
+  readonly outcome: "passed"
+}
+
+export const exampleReportFilename = "stato-examples.json"
 
 /** A separate process isolates the consumer's selected Vitest runtime from Vite's build. */
 export class ExampleVerifier extends Context.Service<
@@ -21,7 +33,7 @@ export class ExampleVerifier extends Context.Service<
     readonly verify: (
       root: string,
       selection: ExampleVerification,
-    ) => Effect.Effect<void, VerificationFailure>
+    ) => Effect.Effect<ReadonlyArray<VerifiedExample>, VerificationFailure>
   }
 >()("@stato/vite/ExampleVerifier") {
   static readonly layer = Layer.effect(
@@ -42,7 +54,7 @@ export class ExampleVerifier extends Context.Service<
           })
         }
 
-        const { checkExamples } = yield* Effect.tryPromise({
+        const { checkExamples, inspectExamples } = yield* Effect.tryPromise({
           try: () => {
             return import("@stato/docgen/examples")
           },
@@ -53,6 +65,54 @@ export class ExampleVerifier extends Context.Service<
             return path.resolve(root, source)
           }),
         )
+        const mode = selection.mode ?? "both"
+        const tsconfig = selection.tsconfig
+        const snippets = yield* Effect.forEach(sources, (source) => {
+          return Effect.gen(function* () {
+            const checked = yield* (
+              mode === "runtime" || tsconfig === undefined
+                ? inspectExamples(source)
+                : checkExamples(source, { tsconfig: path.resolve(root, tsconfig) }).pipe(
+                    Effect.map(({ snippets }) => {
+                      return snippets
+                    }),
+                  )
+            ).pipe(
+              Effect.provideService(FileSystem.FileSystem, fileSystem),
+              Effect.provideService(Path.Path, path),
+              Effect.mapError((cause) => {
+                return new VerificationFailure({
+                  source: cause.issues[0]?.source ?? source,
+                  code: mode === "runtime" ? "stato.example.inventory" : "stato.example.type",
+                  ...(cause.issues[0] === undefined ? {} : { line: cause.issues[0].fenceLine }),
+                  detail: `${mode === "runtime" ? "Example inventory" : "Example type check"}: ${cause.message}`,
+                })
+              }),
+            )
+
+            if (checked.length === 0) {
+              return yield* new VerificationFailure({
+                source,
+                code: "stato.example.coverage",
+                detail: "No marked examples found. Select files with import.meta.vitest fences.",
+              })
+            }
+
+            return Array.map(checked, (snippet): VerifiedExample => {
+              return { ...snippet, source: path.relative(root, source), mode, outcome: "passed" }
+            })
+          })
+        })
+        const report = Array.flatten(snippets)
+
+        if (mode === "type") {
+          return report
+        }
+
+        if (selection.vitestConfig === undefined) {
+          return yield* failure("Set vitestConfig for runtime example verification.")
+        }
+
         const config = path.resolve(root, selection.vitestConfig)
 
         if (!(yield* fileSystem.exists(config).pipe(Effect.mapError(failure)))) {
@@ -61,25 +121,6 @@ export class ExampleVerifier extends Context.Service<
             detail: "The selected Vitest configuration does not exist.",
           })
         }
-
-        yield* Effect.forEach(sources, (source) => {
-          return Effect.gen(function* () {
-            const checked = yield* checkExamples(source, {
-              tsconfig: path.resolve(root, selection.tsconfig),
-            }).pipe(
-              Effect.provideService(FileSystem.FileSystem, fileSystem),
-              Effect.provideService(Path.Path, path),
-              Effect.mapError(failure),
-            )
-
-            if (checked.count === 0) {
-              return yield* new VerificationFailure({
-                source,
-                detail: "No marked examples found. Select files with import.meta.vitest fences.",
-              })
-            }
-          })
-        })
 
         const vitestEntry = yield* Effect.try({
           try: () => {
@@ -127,6 +168,7 @@ try{
           if (Number(exitCode) !== 0) {
             return yield* new VerificationFailure({
               source: config,
+              code: "stato.example.runtime",
               detail: `Selected runtime examples failed (exit ${Number(exitCode)}).\n${output}`,
             })
           }
@@ -137,6 +179,8 @@ try{
             return cause instanceof VerificationFailure ? cause : failure(cause)
           }),
         )
+
+        return report
       })
 
       return ExampleVerifier.of({ verify })
@@ -148,7 +192,7 @@ export const verifyExamples = Effect.fn("stato.verifyExamples")(
   function* (root: string, selection: ExampleVerification) {
     const verifier = yield* ExampleVerifier
 
-    yield* verifier.verify(root, selection)
+    return yield* verifier.verify(root, selection)
   },
   Effect.provide(ExampleVerifier.layer.pipe(Layer.provide(NodeServices.layer))),
 )

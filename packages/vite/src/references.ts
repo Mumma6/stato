@@ -42,7 +42,7 @@ export const loadReferences = Effect.fn("stato.loadReferences")(function* (
     catch: (cause) => {
       return new ContentError({
         source: file,
-        detail: `Cannot evaluate reference module: ${cause instanceof Error ? cause.message : String(cause)}`,
+        detail: `Cannot evaluate reference module: ${cause instanceof Error ? cause.message : String(cause)}${cause instanceof Error && /cannot find (?:package|module)|failed to resolve/i.test(cause.message) ? "\nCheck the import spelling and build the workspace package before building the docs. Its package exports must point to files that already exist." : ""}`,
       })
     },
   })

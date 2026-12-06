@@ -1,6 +1,7 @@
 import type { Document } from "@stato/core"
 import { Array, Data, Option } from "effect"
 import { type Html, Markdown } from "effect/ui/html"
+import type { StaticDiagram } from "./body.js"
 import { CodeBlockView } from "./CodeBlockView.js"
 import type { CodeHighlight, EmbeddedSchema } from "./ContentModels.js"
 import { contentViews } from "./ContentViews.js"
@@ -15,6 +16,7 @@ export const MarkdownContent = <M>(
     readonly document: Document
     readonly body: Markdown.Document
     readonly highlights?: ReadonlyArray<CodeHighlight>
+    readonly diagrams?: ReadonlyArray<StaticDiagram>
     readonly interactive?: boolean
     readonly componentKey?: string
     readonly embeddings?: ReadonlyArray<EmbeddedSchema>
@@ -34,6 +36,38 @@ export const MarkdownContent = <M>(
     ),
     views: {
       CodeBlock: (html, block, occurrence) => {
+        const alt =
+          Option.getOrUndefined(block.meta)
+            ?.match(/^alt="([^"\p{Cc}]+)"$/u)?.[1]
+            ?.trim() || block.value.match(/^\s*accTitle:\s*(\S[^\r\n]*)/mu)?.[1]?.trim()
+        const diagram = Array.findFirst(props.diagrams ?? [], (diagram) => {
+          return (
+            diagram.source === block.value &&
+            diagram.alt === alt &&
+            Option.contains(block.language, diagram.language)
+          )
+        })
+
+        if (Option.isSome(diagram)) {
+          const { alt, url } = diagram.value
+
+          return html.figure.class("stato-diagram").children(
+            html.div
+              .attrs({
+                class: "stato-diagram-scroll",
+                tabindex: "0",
+                role: "region",
+                "aria-label": alt,
+              })
+              .children(html.img.attrs({ src: url, alt, loading: "lazy" })),
+            html.figcaption(
+              html.a
+                .attrs({ href: url, "aria-label": `Open full-size diagram: ${alt}` })
+                .children("Open full-size diagram"),
+            ),
+          )
+        }
+
         return CodeBlockView(
           html,
           block,

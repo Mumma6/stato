@@ -174,3 +174,47 @@ it.effect(
     })
   },
 )
+
+it.effect("uses stable addresses for nested and repeated union fields", () => {
+  return Effect.gen(function* () {
+    const shared = Schema.Struct({ value: Schema.String })
+    const schema = Schema.Struct({
+      "nested.value": Schema.Number,
+      nested: shared,
+      alternative: Schema.Union([shared, Schema.Struct({ value: Schema.Boolean })]),
+    }).annotate({ description: "Nested values with alternatives." })
+    const generated = yield* generateSchemaReference("selections.ts", {
+      name: "FieldExample",
+      schema,
+    })
+    const changed = yield* generateSchemaReference("selections.ts", {
+      name: "FieldExample",
+      schema: Schema.Struct({ unrelated: Schema.String, ...schema.fields }),
+    })
+    const fieldIds = (result: typeof generated) => {
+      return Array.flatMap(result.document.headings, (heading) => {
+        return Array.map(heading.declarations ?? [], (declaration) => {
+          return declaration.id
+        })
+      })
+    }
+
+    assert.strictEqual(generated.document.route, "/reference/field-example/")
+    assert.strictEqual(generated.document.metadata.description, "Nested values with alternatives.")
+    assert.deepEqual(fieldIds(generated), [
+      "field-nested~2e~value",
+      "field-nested",
+      "field-nested.value",
+      "field-alternative",
+      "field-alternative.variant-1.value",
+      "field-alternative.variant-2.value",
+    ])
+    assert.deepEqual(fieldIds(changed).slice(1), fieldIds(generated))
+    const named = yield* generateSchemaReference("selections.ts", {
+      name: "FieldExample",
+      schema: schema.annotate({ identifier: "PackageContract" }),
+    })
+    assert.deepEqual(fieldIds(named), fieldIds(generated))
+    assert.strictEqual(named.document.metadata.description, generated.document.metadata.description)
+  })
+})

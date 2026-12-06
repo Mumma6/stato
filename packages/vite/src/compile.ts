@@ -1,11 +1,18 @@
 import * as path from "node:path"
 import { fileURLToPath } from "node:url"
 import { isDeepStrictEqual } from "node:util"
-import { buildDocumentIndex } from "@stato/core"
+import {
+  buildDocumentIndex,
+  inventoryFilename,
+  isLegacyNavigation,
+  urlInventoryFor,
+} from "@stato/core"
 import { Array, Effect, FileSystem, HashMap, HashSet, Option, Ref } from "effect"
 import { loadCodeSources } from "./CodeSources.js"
 import { loadSiteConfig, type StatoOptions } from "./config.js"
 import { ContentError, discoverFiles, discoverPages } from "./content.js"
+import { diagramDirectory, renderDiagrams } from "./DiagramRenderer.js"
+import { loadDirectoryNavigation } from "./DirectoryNavigation.js"
 import { highlightPages } from "./Highlighting.js"
 import { attachHttpApiExplorers, loadHttpApiExplorers } from "./HttpApiExplorers.js"
 import { loadMarkdownComponents } from "./MarkdownComponents.js"
@@ -14,6 +21,7 @@ import {
   conflictingPublicationFile,
   discoveryIndex,
   pageMarkdown,
+  siteInformation,
   unpublishedMarkdown,
 } from "./markdown/publication.js"
 import { renderNotFoundPage } from "./NotFoundRendering.js"
@@ -51,17 +59,33 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     mode: development ? "development" : "production",
   })
 
-  if (!development && config.verification !== undefined) {
-    const { verifyExamples } = yield* Effect.promise(() => {
+  const verification = yield* Effect.gen(function* () {
+    if (development || config.verification === undefined) {
+      return []
+    }
+
+    const { exampleReportFilename, verifyExamples } = yield* Effect.promise(() => {
       return import("./ExampleVerifier.js")
     })
-
-    yield* verifyExamples(root, config.verification).pipe(
+    const examples = yield* verifyExamples(root, config.verification).pipe(
       Effect.mapError((cause) => {
-        return new ContentError({ source: cause.source, detail: cause.detail })
+        return new ContentError({
+          source: cause.source,
+          detail: cause.detail,
+          ...(cause.code === undefined ? {} : { code: cause.code }),
+          ...(cause.line === undefined ? {} : { line: cause.line }),
+        })
       }),
     )
-  }
+
+    return [
+      {
+        fileName: exampleReportFilename,
+        contentType: "application/json; charset=utf-8",
+        content: `${JSON.stringify({ version: 1, examples }, null, 2)}\n`,
+      },
+    ]
+  })
 
   const content = path.resolve(root, config.contentDir)
 
@@ -78,6 +102,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     publicDir,
     fileURLToPath(import.meta.resolve("@stato/theme/style.css")),
     ...sourceDependencies,
+    ...(config.diagramRenderer === undefined ? [] : [path.resolve(root, config.diagramRenderer)]),
     ...(config.components ? [path.resolve(root, config.components)] : []),
     ...(config.schemaExplorer === undefined ? [] : [path.resolve(root, config.schemaExplorer)]),
     ...(config.httpApiExplorer === undefined ? [] : [path.resolve(root, config.httpApiExplorer)]),
@@ -181,7 +206,21 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     return onDependencies([...knownDependencies, ...files])
   })
   const highlighted = yield* highlightPages(sources.pages)
-  const pages = yield* embedSchemaReferences(highlighted, development, explorers.definitions)
+  const embedded = yield* embedSchemaReferences(highlighted, development, explorers.definitions)
+  const diagrams = yield* renderDiagrams(
+    embedded,
+    root,
+    config.base,
+    config.diagramRenderer,
+    {
+      command: development ? "serve" : "build",
+      mode: development ? "development" : "production",
+    },
+    (files) => {
+      return onDependencies([...knownDependencies, ...sources.dependencies, ...files])
+    },
+  )
+  const pages = diagrams.pages
 
   const assets = (yield* fileSystem.exists(publicDir)) ? yield* discoverFiles(publicDir) : []
 
@@ -197,6 +236,18 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       source: publicDir,
       detail:
         "Public assets cannot replace generated HTML, stato.css, the enabled theme script or the configured sitemap.xml.",
+    })
+  }
+
+  if (
+    config.diagramRenderer !== undefined &&
+    assets.some((asset) => {
+      return asset.toLowerCase().split("/")[0] === diagramDirectory
+    })
+  ) {
+    return yield* new ContentError({
+      source: publicDir,
+      detail: `The ${diagramDirectory}/ output directory is reserved when diagramRenderer is configured.`,
     })
   }
 
@@ -240,13 +291,30 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
         }),
       ]
     : []
-  const conflict = conflictingPublicationFile(markdownFiles, assets)
+  const conflict = conflictingPublicationFile(
+    [
+      "stato-site.json",
+      inventoryFilename,
+      ...Array.map(verification, ({ fileName }) => {
+        return fileName
+      }),
+      ...markdownFiles,
+    ],
+    assets,
+  )
   if (conflict) {
     return yield* new ContentError({
       source: publicDir,
-      detail: `Markdown output conflicts with ${conflict}. Rename the public asset or set markdownOutput: false.`,
+      detail:
+        conflict.toLowerCase().split("/")[0] === inventoryFilename
+          ? `Rename the public asset ${conflict}; ${inventoryFilename} is reserved for the URL inventory.`
+          : `Markdown output conflicts with ${conflict}. Rename the public asset or set markdownOutput: false.`,
     })
   }
+
+  const directoryNavigation = isLegacyNavigation(config.navigation)
+    ? []
+    : yield* loadDirectoryNavigation(content, config.navigation?.directoryMetadata)
 
   const index = yield* buildDocumentIndex(
     Array.map(pages, (page) => {
@@ -262,6 +330,9 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
         }),
       ),
       navigation: config.navigation,
+      directoryNavigation,
+      shortcuts: config.shortcuts,
+      entryPoints: config.entryPoints,
       configurationSource: path.resolve(root, options.configFile ?? "stato.config.ts"),
       development,
       assets: [
@@ -440,7 +511,19 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     ),
     search: config.search,
     resources: [
+      {
+        fileName: inventoryFilename,
+        contentType: "application/json; charset=utf-8",
+        content: `${JSON.stringify(urlInventoryFor(index, config.base, index.aliases.pages), null, 2)}\n`,
+      },
+      {
+        fileName: "stato-site.json",
+        contentType: "application/json; charset=utf-8",
+        content: `${JSON.stringify(siteInformation(index, config.site, config.base, config.markdownOutput), null, 2)}\n`,
+      },
+      ...verification,
       ...generated.resources,
+      ...diagrams.resources,
       ...aliases.resources,
       ...(config.markdownOutput
         ? [
@@ -454,6 +537,8 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
                 }),
                 config.base,
                 origin,
+                index.entryPoints,
+                config.site.release,
               ),
             },
           ]

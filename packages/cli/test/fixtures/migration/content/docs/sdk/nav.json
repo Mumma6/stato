@@ -1,0 +1,9 @@
+{
+  "title": "SDK reference",
+  "index": "index",
+  "collapsed": true,
+  "items": [
+    { "section": "Run markers", "items": ["set-properties", "workflow"] },
+    { "section": "Contracts", "items": ["@ref/schema:WorkflowFailure"] }
+  ]
+}

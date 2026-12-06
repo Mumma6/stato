@@ -256,7 +256,7 @@ export default {site:{title:"Released docs",footer:"Reader handbook"},aliases:{"
       assert.include(broken, "index.md")
       assert.include(broken, "uniqueheadingtoken-3")
 
-      yield* checkMixedEffectConsumer(archive)
+      yield* checkMixedEffectConsumer(archive, Option.isSome(supplied))
     }).pipe(Effect.provide(NodeServices.layer))
   },
   { timeout: 120000 },

@@ -1,10 +1,16 @@
 import type { StatoConfig } from "@stato/core"
 
+const release = process.env.STATO_DOCS_RELEASE
+const pages = process.env.STATO_DOCS_PAGES === "true"
+
 export default {
   site: {
     title: "Stato",
-    url: "https://stato-docs.moarte6.workers.dev",
+    url: pages ? "https://mumma6.github.io" : "https://stato-docs.moarte6.workers.dev",
     logo: "/stato-mark.svg",
+    release: release
+      ? { channel: "release", package: "stato-docs", version: release }
+      : { channel: "preview", package: "stato-docs" },
     projectLink: { label: "GitHub", url: "https://github.com/Mumma6/stato" },
   },
   verification: {
@@ -18,58 +24,16 @@ export default {
     "/guides/effect-references/": "Set up Effect references",
     "/guides/rpc/": "RPC references",
   },
-  navigation: [
-    {
-      title: "Get started",
-      pages: [
-        "/",
-        "/guides/getting-started/",
-        "/guides/change-an-api-contract/",
-        "/guides/",
-        "/guides/features/",
-      ],
-    },
-    {
-      title: "Write and organize",
-      pages: ["/guides/writing/", "/guides/components/", "/guides/reading/"],
-    },
-    {
-      title: "Configure and publish",
-      pages: [
-        "/guides/configuration/",
-        "/guides/customization/",
-        "/guides/publishing/",
-        "/guides/cli/",
-        "/guides/troubleshooting/",
-      ],
-    },
-    {
-      title: "Effect integrations",
-      pages: [
-        "/guides/effect-references/",
-        "/guides/document-an-effect-api/",
-        "/guides/schema-references/",
-        "/guides/http-api/",
-        "/guides/rpc/",
-        "/guides/verified-examples/",
-      ],
-    },
-    {
-      title: "Generated references",
-      pages: [
-        "@ref/schema:StatoConfig",
-        "@ref/schema:PageMetadata",
-        "@ref/schema:Invite",
-        "@ref/http-api:UsersApi",
-        "@ref/schema:User",
-        "@ref/schema:CreateUser",
-        "@ref/schema:UserNotFound",
-        "@ref/rpc:UsersRpc",
-        "@ref/schema:ReaderSettings",
-        "/reference/greeting/",
-      ],
-    },
+  navigation: { directoryMetadata: "nav.json", unlisted: "error" },
+  entryPoints: [
+    { title: "Start a Markdown site", target: "/guides/getting-started/" },
+    { title: "Migrate a docs site", target: "/guides/migrate/" },
+    { title: "Use a workspace Schema", target: "/guides/workspace-schema/" },
+    { title: "Configuration reference", target: "/guides/configuration/" },
+    { title: "Resolve links and preserve URLs", target: "/guides/writing/" },
+    { title: "Troubleshooting", target: "/guides/troubleshooting/" },
   ],
+  base: pages ? "/stato/" : "/",
   themePicker: true,
   contentDir: "content",
   styles: ["styles/landing.css"],

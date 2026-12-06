@@ -169,3 +169,63 @@ it("recovers a reader's intended section and keeps unrelated operations and lite
     assert.isEmpty(searchDocuments(entries, query))
   }
 })
+
+it("ranks qualified names and call spellings while preserving exact declaration targets", () => {
+  const entries = [
+    {
+      id: "prose",
+      title: "Usage",
+      url: "/usage/",
+      description: "Run FlowmarkClient workflows",
+      text: "Call setProperties() after a workflow.",
+      headings: [],
+    },
+    {
+      id: "method",
+      title: "setProperties",
+      url: "/methods/set-properties/",
+      description: "Update an entry",
+      text: "Keep properties current.",
+      headings: [],
+      symbols: ["FlowmarkClient.setProperties"],
+    },
+    {
+      id: "other",
+      title: "OtherClient.setProperties",
+      url: "/other/",
+      description: "",
+      text: "setProperties",
+      headings: [],
+      symbols: ["OtherClient.setProperties"],
+    },
+    {
+      id: "schema",
+      title: "WorkflowFailure",
+      url: "/workflow-failure/",
+      description: "Failure reason",
+      text: "retryable",
+      headings: [
+        {
+          title: "Overview",
+          url: "/workflow-failure/#overview",
+          declarations: [{ id: "field-retryable", name: "retryable", detail: "Optional boolean" }],
+        },
+      ],
+    },
+  ]
+
+  Array.forEach(
+    ["setProperties", "setProperties()", "setProperties<T>()", "FlowmarkClient.setProperties()"],
+    (query) => {
+      assert.strictEqual(searchDocuments(entries, query)[0]?.url, "/methods/set-properties/")
+    },
+  )
+
+  assert.strictEqual(searchDocuments(entries, "OtherClient.setProperties")[0]?.url, "/other/")
+  assert.strictEqual(searchDocuments(entries, "WorkflowFailure")[0]?.url, "/workflow-failure/")
+  assert.strictEqual(
+    searchDocuments(entries, "retryable")[0]?.url,
+    "/workflow-failure/#field-retryable",
+  )
+  assert.strictEqual(searchDocuments(entries, "after a workflow")[0]?.url, "/usage/")
+})

@@ -2,6 +2,7 @@ import { Array, Data, HashMap, HashSet, Option, pipe, Result, Struct } from "eff
 import type { Document, DocumentLink } from "./Document.js"
 import type { Diagnostic } from "./DocumentIndex.js"
 import type { IndexOptions } from "./IndexOptions.js"
+import { documentAnchorsFor } from "./PublicAnchors.js"
 
 class InvalidTarget extends Data.TaggedError("InvalidTarget")<{ readonly message: string }> {}
 
@@ -132,9 +133,8 @@ export const resolveLink = (
 
     const markdown = decoded.path.endsWith(".md")
 
-    const parent = markdown
-      ? `/${pipe(document.source.split("/"), Array.dropRight(1), Array.join("/"))}/`
-      : document.route
+    const sourceParent = `/${pipe(document.source.split("/"), Array.dropRight(1), Array.join("/"))}/`
+    const parent = markdown ? sourceParent : document.route
 
     const resolved =
       decoded.path === "" ? document.route : yield* normalizePath(decoded.path, parent)
@@ -152,14 +152,41 @@ export const resolveLink = (
         return resolved
       })
       if (!Array.contains(options.assets ?? [], resource)) {
+        const alternatives =
+          !markdown && !link.image && /^[.]\.?\//.test(decoded.path)
+            ? Array.flatMap(
+                [
+                  `${decoded.path.replace(/\/$/, "")}.md`,
+                  `${decoded.path.replace(/\/$/, "")}/index.md`,
+                ],
+                (candidate) => {
+                  return Result.match(normalizePath(candidate, sourceParent), {
+                    onFailure: () => {
+                      return []
+                    },
+                    onSuccess: (source) => {
+                      const page = Option.getOrUndefined(HashMap.get(bySource, source.slice(1)))
+
+                      return page === undefined || page.metadata.draft
+                        ? []
+                        : [`${candidate}${suffix}`]
+                    },
+                  })
+                },
+              )
+            : []
+        const suggestion = alternatives.length === 1 ? alternatives[0] : undefined
+        const baseMessage = `Resolved relative to the ${markdown ? "source file" : "public route"} as "${markdown ? resolved : route}". The target does not exist in published documents or public assets.`
+        const issue = diagnostic(
+          link.image || (/\.[^/]+$/.test(resolved) && !markdown) ? "asset" : "link",
+          suggestion === undefined
+            ? baseMessage
+            : `${baseMessage} Use "${suggestion}" for the source-relative document.`,
+        )
+
         return {
           link,
-          diagnostics: [
-            diagnostic(
-              link.image || (/\.[^/]+$/.test(resolved) && !markdown) ? "asset" : "link",
-              "The target does not exist in published documents or public assets.",
-            ),
-          ],
+          diagnostics: [suggestion === undefined ? issue : { ...issue, suggestion }],
         }
       }
 
@@ -171,20 +198,7 @@ export const resolveLink = (
 
     const page = destination.value
 
-    const anchors = HashSet.fromIterable([
-      "content",
-      ...(page.metadata.layout === "landing" ? [] : ["sidebar"]),
-      "top",
-      ...Array.flatMap(page.headings, (heading) => {
-        return [heading.id, ...(heading.aliases ?? [])]
-      }),
-      ...(page.metadata.layout !== "landing" &&
-      Array.some(page.headings, (heading) => {
-        return heading.level === 2 || heading.level === 3
-      })
-        ? ["toc"]
-        : []),
-    ])
+    const anchors = HashSet.fromIterable(documentAnchorsFor(page))
 
     return {
       link: {

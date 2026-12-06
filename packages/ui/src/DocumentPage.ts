@@ -1,6 +1,7 @@
 import {
   Document,
-  NavigationEntry,
+  NavigationNode,
+  PageLink,
   PageNavigation,
   RelatedDocument,
   SiteIdentity,
@@ -32,7 +33,8 @@ export const DocumentPage = Html.component({
     search: Schema.optionalKey(Schema.Boolean),
     markdownHref: Schema.optionalKey(Schema.String),
     base: Schema.String,
-    sidebar: Schema.Array(NavigationEntry),
+    sidebar: Schema.Array(NavigationNode),
+    shortcuts: Schema.optionalKey(Schema.Array(PageLink)),
     navigation: Schema.optionalKey(PageNavigation),
     linkedFrom: Schema.optionalKey(Schema.Array(RelatedDocument)),
   }),
@@ -80,6 +82,15 @@ export const DocumentPage = Html.component({
       html.header.class("stato-header").children(
         SiteBrand(html, html.props),
         ProjectLink(html, html.props.identity),
+        html.props.shortcuts &&
+          html.props.shortcuts.length > 0 &&
+          html.nav.attrs({ class: "stato-shortcuts", "aria-label": "Shortcuts" }).children(
+            Array.map(html.props.shortcuts, (shortcut) => {
+              return html.a
+                .attrs({ href: `${html.props.base}${shortcut.route.slice(1)}` })
+                .children(shortcut.title)
+            }),
+          ),
         landing &&
           next &&
           html.a
@@ -112,6 +123,12 @@ export const DocumentPage = Html.component({
                 current: document.route,
               }),
             landing ? html.header.class("stato-landing-intro").children(title) : title,
+            document.tocTitleId &&
+              html.span.attrs({
+                id: document.tocTitleId,
+                "aria-hidden": "true",
+                class: "stato-anchor-alias",
+              }),
             !landing &&
               tableOfContents.length > 0 &&
               TableOfContents(html, {
@@ -136,6 +153,7 @@ export const DocumentPage = Html.component({
                       document,
                       body: body.document,
                       highlights: body.highlights ?? [],
+                      diagrams: body.diagrams ?? [],
                       embeddings: body.embeddings ?? [],
                     })
                   },

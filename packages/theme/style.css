@@ -98,6 +98,18 @@ a:hover {
 .stato-brand span {
   color: var(--stato-accent);
 }
+.stato-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stato-space-2) var(--stato-space-4);
+  font-size: 0.9rem;
+}
+.stato-shortcuts a {
+  color: var(--stato-muted);
+}
+.stato-shortcuts a:hover {
+  color: var(--stato-text);
+}
 .stato-header-label {
   color: var(--stato-muted);
   padding-left: var(--stato-space-6);
@@ -259,6 +271,10 @@ button {
 }
 .stato-sidebar-compact,
 .stato-sidebar-toggle,
+.stato-anchor-alias {
+  display: block;
+  scroll-margin-block-start: var(--stato-space-4);
+}
 .stato-toc-inline {
   display: none;
 }
@@ -312,7 +328,7 @@ button {
   padding-inline-start: var(--stato-space-2);
 }
 .stato-sidebar li {
-  padding-inline-start: calc(var(--stato-nav-depth, 0) * var(--stato-space-3));
+  min-inline-size: 0;
 }
 .stato-sidebar a,
 .stato-nav-group,
@@ -1063,4 +1079,16 @@ pre:focus-visible {
   cursor: pointer;
   font-size: var(--stato-small-size);
   color: var(--stato-muted);
+}
+
+.stato-diagram {
+  margin-inline: 0;
+}
+.stato-diagram-scroll {
+  overflow: auto;
+  max-inline-size: 100%;
+}
+.stato-diagram-scroll img {
+  display: block;
+  max-inline-size: none;
 }

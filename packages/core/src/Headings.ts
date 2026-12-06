@@ -1,13 +1,30 @@
 import { Array, HashSet, Iterable, Option, pipe } from "effect"
 import type { Heading } from "./Document.js"
 
+export const reservedPageAnchors = ["content", "sidebar", "toc", "top"] as const
+
+export const anchorIdPattern = /^[\p{L}\p{M}\p{N}_-]+$/u
+
 export const allocateHeadings = (
   headings: ReadonlyArray<{ readonly text: string; readonly level: number }>,
+  pins: ReadonlyArray<string | undefined> = [],
+  extraAnchors: ReadonlyArray<string> = [],
 ): ReadonlyArray<Heading> => {
   return Array.mapAccum(
     headings,
-    HashSet.make("content", "sidebar", "toc", "top"),
-    (used, heading) => {
+    HashSet.fromIterable([
+      ...reservedPageAnchors,
+      ...extraAnchors,
+      ...Array.filter(pins, (id) => {
+        return id !== undefined
+      }),
+    ]),
+    (used, heading, index) => {
+      const pinned = pins[index]
+
+      if (pinned !== undefined) {
+        return [used, { ...heading, id: pinned }]
+      }
       const stem =
         heading.text
           .normalize("NFC")

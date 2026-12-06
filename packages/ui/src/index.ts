@@ -18,7 +18,7 @@ export {
   WriteClipboard,
 } from "./CopyCode.js"
 export { DocumentPage } from "./DocumentPage.js"
-export { markdownFacts } from "./markdown.js"
+export { headingNodes, markdownFacts } from "./markdown.js"
 export { Sidebar, TableOfContents } from "./Navigation.js"
 export { NotFoundPage } from "./NotFoundPage.js"
 export { Breadcrumbs, Pagination } from "./ReadingNavigation.js"
