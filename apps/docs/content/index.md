@@ -7,26 +7,15 @@ order: 0
 
 [Get started](./guides/getting-started.md) [Explore the docs](./guides/index.md)
 
-::::Tabs{label="Explore a guide and its response schema"}
-:::Tab{title="Guide"}
+:::Callout{title="Effect code"}
 
-**Search the directory**
-
-Find a profile by name. Pass a search term to get a list of matches, or leave it out to browse the directory.
-
-```http
-GET /users?search=Ada
+```ts source="fixtures/invite.ts"
 ```
 
-[View the API reference](@ref/http-api:UsersApi#get-users)
-:::
-:::Tab{title="Response schema"}
+**Generated reference**
 
-::Schema{ref="schema:User"}
-
-[Explore the full schema](@ref/schema:User)
+::Schema{ref="schema:Invite"}
 :::
-::::
 
 ## A place for your guides {#write-preview-publish}
 

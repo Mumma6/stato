@@ -6,7 +6,7 @@ Write your guides in Markdown. Generate technical references directly from your 
 
 [Get started](https://stato-docs.moarte6.workers.dev/guides/getting-started/) · [Explore a generated API](https://stato-docs.moarte6.workers.dev/reference/users-api/) · [Browse the examples](examples/)
 
-[![A Markdown guide to searching the directory beside the generated response schema with its id and name fields](apps/docs/media/stato-landing.jpg)](https://stato-docs.moarte6.workers.dev/)
+[![An Effect Schema and the reference Stato generates from it, showing the name length rule and allowed roles](apps/docs/media/stato-landing.jpg)](https://stato-docs.moarte6.workers.dev/)
 
 ## Start a documentation site
 

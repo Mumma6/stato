@@ -51,10 +51,8 @@
 .stato-header a:hover {
   text-decoration: underline;
 }
-/* The landing uses the same article and tab components as the documentation. */
 .stato-landing {
   --violet-ink: #21172e;
-  --violet-paper: #ece2ff;
   --mint: #c1ffbd;
   --hero-inset: clamp(1.35rem, 4vw, 3.75rem);
   background: light-dark(#f8f6fa, #151219);
@@ -150,11 +148,12 @@
 .stato-landing-article > .stato-prose > div > p:first-child a:focus-visible {
   outline-color: white;
 }
-.stato-landing [data-stato-tabs] {
+.stato-landing-article > .stato-prose > div > .stato-callout {
   grid-area: preview;
   align-self: center;
   min-width: 0;
-  margin: 3rem var(--hero-inset) 3rem 0;
+  margin: clamp(2rem, 3.5vw, 3rem) var(--hero-inset) clamp(2rem, 3.5vw, 3rem) 0;
+  padding: clamp(0.85rem, 1.8vw, 1.5rem);
   border: 1px solid #ad8ac0;
   border-radius: 0.85rem;
   background: var(--stato-bg);
@@ -163,51 +162,49 @@
     10px 12px 0 #62487e,
     0 1.5rem 3rem #180c2955;
 }
-.stato-landing .stato-tabs {
+.stato-landing .stato-callout-title,
+.stato-landing .stato-callout > p:has(> strong) {
+  color: var(--stato-text);
+  font-size: 0.93rem;
+  font-weight: 750;
+}
+.stato-landing .stato-callout > p:has(> strong) {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0.85rem 0 0.45rem;
+}
+.stato-landing .stato-callout > p:has(> strong)::before {
+  content: "↓" / "";
+  display: grid;
+  place-items: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  color: var(--stato-accent);
+  background: var(--stato-accent-soft);
+}
+.stato-landing .stato-callout .stato-code-block {
   margin: 0;
-  border: 0;
-  border-radius: inherit;
 }
-.stato-landing [role="tablist"] {
-  gap: 0.15rem;
-  background: light-dark(#f4eff9, #241d2c);
-  padding: 0.65rem 0.75rem;
+.stato-landing .stato-callout .stato-code-block pre {
+  padding: 0.65rem 0.85rem;
+  font-size: clamp(0.75rem, 1.1vw, 0.9rem);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
-.stato-landing [role="tab"] {
-  padding: 0.45rem 0.85rem;
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-.stato-landing [role="tab"][aria-selected="true"] {
-  background: var(--violet-paper);
-  color: var(--violet-ink);
-}
-.stato-landing .stato-tab-panel,
-.stato-landing .stato-tab-fallback {
-  padding: clamp(1rem, 2.3vw, 2.1rem);
-}
-.stato-landing .stato-tab-panel p,
-.stato-landing .stato-tab-fallback p {
-  margin-block: 0 1rem;
-}
-.stato-landing .stato-tab-panel p:last-child,
-.stato-landing .stato-tab-fallback p:last-child {
-  margin-block-end: 0;
-}
-.stato-landing .stato-tab-panel > div > p > strong,
-.stato-landing .stato-tab-fallback > p > strong {
-  font-size: clamp(1.45rem, 2.5vw, 2.1rem);
-  letter-spacing: -0.05em;
-}
-.stato-landing [data-stato-tabs] .stato-code-block {
-  margin-block: 1.2rem;
-}
-.stato-landing [data-stato-tabs] .stato-schema-embed {
+.stato-landing .stato-callout .stato-schema-embed {
   margin: 0;
   padding: 0;
   border: 0;
+  background: transparent;
 }
-/* Keep the preview to the field list. The linked reference provides the full explanation. */
+.stato-landing .stato-schema-embed-title {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+/* Show the generated fields here and link to the full reference. */
 .stato-landing .stato-schema-embed .stato-reference > :not(section),
 .stato-landing .stato-schema-embed section:not(:has(.stato-reference-fields)),
 .stato-landing .stato-schema-embed section > :not(.stato-reference-fields),
@@ -219,24 +216,34 @@
   margin: 0;
 }
 .stato-landing .stato-schema-embed .stato-reference-field {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  padding: 0.65rem 0.85rem;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  padding: 0.55rem 0.75rem;
+}
+.stato-landing .stato-schema-embed .stato-reference-field:first-of-type {
+  border-top: 0;
 }
 .stato-landing .stato-schema-embed .stato-reference-field pre {
   margin: 0;
   padding: 0;
   background: transparent;
   border: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
-.stato-landing .stato-schema-embed .stato-reference-field-header {
-  align-items: center;
+.stato-landing .stato-schema-embed .stato-reference-field ul {
+  grid-column: 1 / -1;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  color: var(--stato-muted);
+  font-size: var(--stato-small-size);
 }
-.stato-landing .stato-schema-embed + p {
-  margin-top: 1.25rem;
+.stato-landing .stato-schema-embed .stato-reference-field li {
+  margin: 0;
+  padding: 0;
 }
 .stato-landing-article > .stato-prose > div > h2 {
   margin: clamp(2.4rem, 4vw, 4rem) 0 0;
@@ -294,7 +301,7 @@
   .stato-landing-article > .stato-prose > div > p:first-child {
     padding: 1.3rem var(--hero-inset) 0;
   }
-  .stato-landing [data-stato-tabs] {
+  .stato-landing-article > .stato-prose > div > .stato-callout {
     margin: 2rem var(--hero-inset) 2.3rem;
   }
 }
