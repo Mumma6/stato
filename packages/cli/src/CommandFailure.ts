@@ -4,7 +4,7 @@ import { CliError } from "effect/cli"
 const ExpectedBuildFailures = Schema.Struct({
   errors: Schema.Array(
     Schema.Struct({
-      _tag: Schema.Literals(["ContentError", "InvalidDocumentIndex"]),
+      _tag: Schema.Literals(["ContentError", "InvalidDocumentIndex", "InvalidSchemaExamples"]),
       plugin: Schema.Literal("stato"),
       message: Schema.String,
     }),

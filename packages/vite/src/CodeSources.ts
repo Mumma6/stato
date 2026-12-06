@@ -4,7 +4,7 @@ import { Array, Effect, FileSystem, HashMap, Match, Option, Schema } from "effec
 import type { Markdown } from "effect/ui/html"
 import { ContentError } from "./content.js"
 import type { RenderablePage } from "./render.js"
-import { verifySchemaExample } from "./SchemaExample.js"
+import { InvalidSchemaExamples, verifySchemaExample } from "./SchemaExample.js"
 
 const SourceMetadata = Schema.Struct({
   source: Schema.String,
@@ -224,7 +224,7 @@ export const loadCodeSources = Effect.fn("stato.loadCodeSources")(function* (
   )
 
   if (!development) {
-    yield* Effect.forEach(
+    yield* Effect.validate(
       requests,
       ({ owner, source, reference, file }) => {
         return reference === undefined
@@ -238,6 +238,10 @@ export const loadCodeSources = Effect.fn("stato.loadCodeSources")(function* (
             )
       },
       { discard: true },
+    ).pipe(
+      Effect.mapError((diagnostics) => {
+        return new InvalidSchemaExamples({ diagnostics })
+      }),
     )
   }
 

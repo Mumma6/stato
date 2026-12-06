@@ -15,7 +15,9 @@ An empty JSON fence can display a file and validate its encoded input against a 
 
 The `source` path is relative to the project root. `verify` takes the Schema's stable identity, without a fragment. Stato reads the file once and uses the same text for validation, HTML and Markdown. The Schema decoder must run without application services. This check needs no separate test runner.
 
-`stato check` and `stato build` reject malformed JSON, unpublished or missing Schema selections, and values that fail the decoder. The diagnostic identifies the guide and JSON file, and includes the field path when the Schema reports one. Run `stato check --json` in CI for a structured diagnostic. The dev server keeps showing the example while you edit the contract or request. [Try the contract-change walkthrough](./change-an-api-contract.md).
+`stato check` and `stato build` report malformed JSON, missing or unpublished Schema selections, and decoder failures for all loaded examples in one run. The dev server keeps showing the example while you edit the contract or request. [Try the contract-change walkthrough](./change-an-api-contract.md).
+
+Run `stato check --json` in CI. Each failing example has a diagnostic with the guide in `source`, the file it displays in `exampleFile`, and the selected Schema in `reference`. The `issues` array lists each Schema error with its message and path. For example, `["readers", 0, "name"]` points to the first reader's name. A root-level error has an empty path. A failure before decoding, such as malformed JSON, has no field issues.
 
 ## Verify what readers copy
 

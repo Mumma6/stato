@@ -1,8 +1,9 @@
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
-import { Array, Effect, Option } from "effect"
+import { Array, Effect, Option, Schema } from "effect"
 import { createServer } from "vite"
 import { compileSite, stato } from "../src/index.js"
+import { verifySchemaExample } from "../src/SchemaExample.js"
 import { fixture, testLayer, windowFor } from "./fixtures.js"
 
 const fence = (source = "snippets/greeting.ts", value = "") => {
@@ -143,14 +144,44 @@ it.effect(
       const failure = yield* compileSite(root).pipe(Effect.flip)
 
       expect(failure).toMatchObject({
-        source: "content/index.md",
-        code: "stato.example-schema-reference",
+        diagnostics: [
+          {
+            source: "content/index.md",
+            exampleFile: json,
+            reference,
+            code: "stato.example-schema-reference",
+            issues: [],
+          },
+        ],
       })
       expect(failure.message).toContain(json)
       expect(failure.message).toContain(reference)
     }).pipe(Effect.provide(testLayer))
   },
 )
+
+it.effect("keeps all Schema issue paths and preserves array indices as numbers", () => {
+  return Effect.gen(function* () {
+    const schema = Schema.Struct({
+      readers: Schema.Array(Schema.Struct({ name: Schema.String })),
+      active: Schema.Boolean,
+    })
+    const failure = yield* verifySchemaExample(
+      "content/readers.md",
+      "requests/readers.json",
+      "@ref/schema:Readers",
+      '{"readers":[{"name":1},{"name":2}],"active":"yes"}',
+      Option.some(schema),
+    ).pipe(Effect.flip)
+
+    expect(failure.code).toBe("stato.example-schema")
+    expect(
+      Array.map(failure.issues, (issue) => {
+        return issue.path
+      }),
+    ).toEqual([["readers", 0, "name"], ["readers", 1, "name"], ["active"]])
+  })
+})
 
 it.live(
   "recovers after a missing source is created and reloads a symlink target",

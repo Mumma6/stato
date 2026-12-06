@@ -1,8 +1,30 @@
 import { InvalidDocumentIndex } from "@stato/core"
-import { ContentError, compileSite } from "@stato/vite"
+import { ContentError, compileSite, InvalidSchemaExamples } from "@stato/vite"
 import { Array, Console, Effect, Path, Result } from "effect"
 import { Command, Flag } from "effect/cli"
 import { commandFailure } from "./CommandFailure.js"
+
+const diagnosticsFor = (error: Effect.Error<ReturnType<typeof compileSite>>, root: string) => {
+  if (error instanceof InvalidSchemaExamples) {
+    return error.diagnostics
+  }
+
+  if (error instanceof InvalidDocumentIndex) {
+    return Array.map(error.diagnostics, (issue) => {
+      return { ...issue, code: `stato.${issue.kind}` }
+    })
+  }
+
+  if (error instanceof ContentError) {
+    const { code, detail, source, line } = error
+
+    return [
+      { code: code ?? "stato.content", source, detail, ...(line === undefined ? {} : { line }) },
+    ]
+  }
+
+  return [{ code: "stato.content", source: root, detail: error.message }]
+}
 
 export const makeCheckCommand = (root: Flag.Flag<string>) => {
   return Command.make(
@@ -26,26 +48,9 @@ export const makeCheckCommand = (root: Flag.Flag<string>) => {
       const error = result.failure
 
       if (json) {
-        const diagnostics =
-          error instanceof InvalidDocumentIndex
-            ? Array.map(error.diagnostics, (issue) => {
-                return { ...issue, code: `stato.${issue.kind}` }
-              })
-            : [
-                {
-                  code:
-                    error instanceof ContentError
-                      ? (error.code ?? "stato.content")
-                      : "stato.content",
-                  source: error instanceof ContentError ? error.source : root,
-                  detail: error instanceof ContentError ? error.detail : error.message,
-                  ...(error instanceof ContentError && error.line !== undefined
-                    ? { line: error.line }
-                    : {}),
-                },
-              ]
-
-        yield* Console.log(JSON.stringify({ ok: false, diagnostics }, null, 2))
+        yield* Console.log(
+          JSON.stringify({ ok: false, diagnostics: diagnosticsFor(error, root) }, null, 2),
+        )
       }
 
       return yield* commandFailure("check", path.resolve(root))(error)

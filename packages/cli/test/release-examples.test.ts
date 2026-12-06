@@ -127,6 +127,7 @@ const verifyExample = Effect.fn("test.verifyReleaseExample")(function* (
   if (example === "effect-http-api") {
     const contract = path.join(root, "definitions/catalog-api.ts")
     const request = path.join(root, "requests/register-reader.json")
+    const secondRequest = path.join(root, "requests/register-student.json")
     yield* checkRegistration(root, 2)
     yield* fileSystem.copy(
       path.join(root, "presentation/stato.config.ts"),
@@ -144,24 +145,42 @@ const verifyExample = Effect.fn("test.verifyReleaseExample")(function* (
       options.replace('"*.ts"', '"*.ts", "presentation/**/*.ts"'),
     )
     yield* runProcess(root, manager, ["run", "typecheck"])
+    yield* fileSystem.writeFileString(secondRequest, '{"name":"Jo"}\n')
+    yield* fileSystem.writeFileString(
+      path.join(root, "content/register-student.md"),
+      [
+        "---",
+        "title: Register a student",
+        "---",
+        "",
+        '```json source="requests/register-student.json" verify="@ref/schema:RegisterReader"',
+        "```",
+      ].join("\n"),
+    )
     const previous = yield* fileSystem.readFileString(contract)
     const original = previous.replace("isMinCodePoints(2)", "isMinCodePoints(3)")
     yield* fileSystem.writeFileString(contract, original)
     const check = yield* runProcess(root, manager, ["run", "check", "--", "--json"], 1)
-    assert.include(check, '"code": "stato.example-schema"')
-    assert.include(check, "content/register.md")
-    assert.include(check, "requests/register-reader.json")
-    assert.include(check, '["name"]'.replaceAll('"', '\\"'))
+    assert.strictEqual(check.match(/"code": "stato.example-schema"/g)?.length, 2)
+    assert.include(check, '"source": "content/register.md"')
+    assert.include(check, '"source": "content/register-student.md"')
+    assert.include(check, '"exampleFile": "requests/register-reader.json"')
+    assert.include(check, '"exampleFile": "requests/register-student.json"')
+    assert.strictEqual(check.match(/"reference": "@ref\/schema:RegisterReader"/g)?.length, 2)
+    assert.strictEqual(check.match(/"path": \[\s*"name"\s*\]/g)?.length, 2)
     const stale = yield* runProcess(root, manager, ["run", "build"], 1)
     assert.include(stale, "requests/register-reader.json")
+    assert.include(stale, "requests/register-student.json")
     assert.include(stale, "at least 3 code points")
 
     yield* fileSystem.writeFileString(request, '{"name":\n')
     const malformed = yield* runProcess(root, manager, ["run", "check", "--", "--json"], 1)
     assert.include(malformed, '"code": "stato.example-json"')
     assert.include(malformed, "requests/register-reader.json")
+    assert.include(malformed, '"code": "stato.example-schema"')
 
     yield* fileSystem.writeFileString(request, '{"name":"Ada"}\n')
+    yield* fileSystem.writeFileString(secondRequest, '{"name":"Jon"}\n')
     yield* runProcess(root, manager, ["run", "check", "--", "--json"])
     yield* runProcess(root, manager, ["run", "build"])
     yield* checkRegistration(root, 3)
