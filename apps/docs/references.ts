@@ -4,7 +4,7 @@ import { Invite } from "./fixtures/invite.js"
 import { CreateUser, NotFound, User, UsersApi } from "./fixtures/user-api.js"
 import { ReaderSettings, UsersRpc } from "./fixtures/user-rpc.js"
 
-/** References are derived from Stato's actual public definitions. */
+/** Publish the framework schemas and the examples selected for this documentation site. */
 export default {
   rpcs: [
     {
@@ -36,6 +36,7 @@ export default {
       description: "Name and role accepted by the invitation form.",
       route: "/reference/invite/",
       schema: Invite,
+      guide: "/guides/effect-references/",
     },
 
     {
@@ -43,15 +44,23 @@ export default {
       title: "Reader settings",
       route: "/reference/reader-settings/",
       schema: ReaderSettings,
-      guide: "/guides/rpc/",
+      guide: "/guides/configuration-references/",
       order: 8,
     },
-    { name: "User", title: "User", route: "/reference/user/", schema: User, order: 4 },
+    {
+      name: "User",
+      title: "User",
+      route: "/reference/user/",
+      schema: User,
+      guide: "/guides/document-an-effect-api/",
+      order: 4,
+    },
     {
       name: "CreateUser",
       title: "CreateUser",
       route: "/reference/create-user/",
       schema: CreateUser,
+      guide: "/guides/document-an-effect-api/",
       order: 5,
     },
     {
@@ -60,6 +69,7 @@ export default {
       description: "The declared error returned when a user lookup fails.",
       route: "/reference/user-not-found/",
       schema: NotFound,
+      guide: "/guides/document-an-effect-api/",
       order: 6,
     },
     {

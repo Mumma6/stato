@@ -20,12 +20,13 @@ export default {
   navigationTitles: {
     "/": "Home",
     "/guides/": "Guides by task",
-    "/guides/effect-references/": "Choose a reference",
+    "/guides/effect-references/": "How Effect references work",
     "/guides/rpc/": "RPC references",
   },
   navigation: { directoryMetadata: "nav.json", unlisted: "error" },
   entryPoints: [
     { title: "Start a Markdown site", target: "/guides/getting-started/" },
+    { title: "How Effect references work", target: "/guides/effect-references/" },
     { title: "Document an Effect API", target: "/guides/document-an-effect-api/" },
     { title: "Document a TypeScript library", target: "/guides/typescript-references/" },
     { title: "Migrate a docs site", target: "/guides/migrate/" },

@@ -7,7 +7,7 @@ order: 1
 ## Choose a starting point {#build-your-first-site}
 
 - [Start a Markdown site](./getting-started.md). Add a page and open the built site locally.
-- [Connect an Effect application](./document-an-effect-api.md). Follow a link from an authored guide to the request fields for an HTTP operation.
+- [See how Effect references work](./effect-references.md). Follow one Schema from its source file to the generated page.
 - [Document a TypeScript library](./typescript-references.md). Publish an exported function’s signature and JSDoc.
 - [Migrate an existing site](./migrate.md). Compare old bookmarks with the new routes and heading IDs.
 - [Use the docs from an editor or agent](./reading.md#read-a-page-as-markdown). Find the release label and retrieve a guide or generated contract as Markdown.
@@ -21,7 +21,7 @@ order: 1
 
 ## Document your Effect app
 
-Follow [Document an Effect API](./document-an-effect-api.md) for a complete example, or use the [Effect integration overview](./effect-references.md) to choose a starting point.
+Follow [Document an Effect API](./document-an-effect-api.md) to connect your own contracts. To look up the definitions this site uses, see [where the examples come from](./effect-references.md#where-the-examples-on-this-site-come-from).
 
 - [Schema references](./schema-references.md), static embeds and optional reader validation.
 - [HttpApi references](./http-api.md), OpenAPI downloads and optional requests.

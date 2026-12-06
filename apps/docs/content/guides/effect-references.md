@@ -1,58 +1,78 @@
 ---
-title: Effect integration overview
-description: Turn the Effect definitions you already maintain into reference pages alongside your guides.
+title: How Effect references work
+description: Follow an Effect Schema from its source file through Stato's reference selection to the published page, and find the source of each example on this site.
 order: 4
 ---
 
 ## Start with a definition you already have
 
-Keep explanations and examples in Markdown. Start with one Effect definition that readers need to understand, such as a Schema for a request payload. Stato generates its reference page on each build, so readers see the fields and checks from the same Schema your app uses.
+A Schema is a TypeScript value you define with Effect. It describes the data your application accepts or produces, including fields, types and validation rules. In Stato, you select the definitions you want to publish. The build reads those definitions and generates reference pages alongside the guides you write in Markdown.
 
-:::Card{title="Document an Effect API from start to finish" href="/guides/document-an-effect-api/"}
-Use a real HttpApi contract and its Schemas to build connected references and an authored usage guide.
-:::
+### 1. Find the definition in your code
 
-| You have                                         | Start here                                                                       |
-| ------------------------------------------------ | -------------------------------------------------------------------------------- |
-| A Schema for a payload, a model or a typed error | [Generate a Schema reference and embed it in a guide](./schema-references.md).   |
-| An HttpApi contract                              | [Document operations on one API page and download OpenAPI JSON](./http-api.md).  |
-| An RPC group                                     | [Document procedures and export OpenRPC](./rpc.md).                              |
-| A retained Schema passed to `Config.schema`      | [Document the configuration's declared fields](./configuration-references.md).   |
-| Exported TypeScript functions and types          | [Publish signatures and JSDoc for a library module](./typescript-references.md). |
-| Examples readers should be able to copy          | [Check selected examples against your code](./verified-examples.md).             |
+The homepage uses `Invite`, a small example declared in this site's `fixtures/invite.ts`. In your project, start with a Schema your app already exports.
+
+```ts source="fixtures/invite.ts"
+```
+
+### 2. Select it for publication
+
+In a [Stato project with reference support](#install-reference-support), create `references.ts` next to `stato.config.ts`. If you are following along, save the file above as `fixtures/invite.ts`.
+
+```ts
+import type { References } from "stato-docs/references"
+import { Invite } from "./fixtures/invite.js"
+
+export default {
+  schemas: [
+    { name: "Invite", title: "Invite", route: "/reference/invite/", schema: Invite },
+  ],
+} satisfies References
+```
+
+In `stato.config.ts`, add `references: "references.ts"` to your existing config object. Stato loads that module and follows its imports. Here, `schema: Invite` tells Stato which value to read, `name` gives the selection a stable identity and `route` sets the page URL.
 
 ## How the references are generated
 
-Effect owns the Schema representations and OpenAPI/OpenRPC conversion. For example, the [Create a user operation](@ref/http-api:UsersApi#post-users) links to the [Schema for its request body](@ref/schema:CreateUser). Readers can check which fields to send, then return to the guide. API clients and tools can read the [OpenAPI document](/reference/users-api/openapi.json) from the same build.
+Run `npm run build` and `npm run preview` to see the result at `/reference/invite/`. Stato reads the Schema through Effect's representation API. In the [generated Invite reference](@ref/schema:Invite), `name` is a required string with minimum length 2, and `role` accepts `"reader"` or `"editor"`. Change the length in the Schema and rebuild. The page and any guide that embeds it pick up the new rule from the same definition.
+
+The same selection file can contain `apis` for HttpApi contracts and `rpcs` for RPC groups. Stato uses Effect's OpenAPI and OpenRPC converters to generate their references and downloads. An operation shows the schemas declared in its contract. To give a named Schema its own page, also select it in `schemas`. For example, [Create a user](@ref/http-api:UsersApi#post-users) links to the separately selected [CreateUser Schema](@ref/schema:CreateUser).
+
+## Where the examples on this site come from
+
+Most of the Effect contracts on this site are examples kept in the docs workspace. The Stato configuration references come from the framework's own definitions. The site's [reference selection](https://github.com/Mumma6/stato/blob/main/apps/docs/references.ts) imports both.
+
+| What you see                                                                                                                                     | Where it comes from                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Invite](@ref/schema:Invite), also embedded on the homepage                                                                                      | [`fixtures/invite.ts`](https://github.com/Mumma6/stato/blob/main/apps/docs/fixtures/invite.ts) declares the fields and their checks.                                                                                                                                                                                           |
+| [Users API](@ref/http-api:UsersApi), [CreateUser](@ref/schema:CreateUser), [User](@ref/schema:User) and [UserNotFound](@ref/schema:UserNotFound) | [`fixtures/user-schema.ts`](https://github.com/Mumma6/stato/blob/main/apps/docs/fixtures/user-schema.ts) declares the data. [`fixtures/user-api.ts`](https://github.com/Mumma6/stato/blob/main/apps/docs/fixtures/user-api.ts) assigns it to HTTP requests, responses and errors, including the 404 status for `UserNotFound`. |
+| [Users RPC](@ref/rpc:UsersRpc) and [Reader settings](@ref/schema:ReaderSettings)                                                                 | [`fixtures/user-rpc.ts`](https://github.com/Mumma6/stato/blob/main/apps/docs/fixtures/user-rpc.ts) reuses the `User` and `UserNotFound` schemas in RPC procedures. It also declares the example `ReaderSettings` Schema passed to `Config.schema`.                                                                             |
+| [StatoConfig](@ref/schema:StatoConfig) and [PageMetadata](@ref/schema:PageMetadata)                                                              | [`packages/core/src/Config.ts`](https://github.com/Mumma6/stato/blob/main/packages/core/src/Config.ts) and [`PageMetadata.ts`](https://github.com/Mumma6/stato/blob/main/packages/core/src/PageMetadata.ts) define what Stato accepts in the site config and page frontmatter.                                                 |
+| [Greeting API](/reference/greeting/)                                                                                                             | The site selects [`fixtures/greeting.ts`](https://github.com/Mumma6/stato/blob/main/apps/docs/fixtures/greeting.ts) through `typescriptReferences` in [`stato.config.ts`](https://github.com/Mumma6/stato/blob/main/apps/docs/stato.config.ts). This uses TypeScript signature and JSDoc extraction.                           |
 
 ## Install reference support
 
-Stato includes Schema, HttpApi and RPC reference generation. If your project imports Effect definitions and does not already declare the compatible Effect version, add it:
+A Markdown site needs no Effect imports. Stato includes Schema, HttpApi and RPC reference generation. If you want to publish Effect definitions and your project does not already declare the [compatible Effect version](./compatibility.md), add it:
 
 ```sh
 npm install -D effect@4.2.0
 ```
 
-Follow the [Schema guide](./schema-references.md) for a complete first reference. It shows the definition, the selection in `references.ts`, the entry in `stato.config.ts` and the link from Markdown. The [HttpApi](./http-api.md) and [RPC](./rpc.md) guides add contracts to the same selection file.
-
-Static references only need the selected definitions. For an interactive reference, register your Schema or configure a test API target using the helpers exported by `stato-docs`. Install the optional tools only if you [publish TypeScript references](./typescript-references.md) or [verify marked TypeScript examples](./verified-examples.md).
-
-If you use TypeScript checking, add `references.ts`, your definition files and any browser registration modules to your [tsconfig include list](./configuration.md#check-configuration-with-typescript).
+If you type-check your docs project, add `references.ts`, your definition files and any browser registration modules to your [tsconfig include list](./configuration.md#check-configuration-with-typescript). Install the optional tools only if you [publish TypeScript references](./typescript-references.md) or [verify marked TypeScript examples](./verified-examples.md).
 
 ## Connect explanations to definitions
 
-Use stable links in Markdown:
-
-```md
-[Person](@ref/schema:Person)
-```
-
-A selected name identifies the reference independently of its route. Moving a generated page can keep authored links and navigation selections intact. Renaming a selection changes its identity. See [stable references](./rpc.md#stable-reference-links) for kinds, anchors and validation.
-
-Schema definitions can also be embedded statically. Optional Schema validation and HttpApi requests use separate browser-safe modules; they never start merely because a reference exists.
+In Markdown, use `[Invite](@ref/schema:Invite)` to link to the page or `::Schema{ref="schema:Invite"}` to embed the generated reference. The name comes from the selection in `references.ts`. You can move the page by changing its route and keep these links intact. See [stable references](./rpc.md#stable-reference-links) for more kinds and links to individual fields or operations.
 
 ## Keep inspection and execution separate
 
-Definition modules and imports execute top-level TypeScript, and official converters may construct lazy schemas. Keep application startup elsewhere. Stato does not start handlers/transports, acquire production Layers or run decoders to generate static references.
+- **Reference generation** runs during dev or build. Loading the selected modules executes their top-level code. Keep server startup in a separate module. Static references can be built with the API offline and without running a Schema decoder on sample data.
+- **Reader interactions** are opt-in. The **Try this schema** form on the [Schema guide](./schema-references.md#live-example-from-stato-docs) runs the `CreateUser` decoder in the browser because the site explicitly registers it in [`schema-explorers.ts`](https://github.com/Mumma6/stato/blob/main/apps/docs/schema-explorers.ts). [Sending an HTTP request](./http-api.md) also requires separate setup and a reachable API.
+- **Example checks** are another opt-in. A [checked JSON request](./verified-examples.md#check-a-json-example-against-a-schema) runs against the selected Schema during verification. A plain code fence is rendered as code.
 
-Marked-example execution is a separate opt-in test/build workflow. Browser explorers run only explicitly registered behavior after reader interaction. Neither is an arbitrary-code sandbox.
+## Put it to work
+
+- [Publish a Schema reference and embed it in a guide](./schema-references.md).
+- [Connect an existing HttpApi and its Schemas](./document-an-effect-api.md).
+- [Document an RPC group and download OpenRPC](./rpc.md).
+- [Publish the Schema behind your Effect configuration](./configuration-references.md).

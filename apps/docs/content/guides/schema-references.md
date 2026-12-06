@@ -73,7 +73,7 @@ Choose the encoded representation (the default) for someone sending input. Choos
 
 Stato reads structure and annotations; static generation does not decode sample values or run transformations. For decoding transformations, `annotate` metadata belongs to the decoded side. Use Effect’s `Schema.annotateEncoded` when the description is specifically about the encoded input. Stato follows the selected official representation rather than copying metadata or validation rules between the two sides. The introductory string schema has no transformation, so its description is available in both views. Nested fields use dotted paths. Required means required within the containing object. Named and recursive references link to sections on the same page.
 
-See the real [StatoConfig reference](/reference/config/) and [PageMetadata reference](/reference/page-metadata/) generated from Stato's core definitions.
+The [StatoConfig](/reference/config/) and [PageMetadata](/reference/page-metadata/) pages come from the schemas Stato uses to read its own config and frontmatter. See [where this site's definitions live](./effect-references.md#where-the-examples-on-this-site-come-from).
 
 ## Import a Schema from another workspace package
 

@@ -27,4 +27,4 @@ Start with a Markdown file. Stato takes care of navigation, search and a static 
 
 Explain an idea in your own words. Leave the field names, request formats and responses to Effect. Stato reads your definitions each time you build.
 
-[Connect an Effect project](./guides/document-an-effect-api.md)
+[See how Effect references work](./guides/effect-references.md)
