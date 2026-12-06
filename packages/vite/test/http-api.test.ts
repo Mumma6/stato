@@ -19,24 +19,40 @@ const Api=HttpApi.make("users").add(HttpApiGroup.make("users").add(HttpApiEndpoi
 export default {production,schemas:[{name:"User",title:"User",route:"/user/",schema:User}],apis:[{name:"Api",title:"Users API",route:"/api/",api:Api,draft:${draft},guide:"/guide/"}]};`
 }
 
+const apiLink = "[API](/api/#post-users)"
+
+const httpApiFixture = Effect.fnUntraced(function* (
+  options: { readonly alias?: boolean; readonly draft?: boolean } = {},
+) {
+  const { root, fileSystem } = yield* fixture("stato-http-api-")
+  const guide = join(root, "content/guide.md")
+
+  yield* fileSystem.writeFileString(join(root, "package.json"), '{"type":"module"}')
+  yield* fileSystem.makeDirectory(join(root, "content"))
+  yield* fileSystem.writeFileString(
+    guide,
+    `---\ntitle: Guide\n---\n${options.alias ? "[API](/legacy-api/#post-users) · [OpenAPI](/legacy-api/openapi.json)" : apiLink}`,
+  )
+  yield* fileSystem.writeFileString(join(root, "references.ts"), definitions("name", options.draft))
+  const config = {
+    site: { title: "HTTP docs" },
+    base: "/docs/",
+    references: "references.ts",
+    ...(options.alias ? { aliases: { "/legacy-api/": "@ref/http-api:Api" } } : {}),
+  }
+  yield* fileSystem.writeFileString(
+    join(root, "stato.config.ts"),
+    `export default ${JSON.stringify(config)}`,
+  )
+
+  return { root, fileSystem, guide }
+})
+
 it.effect(
-  "renders APIs and schemas through one index, emits JSON and validates cross-source routes and links",
+  "renders APIs and schemas through one index and emits OpenAPI JSON in a Vite build",
   () => {
     return Effect.gen(function* () {
-      const { root, fileSystem } = yield* fixture("stato-http-api-")
-
-      yield* fileSystem.writeFileString(join(root, "package.json"), '{"type":"module"}')
-      yield* fileSystem.makeDirectory(join(root, "content"))
-      yield* fileSystem.writeFileString(
-        join(root, "content/guide.md"),
-        "---\ntitle: Guide\n---\n[API](/api/#post-users)",
-      )
-      yield* fileSystem.writeFileString(join(root, "references.ts"), definitions())
-      yield* fileSystem.writeFileString(
-        join(root, "stato.config.ts"),
-        'export default {site:{title:"HTTP docs"},base:"/docs/",references:"references.ts"}',
-      )
-
+      const { root, fileSystem } = yield* httpApiFixture()
       const snapshot = yield* compileSite(root)
 
       assert.strictEqual(snapshot.index.documents.length, 3)
@@ -77,19 +93,16 @@ it.effect(
       const spec = JSON.parse(yield* fileSystem.readFileString(join(root, "dist/api/openapi.json")))
 
       assert.strictEqual(spec.openapi, "3.1.0")
-      const configFile = join(root, "stato.config.ts")
-      const originalConfig = yield* fileSystem.readFileString(configFile)
-      yield* fileSystem.writeFileString(
-        configFile,
-        originalConfig.replace(
-          "export default {",
-          'export default {aliases:{"/legacy-api/":"@ref/http-api:Api"},',
-        ),
-      )
-      yield* fileSystem.writeFileString(
-        join(root, "content/guide.md"),
-        "---\ntitle: Guide\n---\n[API](/legacy-api/#post-users) · [OpenAPI](/legacy-api/openapi.json)",
-      )
+    }).pipe(Effect.provide(testLayer))
+  },
+  20000,
+)
+
+it.effect(
+  "resolves legacy API guide links and preserves the old OpenAPI download",
+  () => {
+    return Effect.gen(function* () {
+      const { root } = yield* httpApiFixture({ alias: true })
       const moved = yield* compileSite(root)
       const download = (name: string) => {
         return moved.resources.find((resource) => {
@@ -103,11 +116,16 @@ it.effect(
       })
       assert.include(guide?.html ?? "", 'href="/docs/api/openapi.json"')
       assert.include(guide?.html ?? "", 'href="/docs/api/#post-users"')
-      yield* fileSystem.writeFileString(configFile, originalConfig)
-      yield* fileSystem.writeFileString(
-        join(root, "content/guide.md"),
-        "---\ntitle: Guide\n---\n[API](/api/#post-users)",
-      )
+    }).pipe(Effect.provide(testLayer))
+  },
+  20000,
+)
+
+it.effect(
+  "rejects collisions with API routes and OpenAPI downloads",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* httpApiFixture()
       yield* fileSystem.makeDirectory(join(root, "public/api"), { recursive: true })
       yield* fileSystem.writeFileString(join(root, "public/api/openapi.json"), "{}")
       assert.include((yield* Effect.flip(compileSite(root))).message, "collides")
@@ -117,13 +135,19 @@ it.effect(
         "---\ntitle: Collision\n---\nBody",
       )
       assert.include((yield* Effect.flip(compileSite(root))).message, "Duplicate route")
-      yield* fileSystem.remove(join(root, "content/api.md"))
-      yield* fileSystem.writeFileString(join(root, "references.ts"), definitions("name", true))
+    }).pipe(Effect.provide(testLayer))
+  },
+  20000,
+)
+
+it.effect(
+  "only serves draft API routes and downloads in development",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem, guide } = yield* httpApiFixture({ draft: true })
+
       assert.include((yield* Effect.flip(compileSite(root))).message, "draft")
-      yield* fileSystem.writeFileString(
-        join(root, "content/guide.md"),
-        "---\ntitle: Guide\n---\nA guide",
-      )
+      yield* fileSystem.writeFileString(guide, "---\ntitle: Guide\n---\nA guide")
 
       const published = yield* compileSite(root)
 
