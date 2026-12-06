@@ -107,3 +107,38 @@ Enable source access outside the chosen Root Directory when the build reads work
 With `base: "/"` and sources under `content/docs/`, Vercel can serve the entire `dist` directory at the origin. With `base: "/docs/"`, build normally and stage the output under a `docs/` subdirectory of the host's publish directory, or use a host routing layer that mounts the output there. In the mounted case the root entry redirect and Markdown MIME rules must refer to the public `/docs/` paths.
 
 Use `curl -I` on a direct document address and a missing page and asset. Open both the old and canonical heading links in a browser with JavaScript disabled. A URL fragment never reaches the host, so leave the redirect destination fragment-free and verify that the browser carries the original fragment through slash normalization. [Vercel monorepos](https://vercel.com/docs/monorepos) · [Vercel project configuration](https://vercel.com/docs/project-configuration)
+
+## Review a migration preview
+
+Build the new site and start its local preview. From your Stato project, compare
+the saved routes and fragments to the new inventory. Use the origin printed by
+preview, without the deployment base. This example uses a site built at
+`/manual/` and an old route aliased to a new guide.
+
+```sh
+npx stato check-urls previous-bookmarks.json --exceptions exceptions.json \
+  --preview-origin http://localhost:4173 --json > migration-preview.json
+```
+
+Omit `--exceptions` if you have no accepted exceptions. Use
+`--preview-report` for root-relative destinations without a preview origin.
+The report lists each baseline address, its fragment status, any suggested
+destination and each configured alias. An accepted exception stays visible.
+An unaccepted missing address still exits with an error after writing the
+report.
+
+On that same preview, check one preserved route, one missing route and one
+published Markdown file. Replace the sample paths with entries from your report.
+
+```sh
+curl -sS -o /dev/null -w '%{http_code}\n' http://localhost:4173/manual/old/
+curl -sS -o /dev/null -w '%{http_code}\n' http://localhost:4173/manual/missing/
+curl -sSI http://localhost:4173/manual/guide/index.md
+```
+
+Expect 200 for a static alias, 404 for an unknown route and a
+`text/markdown` content type for the Markdown file. Open
+`http://localhost:4173/manual/old/#setup` in a browser with JavaScript disabled
+and check that the correct heading receives the fragment. Repeat against your
+host’s preview before release. The report identifies aliases as static copies.
+Verify HTTP redirects separately on the host if you configure them.

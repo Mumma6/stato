@@ -48,6 +48,7 @@ export const resolveNavigationPage = (
   target: string,
   source: string,
   field: string,
+  mountRoot?: string,
 ): { readonly document?: Document; readonly diagnostic?: Diagnostic } => {
   const reference = target.startsWith("@ref/") ? target.slice(5) : undefined
   const route =
@@ -57,7 +58,14 @@ export const resolveNavigationPage = (
         ? scope
         : `${scope}${target}/`
   const matches = Array.filter(context.candidates, (document) => {
-    return reference === undefined ? document.route === route : document.reference === reference
+    if (reference !== undefined) {
+      return document.reference === reference
+    }
+
+    return (
+      document.route === route &&
+      (mountRoot === undefined || target.startsWith("/") || document.mount?.root === mountRoot)
+    )
   })
   const document = matches[0]
 
@@ -104,8 +112,16 @@ const claimPage = (
   target: string,
   source: string,
   field: string,
+  mountRoot?: string,
 ): readonly [SelectionState, Document | undefined] => {
-  const { document, diagnostic } = resolveNavigationPage(context, scope, target, source, field)
+  const { document, diagnostic } = resolveNavigationPage(
+    context,
+    scope,
+    target,
+    source,
+    field,
+    mountRoot,
+  )
 
   if (diagnostic !== undefined) {
     return [{ ...state, diagnostics: [...state.diagnostics, diagnostic] }, undefined]
@@ -142,6 +158,7 @@ interface PlanSource {
   readonly metadata: DirectoryNavigation
   readonly field: string
   readonly legacy?: boolean
+  readonly mountRoot?: string
 }
 
 export const planNavigation = (scopes: ReadonlyArray<PlanSource>, context: SelectionContext) => {
@@ -168,6 +185,7 @@ export const planNavigation = (scopes: ReadonlyArray<PlanSource>, context: Selec
             item,
             scope.source,
             fieldPath,
+            scope.mountRoot,
           )
 
           return [claimed, document === undefined ? [] : [Placement.Page({ document })]] as const
@@ -190,7 +208,15 @@ export const planNavigation = (scopes: ReadonlyArray<PlanSource>, context: Selec
         const route = `${scope.route}${item.directory}/`
         const problem = HashSet.has(state.directories, route)
           ? "This directory is already selected in navigation."
-          : !HashSet.has(context.directories, route)
+          : !HashSet.has(context.directories, route) ||
+              (scope.mountRoot !== undefined &&
+                !Array.some(context.candidates, (document) => {
+                  return (
+                    document.mount?.root === scope.mountRoot &&
+                    document.route.startsWith(route) &&
+                    HashSet.has(context.published, document.id)
+                  )
+                }))
             ? `No published subtree exists at ${route}. Use the name of a child directory containing published pages.`
             : undefined
 
@@ -226,7 +252,15 @@ export const planNavigation = (scopes: ReadonlyArray<PlanSource>, context: Selec
     const index = scope.metadata.index
     const [withIndex, indexPage] =
       typeof index === "string"
-        ? claimPage(state, context, scope.route, index, scope.source, `${scope.field}index`)
+        ? claimPage(
+            state,
+            context,
+            scope.route,
+            index,
+            scope.source,
+            `${scope.field}index`,
+            scope.mountRoot,
+          )
         : ([state, undefined] as const)
     const [claimed, items] = select(
       scope.metadata.items ?? [],

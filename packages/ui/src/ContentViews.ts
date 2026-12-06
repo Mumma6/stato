@@ -100,6 +100,21 @@ export const contentViews = <Message>(
         .class("stato-content-card")
         .children(html.a.attr("href", link.href).children(attributes.title), content)
     },
+    FileTree: (html, attributes, content) => {
+      return html.ul
+        .class("stato-file-tree")
+        .attr("aria-label", attributes.label ?? "File tree")
+        .children(content)
+    },
+    TreeDirectory: (html, attributes, content) => {
+      return html.li.children(
+        html.code(`${attributes.name}/`),
+        content.length > 0 && html.ul.attr("aria-label", attributes.name).children(content),
+      )
+    },
+    TreeFile: (html, attributes) => {
+      return html.li.children(html.code(attributes.name))
+    },
     Steps: (html, _attributes, content) => {
       return html.ol.class("stato-steps").children(content)
     },

@@ -1,8 +1,9 @@
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { assert, expect, it } from "@effect/vitest"
+import { DeclarationCatalog, GuideDeclarationEdge } from "@stato/core/declaration-catalog"
 import { createSearchIndex, searchDocuments } from "@stato/search"
-import { Array, Effect, Option } from "effect"
+import { Array, Effect, Option, Schema } from "effect"
 import { build, createServer } from "vite"
 import { compileSite, parsePage, stato } from "../src/index.js"
 import { fixture, testLayer, windowFor } from "./fixtures.js"
@@ -28,7 +29,7 @@ const setup = Effect.fn("test.embeddingsFixture")(function* () {
   )
   yield* fileSystem.writeFileString(
     join(root, "stato.config.ts"),
-    'export default {site:{title:"Embeds"},base:"/docs/",references:"references.ts"}',
+    'export default {site:{title:"Embeds"},base:"/docs/",enhanceContent:false,references:"references.ts"}',
   )
   yield* fileSystem.writeFileString(
     join(root, "content/guide.md"),
@@ -247,4 +248,141 @@ it.effect(
     }).pipe(Effect.provide(testLayer))
   },
   { timeout: 30000 },
+)
+
+it.effect(
+  "separates authored guide usage from successful Schema checks",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* setup()
+      const writeSchema = (minimum: number) => {
+        return fileSystem.writeFileString(
+          join(root, "contracts.ts"),
+          `import {Schema} from ${JSON.stringify(effectPath)};
+const schema=Schema.Struct({name:Schema.String.check(Schema.isMinCodePoints(${minimum}))});
+export default {schemas:[{name:"RegisterReader",schema}]};`,
+        )
+      }
+      yield* writeSchema(3)
+      yield* fileSystem.writeFileString(
+        join(root, "stato.config.ts"),
+        'export default {site:{title:"Examples"},base:"/manual/",references:"references.ts",declarationCatalog:{package:"@example/catalog"}}',
+      )
+      yield* fileSystem.writeFileString(join(root, "input.json"), '{"name":"Ada"}')
+      yield* fileSystem.writeFileString(
+        join(root, "sample.js"),
+        "// #region sample\nconst name = 'Ada'\n// #endregion sample\n",
+      )
+      yield* fileSystem.writeFileString(
+        join(root, "content/guide.md"),
+        [
+          "---",
+          "title: Register",
+          "guideKey: register",
+          "---",
+          "",
+          "[Reader input](@ref/schema:RegisterReader)",
+          "",
+          '::Schema{ref="schema:RegisterReader"}',
+          "",
+          '```json source="input.json" verify="@ref/schema:RegisterReader"',
+          "```",
+          "",
+          "```json",
+          '{"name":"A"}',
+          "```",
+          "",
+          '```js source="sample.js" region="sample"',
+          "```",
+          "",
+        ].join("\n"),
+      )
+
+      const readCatalog = (snapshot: Effect.Success<ReturnType<typeof compileSite>>) => {
+        const resource = Option.getOrThrow(
+          Array.findFirst(snapshot.resources, ({ fileName }) => {
+            return fileName === "stato-declarations.json"
+          }),
+        )
+
+        return Schema.decodeUnknownSync(Schema.fromJsonString(DeclarationCatalog))(resource.content)
+      }
+      const observed = {
+        role: "verifies-json",
+        fence: 1,
+        citation: { route: "/manual/guide/" },
+        to: {
+          kind: "selected",
+          key: {
+            package: "@example/catalog",
+            kind: "schema",
+            name: "RegisterReader",
+            path: [],
+            side: "encoded",
+          },
+        },
+        evidence: [
+          {
+            kind: "observed",
+            basis: "schema-json-check",
+            location: { kind: "source", path: "input.json" },
+          },
+        ],
+      }
+      const catalog = readCatalog(yield* compileSite(root))
+      const edges = Array.filter(catalog.edges, Schema.is(GuideDeclarationEdge))
+      expect(edges).toHaveLength(3)
+      expect(edges).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ role: "mentions" }),
+          expect.objectContaining({ role: "embeds" }),
+          expect.objectContaining(observed),
+        ]),
+      )
+      const guide = Option.getOrThrow(
+        Array.findFirst(catalog.records, ({ key }) => {
+          return key.kind === "guide"
+        }),
+      )
+      expect(guide.facts).toEqual([
+        { kind: "guide-example", fence: 1, source: "input.json" },
+        { kind: "guide-example", fence: 2 },
+        {
+          kind: "guide-example",
+          fence: 3,
+          source: "sample.js",
+          region: { name: "sample", startLine: 2, endLine: 2 },
+        },
+      ])
+
+      const development = readCatalog(yield* compileSite(root, {}, true))
+      expect(Array.filter(development.edges, Schema.is(GuideDeclarationEdge))).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            role: "example-input",
+            evidence: [
+              {
+                kind: "authored",
+                basis: "markdown",
+                location: { kind: "source", path: "input.json" },
+              },
+            ],
+          }),
+        ]),
+      )
+      expect(development.edges).not.toEqual(
+        expect.arrayContaining([expect.objectContaining({ role: "verifies-json" })]),
+      )
+
+      yield* writeSchema(4)
+      expect(yield* Effect.flip(compileSite(root))).toMatchObject({
+        diagnostics: [{ exampleFile: "input.json", issues: [{ path: ["name"] }] }],
+      })
+      yield* fileSystem.writeFileString(join(root, "input.json"), '{"name":"Adal"}')
+      expect(readCatalog(yield* compileSite(root)).edges).toEqual(
+        expect.arrayContaining([expect.objectContaining(observed)]),
+      )
+    }).pipe(Effect.provide(testLayer))
+  },
+  30_000,
 )

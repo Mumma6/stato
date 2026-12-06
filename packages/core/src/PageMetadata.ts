@@ -1,10 +1,20 @@
 import { Data, Effect, Schema } from "effect"
 
+import { ExternalHttpUrl } from "./ExternalHttpUrl.js"
+
+export const SocialImage = Schema.Union([
+  Schema.String.check(
+    Schema.isPattern(/^\/(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*$/),
+  ),
+  ExternalHttpUrl,
+])
+
 export const PageLayout = Schema.Literal("landing")
 
 export const PageMetadata = Schema.Struct({
   title: Schema.Trim.check(Schema.isNonEmpty()),
   description: Schema.optionalKey(Schema.String),
+  socialImage: Schema.optionalKey(SocialImage),
   draft: Schema.optionalKey(Schema.Boolean),
   order: Schema.optionalKey(Schema.Finite),
   layout: Schema.optionalKey(PageLayout),

@@ -1,7 +1,8 @@
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { assert, expect, it } from "@effect/vitest"
-import { Array, Data, Effect, Option } from "effect"
+import { DeclarationCatalog } from "@stato/core/declaration-catalog"
+import { Array, Data, Effect, Option, Schema } from "effect"
 import { build, createServer } from "vite"
 import { compileSite, stato } from "../src/index.js"
 import { fixture, testLayer, windowFor } from "./fixtures.js"
@@ -48,7 +49,7 @@ it.effect(
       )
       yield* fileSystem.writeFileString(
         join(root, "stato.config.ts"),
-        'export default {site:{title:"Schema site"},base:"/docs/",schemaReferences:"references.ts"}',
+        'export default {site:{title:"Schema site"},base:"/docs/",enhanceContent:false,schemaReferences:"references.ts"}',
       )
 
       const snapshot = yield* compileSite(root)
@@ -290,4 +291,133 @@ it.effect(
     }).pipe(Effect.provide(testLayer))
   },
   45000,
+)
+
+it.effect(
+  "publishes deterministic Schema declarations with live field citations and omits drafts",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* fixture("stato-declarations-")
+      const config =
+        'export default {site:{title:"Manual"},base:"/manual/",references:"references.ts",declarationCatalog:{package:"@example/sdk",release:"1.2.0"}}'
+      const references = (draft: boolean, selected = true) => {
+        return `import {Schema} from ${JSON.stringify(effectPath)};
+const custom = Schema.makeFilter(() => { throw new Error("never execute") }, {expected:"Known only at runtime"});
+const model = Schema.Struct({
+  profile: Schema.Struct({ city: Schema.String.check(Schema.isMinLength(2)) }),
+  "profile.city": Schema.String.check(custom),
+  count: Schema.NumberFromString,
+});
+export default {schemas:[
+  ${selected ? `{name:"Model",route:"/model/",schema:model,draft:${draft}},` : ""}
+  {name:"Decoded",route:"/decoded/",schema:model,side:"type"},
+  {name:"Union",route:"/union/",schema:Schema.Union([Schema.Struct({alpha:Schema.String}), Schema.Struct({beta:Schema.Number})])},
+]};`
+      }
+      const resource = (
+        output: Effect.Success<ReturnType<typeof compileSite>>,
+        fileName: string,
+      ) => {
+        return Option.getOrThrow(
+          Array.findFirst(output.resources, (entry) => {
+            return entry.fileName === fileName
+          }),
+        ).content
+      }
+      const decode = Schema.decodeUnknownSync(Schema.fromJsonString(DeclarationCatalog))
+
+      yield* fileSystem.makeDirectory(join(root, "content"))
+      yield* fileSystem.writeFileString(
+        join(root, "content/index.md"),
+        "---\ntitle: Manual\n---\nRead the available references.",
+      )
+      yield* fileSystem.writeFileString(join(root, "package.json"), '{"type":"module"}')
+      yield* fileSystem.writeFileString(join(root, "stato.config.ts"), config)
+      yield* fileSystem.writeFileString(join(root, "references.ts"), references(false))
+      const snapshot = yield* compileSite(root)
+      assert.include(
+        resource(snapshot, "stato-site.json"),
+        '"declarationCatalog": "/manual/stato-declarations.json"',
+      )
+      const bytes = resource(snapshot, "stato-declarations.json")
+      const catalog = decode(bytes)
+      const second = yield* compileSite(root)
+
+      assert.equal(resource(second, "stato-declarations.json"), bytes)
+
+      const model = Array.filter(catalog.records, ({ key }) => {
+        return key.name === "Model"
+      })
+      const nested = Option.getOrThrow(
+        Array.findFirst(model, ({ key }) => {
+          return key.path.length === 2
+        }),
+      )
+      const literal = Option.getOrThrow(
+        Array.findFirst(model, ({ key }) => {
+          return key.path[0]?.key === "profile.city"
+        }),
+      )
+      assert.deepEqual(nested.citation, { route: "/manual/model/", fragment: "field-profile.city" })
+      assert.deepEqual(nested.evidence, [
+        {
+          kind: "declared",
+          basis: "effect-schema",
+          location: { kind: "source", path: "references.ts" },
+        },
+      ])
+      assert.equal(nested.facts[0]?.kind, "schema-field")
+      assert.match(JSON.stringify(nested.facts), /"kind":"structural"/u)
+      assert.match(
+        JSON.stringify(literal.facts),
+        /"kind":"opaque","label":"Known only at runtime"/u,
+      )
+
+      const union = Array.filter(catalog.records, ({ key }) => {
+        return key.name === "Union"
+      })
+      assert.equal(union.length, 1)
+      assert.match(JSON.stringify(union[0]?.facts), /unique stable property paths/u)
+
+      const decoded = Option.getOrThrow(
+        Array.findFirst(catalog.records, ({ key }) => {
+          return key.name === "Decoded" && key.path[0]?.key === "count"
+        }),
+      )
+      assert.equal(decoded.key.side, "type")
+      assert.match(JSON.stringify(decoded.facts), /"displayType":"number"/u)
+      assert.equal(nested.key.side, "encoded")
+      const article = Option.getOrThrow(
+        Array.findFirst(snapshot.assets, (asset) => {
+          return asset.fileName === "model/index.html"
+        }),
+      )
+      const window = yield* windowFor(article.html)
+      assert.isNotNull(window.document.getElementById(nested.citation.fragment ?? ""))
+      assert.isNotNull(window.document.getElementById(literal.citation.fragment ?? ""))
+
+      yield* fileSystem.writeFileString(join(root, "references.ts"), references(true))
+      const production = yield* compileSite(root)
+      const preview = yield* compileSite(root, {}, true)
+      assert.notInclude(resource(production, "stato-declarations.json"), '"name": "Model"')
+      assert.notInclude(resource(preview, "stato-declarations.json"), '"name": "Model"')
+
+      yield* fileSystem.writeFileString(join(root, "references.ts"), references(false, false))
+      const withdrawn = yield* compileSite(root)
+      assert.notInclude(resource(withdrawn, "stato-declarations.json"), '"name": "Model"')
+
+      yield* fileSystem.makeDirectory(join(root, "public/Stato-Declarations.json"), {
+        recursive: true,
+      })
+      yield* fileSystem.writeFileString(
+        join(root, "public/Stato-Declarations.json/other.txt"),
+        "asset",
+      )
+      assert.include(
+        (yield* Effect.flip(compileSite(root))).message,
+        "reserved for the declaration catalog",
+      )
+    }).pipe(Effect.provide(testLayer))
+  },
+  20000,
 )

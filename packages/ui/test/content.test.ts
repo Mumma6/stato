@@ -1,17 +1,24 @@
+// @vitest-environment happy-dom
+
 import { assert, it } from "@effect/vitest"
-import { Effect, Layer, Ref } from "effect"
+import { Array, Effect, Layer, Ref } from "effect"
 import { MarkdownParser } from "effect/ui/html"
-import { HtmlLocator, HtmlPlay, HtmlScene } from "effect/ui/html/testing"
+import { HtmlLocator, HtmlPlay, HtmlScene, ssr } from "effect/ui/html/testing"
 import { TestHost } from "effect/ui/testing"
 import {
   Clipboard,
   ClipboardFailure,
+  ContentIslands,
   ContentPanel,
   ContentTabs,
   CopyCode,
   CopyCodeMessage,
+  DocumentPage,
+  MarkdownBody,
+  validateContentComponents,
   WriteClipboard,
 } from "../src/index.js"
+import { loadDocumentFixture } from "./fixtures/document.js"
 
 it.effect(
   "copies the exact source through a replaceable service and reports typed failures",
@@ -97,4 +104,47 @@ it.effect("uses native tabs to change panels and selected state through named co
       .expect(HtmlLocator.role("tab", { name: "pnpm" }))
       .toHaveAttribute("aria-selected", "true")
   }).pipe(Effect.provide(TestHost.layer()))
+})
+
+it.layer(TestHost.layer())("static file tree", (it) => {
+  it.effect("renders named nested lists and reports invalid children with the source", () => {
+    return Effect.gen(function* () {
+      const fixture = yield* loadDocumentFixture()
+      const tree = [
+        '::::FileTree{label="Starter layout"}',
+        ':::TreeDirectory{name="content"}',
+        '::TreeFile{name="Quick start.md"}',
+        ":::",
+        '::TreeFile{name="stato.config.ts"}',
+        "::::",
+      ].join("\n")
+      const document = MarkdownParser.parseMarkdown(tree, { islands: ContentIslands })
+
+      yield* validateContentComponents("guide.md", document)
+      const { container } = yield* ssr(DocumentPage, {
+        ...fixture,
+        document: { ...fixture.document, headings: [] },
+        body: new MarkdownBody({ document }),
+      })
+      const root = container.querySelector('ul[aria-label="Starter layout"]')
+      const names = Array.map(Array.fromIterable(root?.querySelectorAll("code") ?? []), (code) => {
+        return code.textContent
+      })
+
+      assert.deepEqual(names, ["content/", "Quick start.md", "stato.config.ts"])
+      assert.equal(
+        root?.querySelector('ul[aria-label="content"] li code')?.textContent,
+        "Quick start.md",
+      )
+      assert.equal(root?.querySelector("button, [role=tree], script"), null)
+
+      const invalid = MarkdownParser.parseMarkdown(
+        tree.replace('::TreeFile{name="Quick start.md"}', "Plain prose"),
+        { islands: ContentIslands },
+      )
+      const failure = yield* Effect.flip(validateContentComponents("guide.md", invalid))
+
+      assert.include(failure.message, "guide.md: TreeDirectory accepts only")
+    })
+  })
 })

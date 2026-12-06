@@ -41,7 +41,8 @@ export const loadMarkdownComponents = Effect.fn("stato.loadMarkdownComponents")(
     if (
       !/^[A-Z][A-Za-z0-9]*$/.test(name) ||
       Object.hasOwn(ContentIslands, name) ||
-      name === "ProjectComponent"
+      name === "ProjectComponent" ||
+      name === "Include"
     ) {
       return yield* new ContentError({
         source: file,

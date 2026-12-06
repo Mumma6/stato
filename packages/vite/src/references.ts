@@ -4,6 +4,9 @@ import { HttpApiBody, RpcBody, SchemaReferenceBody } from "@stato/ui"
 import { Array, Effect, HashMap, Schema } from "effect"
 import { type ConfigEnv, loadConfigFromFile } from "vite"
 import { ContentError } from "./content.js"
+import type { SchemaDeclaration } from "./DeclarationPublication.js"
+import type { HttpDeclaration } from "./HttpDeclarationPublication.js"
+import type { RpcDeclaration } from "./RpcDeclarationPublication.js"
 
 /** Only explicitly selected definition modules are evaluated, using Vite's TS loader. */
 export const loadReferences = Effect.fn("stato.loadReferences")(function* (
@@ -11,6 +14,7 @@ export const loadReferences = Effect.fn("stato.loadReferences")(function* (
   entry: string,
   env: ConfigEnv,
   onDependencies: (paths: ReadonlyArray<string>) => void,
+  includeCatalog = false,
 ) {
   const file = path.resolve(root, entry)
 
@@ -67,10 +71,11 @@ export const loadReferences = Effect.fn("stato.loadReferences")(function* (
 
   const pages = yield* Effect.forEach(selected.schemas ?? [], (definition) => {
     return schemas.generateSchemaReference(entry, definition).pipe(
-      Effect.map(({ document, reference }) => {
+      Effect.map(({ document, reference, catalog }) => {
         return {
           document,
           body: new SchemaReferenceBody({ reference }),
+          catalog,
         }
       }),
       Effect.mapError((cause) => {
@@ -80,22 +85,42 @@ export const loadReferences = Effect.fn("stato.loadReferences")(function* (
   })
 
   const apis = yield* Effect.forEach(selected.apis ?? [], (definition) => {
-    return httpApiAdapter.generateHttpApiReference(entry, definition, selected.schemas ?? []).pipe(
-      Effect.mapError((cause) => {
-        return new ContentError({ source: file, detail: cause.message })
-      }),
-    )
+    return httpApiAdapter
+      .generateHttpApiReference(entry, definition, selected.schemas ?? [], includeCatalog)
+      .pipe(
+        Effect.mapError((cause) => {
+          return new ContentError({ source: file, detail: cause.message })
+        }),
+      )
   })
 
   const rpcs = yield* Effect.forEach(selected.rpcs ?? [], (definition) => {
-    return rpcAdapter.generateRpcReference(entry, definition, selected.schemas ?? []).pipe(
-      Effect.mapError((cause) => {
-        return new ContentError({ source: file, detail: cause.message })
-      }),
-    )
+    return rpcAdapter
+      .generateRpcReference(entry, definition, selected.schemas ?? [], includeCatalog)
+      .pipe(
+        Effect.mapError((cause) => {
+          return new ContentError({ source: file, detail: cause.message })
+        }),
+      )
   })
 
   return {
+    rpcDeclarations: Array.flatMap(rpcs, ({ catalog }): ReadonlyArray<RpcDeclaration> => {
+      return catalog === undefined ? [] : [catalog]
+    }),
+    httpDeclarations: Array.flatMap(apis, ({ catalog }): ReadonlyArray<HttpDeclaration> => {
+      return catalog === undefined ? [] : [catalog]
+    }),
+    schemaDeclarations: Array.map(pages, ({ document, body, catalog }): SchemaDeclaration => {
+      return {
+        documentId: document.id,
+        side: body.reference.side,
+        name: catalog.name,
+        fields: catalog.fields,
+        opaqueBehavior: catalog.opaqueBehavior,
+        limitations: body.reference.limitations,
+      }
+    }),
     schemas: HashMap.fromIterable(
       Array.flatMap(selected.schemas ?? [], (definition) => {
         return definition.draft
@@ -104,7 +129,9 @@ export const loadReferences = Effect.fn("stato.loadReferences")(function* (
       }),
     ),
     pages: [
-      ...pages,
+      ...Array.map(pages, ({ document, body }) => {
+        return { document, body }
+      }),
       ...Array.map(rpcs, ({ document, content }) => {
         return { document, body: new RpcBody({ content }) }
       }),

@@ -86,6 +86,42 @@ All paths below resolve from the project root.
 
 Use only the options you need. [Navigation](./reading.md), [customization](./customization.md), [Effect references](./effect-references.md) and [verification](./verified-examples.md) provide complete examples. The generated [StatoConfig reference](/reference/config/) comes from the same Schema used for runtime validation.
 
+## Set the social preview image
+
+In a checkout build, set `site.url` to your public HTTP(S) origin. Set `site.socialImage` to an absolute HTTP(S) image URL or a path such as `/cards/default.png` within `public/`. For a site at `https://docs.example.com` with `base: "/manual/"`, that path becomes `https://docs.example.com/manual/cards/default.png`.
+
+Override the default by adding `socialImage` to a guide's frontmatter or to a generated reference selection. The published page title and description supply the card text. Without an image, the page still supplies text metadata and uses the summary card. Without `site.url`, Stato omits the social tags. Drafts omit them as well. A route alias shares the canonical page's metadata. [Open Graph protocol](https://ogp.me/)
+
+## Mount guides from local packages
+
+In a checkout build, add `contentMounts` to your existing `stato.config.ts` to publish Markdown from explicit local directories. For example, from a `docs/` app beside `packages/`, add this field to the site configuration:
+
+```ts
+contentMounts: [
+  { package: "@example/alpha", directory: "../packages/alpha/guides", route: "/alpha/" },
+  { package: "@example/beta", directory: "../packages/beta/guides", route: "/beta/" },
+],
+```
+
+With a base of `/manual/`, `install.md` in the Alpha directory opens at `/manual/alpha/install/`. The `package` value identifies the owner and scopes explicit guide keys. Keep it stable if the directory moves. Source-relative Markdown links stay within their mount. Use a public route such as `/beta/install/` to link across mounts. Mount directories must exist, and their source trees must be disjoint. The build rejects duplicate output routes and reports both sources.
+
+The standard `contentDir` can still supply site-level guides. If mounts supply all guides, the local content directory can be absent. Use source-relative links for package-owned images and downloads. Put shared assets in the docs app's `public/` directory and reference them by site path. Mounted guides join the shared navigation tree. Set `navigation.directoryMetadata: "nav.json"` in the site configuration to read metadata from the standard content directory and mounted directories. In a mount’s metadata, local page and directory names resolve inside that mount under its public route prefix. Use a canonical route to place a page from another mount. If two metadata files claim the same public directory, the build identifies both files. Mounts without metadata use automatic navigation under the same discovery and unlisted settings.
+
+### Validate metadata for a package
+
+In a checkout build, import `Schema` from your compatible `effect` dependency in `stato.config.ts` and add a decoder to a mount. For example, add `metadataSchema: Schema.Struct({ owner: Schema.Trim.check(Schema.isNonEmpty()) })` to the Alpha mount above. In a guide under that mount, add this frontmatter:
+
+```markdown
+---
+title: Install Alpha
+packageMetadata: {"owner":"Alpha team"}
+---
+```
+
+Write the value as a JSON object on one line. JSON strings, numbers, booleans, null, arrays and nested objects are available when the mount's schema accepts them. Omitting the line supplies an empty object, so required fields still fail. The schema must decode without external Effect services and return a JSON object. Unknown package fields and built-in frontmatter mistakes fail with the package and guide source in the diagnostic.
+
+Build consumers using `compileSite` from `stato-docs/vite` can read the validated value from `snapshot.index.documents` on each guide's `packageMetadata` field. The reader-facing HTML and Markdown omit those values.
+
 ## Upgrade programmatic navigation consumers
 
 Existing `stato.config.ts` arrays of titled groups continue to load. If your code reads the result of `compileSite` from `stato-docs/vite`, `index.navigation` now contains recursive `NavigationNode` values. Traverse each node and then its `children` to preserve the sidebar's reading order. A node with a `route` links to the document at that placement. Carry ancestor nodes during traversal to render breadcrumbs. The shared tree gives directories and virtual groups an explicit identity and disclosure state.

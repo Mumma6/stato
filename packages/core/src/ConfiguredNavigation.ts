@@ -49,7 +49,9 @@ export const configuredNavigationFor = (
       return route !== "/"
     }),
     ...Array.flatMap(published, (document) => {
-      return /(?:^|\/)index\.md$/.test(document.source) ? [document.route] : []
+      return /(?:^|\/)index\.md$/.test(document.mount?.sourcePath ?? document.source)
+        ? [document.route]
+        : []
     }),
     ...Array.filter(paths, (route) => {
       return HashMap.has(metadata, route)

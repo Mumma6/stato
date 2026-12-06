@@ -7,7 +7,7 @@ description: Move Markdown, navigation and public bookmarks to a static Stato si
 
 Save the published route and anchor inventory before changing generators. For a foreign generator, write a JSON object keyed by public route with the IDs captured from each page, such as `{"/docs/setup/":["install","toc-title"]}`. Keep redirects and assets in the same migration plan.
 
-Create a [Stato starter](./getting-started.md) in a new directory and install its dependencies. Run the commands below from that directory. Save the original bookmarks as `previous-bookmarks.json`. For a Fumadocs site, replace `../old-content` and `../old-public` with the paths to its Markdown or MDX and static assets. For another generator, inventory its pages manually and continue with the URL audit.
+Create a [Stato starter](./getting-started.md) in a new directory and install its dependencies. Run the commands below from that directory. Save the original bookmarks as `previous-bookmarks.json`. For a Fumadocs site, replace `../old-content` and `../old-public` with the paths to its Markdown or MDX and static assets. For Starlight, use the project-root command below. For other generators, inventory their pages manually and continue with the URL audit.
 
 ```sh
 npm exec -- stato inspect-migration ../old-content --public ../old-public --json
@@ -41,6 +41,31 @@ Save the proposed metadata as `content/docs/sdk/nav.json`. Add the selected gene
 Use a `{ "directory": "sdk" }` item in the parent directory's metadata to place this entire subtree.
 
 Copy the pages into the new site’s `content/` directory, preserving the folder structure needed for the old URLs. Give each Markdown page a frontmatter `title`. Copy public files into `public/` and link to them from the site root, for example `/images/workflow.svg`. An authored `./local-development` is relative to the current **public route**. A link written as `./local-development.md` is relative to the **Markdown source file**. Run `npx stato check --json` for computed locations and suggested replacements. [Writing and links](./writing.md)
+
+## Inventory a Starlight project
+
+Run this from your new Stato starter. Replace `../starlight-project` with the
+directory containing `astro.config.mjs` and `src/content/docs`.
+
+```sh
+npm exec -- stato inspect-migration ../starlight-project --from starlight --json
+```
+
+The report lists proposed Markdown destinations and Stato routes, candidate
+heading IDs, public assets and files kept under the content and source-asset
+directories. Markdown and MDX pages can carry flat title, description and draft
+fields. Review YAML nesting, custom slugs, sidebar frontmatter and other
+generator-specific fields at the reported lines. Imported components, Astro
+pages and expressions need manual review. Starlight's `public/` is the default
+asset directory. Pass `--public` to select a different directory.
+
+The CLI reads direct, literal sidebar groups, links and autogenerate entries.
+It inventories literal locale settings and a local constant containing them.
+It does not run Astro configuration, plugins or loaders. Confirm any computed
+settings and review each proposed route against the old published address.
+Locale directories stay in the proposed paths. The report does not configure
+translations, generate fallbacks or predict custom route and heading behavior.
+Use the URL audit below to preserve the published routes and fragments.
 
 ## Choose replacements for MDX
 

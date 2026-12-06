@@ -1,5 +1,13 @@
 import * as path from "node:path"
-import { type Document, decodePageMetadata, PageLayout, routeFromPath } from "@stato/core"
+import {
+  type Document,
+  decodePageMetadata,
+  GuideKey,
+  PageLayout,
+  PageMetadata,
+  routeFromPath,
+  type StatoConfig,
+} from "@stato/core"
 import {
   ContentIslands,
   headingNodes,
@@ -10,12 +18,13 @@ import {
 } from "@stato/ui"
 import { Array, Effect, FileSystem, Option, Order, Schema } from "effect"
 import type { PlatformError } from "effect/PlatformError"
-import { MarkdownParser } from "effect/ui/html"
+import { type Markdown, MarkdownParser } from "effect/ui/html"
 
 import { ContentError } from "./ContentError.js"
 import { applyHeadingAliases } from "./HeadingAliases.js"
 import { resolveHeadingPins } from "./HeadingPins.js"
 import { type ComponentRegistry, componentIslands, expandComponents } from "./MarkdownComponents.js"
+import { expandPartials, PartialIsland } from "./MarkdownPartials.js"
 
 export { ContentError } from "./ContentError.js"
 
@@ -23,14 +32,17 @@ export interface Page {
   readonly document: Document
   readonly body: PageBody
   readonly markdown: string
+  readonly partialDependencies?: ReadonlyArray<string>
 }
 
 const Frontmatter = Schema.Struct({
   title: Schema.Trim.check(Schema.isNonEmpty()),
   description: Schema.optionalKey(Schema.String),
+  socialImage: PageMetadata.fields.socialImage,
   draft: Schema.optionalKey(Schema.Literals(["true", "false"])),
   order: Schema.optionalKey(Schema.NumberFromString.check(Schema.isFinite())),
   layout: Schema.optionalKey(PageLayout),
+  guideKey: Schema.optionalKey(GuideKey),
   headingAliases: Schema.optionalKey(Schema.String),
   tocTitleId: Schema.optionalKey(Schema.String),
   symbols: Schema.optionalKey(
@@ -40,21 +52,40 @@ const Frontmatter = Schema.Struct({
   ),
 })
 
+const MountedFrontmatter = Schema.Struct({
+  ...Frontmatter.fields,
+  packageMetadata: Schema.optionalKey(Schema.String),
+})
+const decodeMetadataJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.JsonObject))
+const decodeJsonObject = Schema.decodeUnknownEffect(Schema.JsonObject)
+
 export const parsePage = Effect.fn("stato.parsePage")(function* (
   source: string,
   markdown: string,
   components?: ComponentRegistry,
+  metadataSchema?: Schema.Decoder<Schema.JsonObject>,
+  partials?: {
+    readonly root: string
+    readonly development: boolean
+    readonly fileSystem: FileSystem.FileSystem
+  },
 ) {
+  const vocabulary = components ? componentIslands(components) : ContentIslands
+  const islands = partials === undefined ? vocabulary : { ...vocabulary, Include: PartialIsland }
+  const expand = (document: Markdown.Document) => {
+    return components
+      ? { ...document, blocks: expandComponents(document.blocks, components) }
+      : document
+  }
+
   const parsed = yield* Effect.try({
     try: () => {
       const page = MarkdownParser.parseMarkdownWithFrontmatter(markdown, {
-        frontmatter: Frontmatter,
-        islands: components ? componentIslands(components) : ContentIslands,
+        frontmatter: metadataSchema === undefined ? Frontmatter : MountedFrontmatter,
+        islands,
       })
 
-      return components
-        ? { ...page, document: { blocks: expandComponents(page.document.blocks, components) } }
-        : page
+      return { ...page, document: expand(page.document) }
     },
     catch: (cause) => {
       return new ContentError({
@@ -64,13 +95,7 @@ export const parsePage = Effect.fn("stato.parsePage")(function* (
     },
   })
 
-  yield* validateContentComponents(source, parsed.document).pipe(
-    Effect.mapError((cause) => {
-      return new ContentError({ source, detail: cause.message })
-    }),
-  )
-
-  const raw = yield* Schema.decodeUnknownEffect(Frontmatter)(
+  const raw = yield* Schema.decodeUnknownEffect(MountedFrontmatter, { onExcessProperty: "error" })(
     Option.getOrUndefined(parsed.frontmatter) ?? {},
   ).pipe(
     Effect.mapError((cause) => {
@@ -78,7 +103,7 @@ export const parsePage = Effect.fn("stato.parsePage")(function* (
     }),
   )
 
-  const { headingAliases, tocTitleId, symbols, ...pageMetadata } = raw
+  const { guideKey, headingAliases, tocTitleId, symbols, packageMetadata, ...pageMetadata } = raw
   const metadata = yield* decodePageMetadata(source, {
     ...pageMetadata,
     draft: raw.draft === "true",
@@ -87,6 +112,30 @@ export const parsePage = Effect.fn("stato.parsePage")(function* (
       return new ContentError({ source, detail: cause.message })
     }),
   )
+
+  const validatedMetadata =
+    metadataSchema === undefined
+      ? undefined
+      : yield* decodeMetadataJson(packageMetadata ?? "{}").pipe(
+          Effect.flatMap(Schema.decodeUnknownEffect(metadataSchema, { onExcessProperty: "error" })),
+          Effect.flatMap(decodeJsonObject),
+          Effect.mapError((cause) => {
+            return new ContentError({
+              source,
+              code: "stato.package-metadata",
+              detail: `packageMetadata: ${cause.message}`,
+            })
+          }),
+          Effect.catchDefect((cause) => {
+            return Effect.fail(
+              new ContentError({
+                source,
+                code: "stato.package-metadata",
+                detail: `packageMetadata schema failed: ${String(cause)}`,
+              }),
+            )
+          }),
+        )
 
   const route = yield* routeFromPath(source).pipe(
     Effect.mapError(() => {
@@ -97,7 +146,37 @@ export const parsePage = Effect.fn("stato.parsePage")(function* (
     }),
   )
 
-  const nodes = headingNodes(parsed.document.blocks)
+  const included =
+    partials === undefined || (metadata.draft && !partials.development)
+      ? undefined
+      : yield* expandPartials(
+          parsed.document,
+          source,
+          partials.root,
+          partials.fileSystem,
+          (partial, markdown) => {
+            return Effect.try({
+              try: () => {
+                return expand(MarkdownParser.parseMarkdown(markdown, { islands }))
+              },
+              catch: (cause) => {
+                return new ContentError({
+                  source: partial,
+                  detail: cause instanceof Error ? cause.message : String(cause),
+                })
+              },
+            })
+          },
+        )
+  const expanded = included?.document ?? parsed.document
+
+  yield* validateContentComponents(source, expanded).pipe(
+    Effect.mapError((cause) => {
+      return new ContentError({ source, detail: cause.message })
+    }),
+  )
+
+  const nodes = headingNodes(expanded.blocks)
 
   if (
     tocTitleId !== undefined &&
@@ -112,9 +191,15 @@ export const parsePage = Effect.fn("stato.parsePage")(function* (
     })
   }
 
-  const { pins, body } = yield* resolveHeadingPins(source, parsed.document, nodes, tocTitleId)
+  const { pins, body } = yield* resolveHeadingPins(source, expanded, nodes, tocTitleId)
   const layoutAnchors = tocTitleId === undefined ? [] : [tocTitleId]
   const facts = markdownFacts(body, pins, layoutAnchors)
+  const links = Array.map(facts.links, (link) => {
+    const index = /^#stato-partial:(\d+)$/u.exec(link.target)?.[1]
+    const partial = index === undefined ? undefined : included?.links[Number(index)]
+
+    return partial === undefined ? link : { ...link, partial }
+  })
   const headings = yield* applyHeadingAliases(source, facts.headings, headingAliases, layoutAnchors)
 
   return {
@@ -124,12 +209,16 @@ export const parsePage = Effect.fn("stato.parsePage")(function* (
       route,
       metadata,
       ...facts,
+      links,
+      ...(guideKey === undefined ? {} : { guideKey }),
+      ...(validatedMetadata === undefined ? {} : { packageMetadata: validatedMetadata }),
       headings,
       ...(tocTitleId === undefined ? {} : { tocTitleId }),
       ...(symbols === undefined ? {} : { symbols: symbols.split(/\s*,\s*/) }),
     },
     body: new MarkdownBody({ document: body }),
     markdown,
+    ...(included === undefined ? {} : { partialDependencies: included.dependencies }),
   } satisfies Page
 })
 
@@ -172,8 +261,12 @@ export const discoverFiles = Effect.fn("stato.discoverFiles")(function* (root: s
 export const discoverPages = Effect.fn("stato.discoverPages")(function* (
   root: string,
   options: {
+    readonly guideSource?: StatoConfig["guideSource"]
     readonly allowEmpty?: boolean
+    readonly development?: boolean
     readonly components?: ComponentRegistry | undefined
+    readonly mount?: Omit<NonNullable<Document["mount"]>, "sourcePath">
+    readonly metadataSchema?: Schema.Decoder<Schema.JsonObject>
   } = {},
 ) {
   const fileSystem = yield* FileSystem.FileSystem
@@ -183,20 +276,79 @@ export const discoverPages = Effect.fn("stato.discoverPages")(function* (
   }
 
   const sources = Array.filter(yield* discoverFiles(root), (source) => {
-    return source.endsWith(".md")
+    return source.endsWith(".md") && !source.endsWith(".partial.md")
   })
 
   if (sources.length === 0 && !options.allowEmpty) {
     return yield* new ContentError({ source: root, detail: "No Markdown files found." })
   }
 
+  const partialRoot = sources.length === 0 ? root : yield* fileSystem.realPath(root)
+
   return yield* Effect.forEach(sources, (source) => {
-    return fileSystem.readFileString(path.join(root, source)).pipe(
+    const file = path.join(root, source)
+
+    return Effect.gen(function* () {
+      if (options.mount !== undefined && (yield* fileSystem.realPath(file)) !== file) {
+        return yield* new ContentError({
+          source: file,
+          detail: "Mounted Markdown must resolve directly inside its configured source root.",
+        })
+      }
+
+      return yield* fileSystem.readFileString(file)
+    }).pipe(
       Effect.mapError((cause) => {
-        return new ContentError({ source, detail: cause.message })
+        return new ContentError({
+          source: options.mount === undefined ? source : file,
+          detail: cause.message,
+        })
       }),
       Effect.flatMap((markdown) => {
-        return parsePage(source, markdown, options.components)
+        return parsePage(source, markdown, options.components, options.metadataSchema, {
+          root: partialRoot,
+          fileSystem,
+          development: options.development ?? false,
+        }).pipe(
+          Effect.mapError((error) => {
+            return options.mount === undefined
+              ? error
+              : new ContentError({
+                  source: file,
+                  detail: `Package ${options.mount.package}: ${error.detail}`,
+                  ...(error.line === undefined ? {} : { line: error.line }),
+                  ...(error.code === undefined ? {} : { code: error.code }),
+                })
+          }),
+          Effect.map((page) => {
+            const mapping = options.guideSource
+            const guideSource =
+              mapping === undefined
+                ? {}
+                : {
+                    guideSource: {
+                      mode: mapping.mode ?? "edit",
+                      url: `${mapping.baseUrl.replace(/\/+$/, "")}/${[...(mapping.repositoryPath?.split("/") ?? []), ...source.split("/")].map(encodeURIComponent).join("/")}`,
+                    },
+                  }
+
+            if (options.mount === undefined) {
+              return { ...page, document: { ...page.document, ...guideSource } }
+            }
+
+            return {
+              ...page,
+              document: {
+                ...page.document,
+                ...guideSource,
+                id: `markdown:${file}`,
+                source: file,
+                route: `${options.mount.route}${page.document.route.slice(1)}`,
+                mount: { ...options.mount, sourcePath: source },
+              },
+            }
+          }),
+        )
       }),
     )
   })

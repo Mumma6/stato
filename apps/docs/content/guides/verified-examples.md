@@ -163,3 +163,9 @@ verification: {
 An existing runtime suite can use its current Vitest configuration with the official doctest plugin and includeSource patterns. Point the Stato runtime gate at that same configuration, or run the suite independently in CI.
 
 A production build with verification enabled emits `stato-examples.json` with the source path, fence line, snippet line, selected mode and outcome. Files selected with no marked examples fail the gate. Type errors include compiler codes and snippet locations. Runtime failures include the selected Vitest report.
+
+## Find checks for a published guide
+
+Enable `declarationCatalog` and set a stable `guideKey` on the guide. When the production gate passes, the catalog lists each checked Markdown example from that guide with its source path, fence and snippet lines, mode and SHA-256 digest. If the guide includes an entire selected TypeScript file using a source fence, the catalog can also list checks from that file's marked JSDoc.
+
+Compare these entries with `stato-examples.json`. Its existing fields still report every selected check, including those without a published guide. A successful entry covers the marked snippet at that source location. Ordinary fences, included regions and source contents that differ from the checked digest carry no success claim. Preview skips the gate and emits no program-check success.

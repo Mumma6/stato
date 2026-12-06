@@ -7,6 +7,7 @@ import {
 import { Array, Effect, HashMap, Option, Order, Record, Schema } from "effect"
 import type * as Representation from "effect/SchemaRepresentation"
 
+import { hasOpaqueSchemaBehavior } from "./SchemaBehavior.js"
 import { ReferenceError, SchemaDefinition, schemaRoute } from "./SchemaDefinition.js"
 import { fields, limits } from "./SchemaFields.js"
 import { description, projectedConstraints, references } from "./SchemaReflection.js"
@@ -72,6 +73,9 @@ export const generateSchemaReference = Effect.fn("stato.generateSchemaReference"
         return `#${Option.getOrThrow(HashMap.get(anchors, name))}`
       }
 
+      const inspectedSections = Array.map(nodes, ([title, node], index) => {
+        return fields(node, index === 0 || title === rootName ? undefined : title)
+      })
       const reference: ReferenceContent = {
         side,
         ...(definition.guide === undefined ? {} : { guide: definition.guide }),
@@ -83,8 +87,8 @@ export const generateSchemaReference = Effect.fn("stato.generateSchemaReference"
             constraints: projectedConstraints(node),
             targets: Array.map(references(node), target),
             fields: Array.map(
-              fields(node, index === 0 || title === rootName ? undefined : title),
-              (field) => {
+              inspectedSections[index] ?? [],
+              ({ propertyPath: _propertyPath, constraintFacts: _constraintFacts, ...field }) => {
                 return {
                   ...field,
                   targets: Array.map(field.targets, target),
@@ -122,6 +126,7 @@ export const generateSchemaReference = Effect.fn("stato.generateSchemaReference"
         metadata: {
           title,
           ...(summary ? { description: summary } : {}),
+          ...(definition.socialImage === undefined ? {} : { socialImage: definition.socialImage }),
           ...(definition.draft === undefined ? {} : { draft: definition.draft }),
           ...(definition.order === undefined ? {} : { order: definition.order }),
         },
@@ -170,7 +175,18 @@ export const generateSchemaReference = Effect.fn("stato.generateSchemaReference"
         ),
       }
 
-      return { document, reference }
+      return {
+        document,
+        reference,
+        catalog: {
+          name: definition.name,
+          opaqueBehavior:
+            hasOpaqueSchemaBehavior(definition.schema.ast) || reference.limitations.length > 0,
+          fields: Array.flatMap(inspectedSections, (fields, index) => {
+            return index === 0 || nodes[index]?.[0] === rootName ? fields : []
+          }),
+        },
+      }
     },
     catch: (cause) => {
       return new ReferenceError({ source: `${source}#${definition.name}`, cause })

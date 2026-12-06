@@ -1,7 +1,8 @@
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { assert, expect, it } from "@effect/vitest"
-import { Array, Effect, Option } from "effect"
+import { DeclarationCatalog, HttpDeclarationEdge } from "@stato/core/declaration-catalog"
+import { Array, Effect, Option, Predicate, Schema } from "effect"
 import { build, createServer } from "vite"
 import { compileSite, stato } from "../src/index.js"
 import { fixture, testLayer, windowFor } from "./fixtures.js"
@@ -37,6 +38,7 @@ const httpApiFixture = Effect.fnUntraced(function* (
   const config = {
     site: { title: "HTTP docs" },
     base: "/docs/",
+    enhanceContent: false,
     references: "references.ts",
     ...(options.alias ? { aliases: { "/legacy-api/": "@ref/http-api:Api" } } : {}),
   }
@@ -297,4 +299,146 @@ it.effect(
     }).pipe(Effect.provide(testLayer))
   },
   30000,
+)
+
+it.effect(
+  "publishes HttpApi role-specific catalog edges with exact wire pointers",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* httpApiFixture()
+
+      yield* fileSystem.writeFileString(
+        join(root, "stato.config.ts"),
+        'export default {site:{title:"HTTP docs"},base:"/manual/",references:"references.ts",declarationCatalog:{package:"@example/users"}}',
+      )
+      const references = `import {Schema} from ${JSON.stringify(effectPath)};
+import {HttpApi,HttpApiEndpoint,HttpApiGroup,HttpApiSchema,OpenApi} from ${JSON.stringify(apiPath)};
+const User=Schema.Struct({name:Schema.String}).annotate({identifier:"User"});
+const Missing=Schema.Struct({reason:Schema.String}).annotate({identifier:"Missing"}).pipe(HttpApiSchema.status(404));
+const Anonymous=Schema.Struct({name:Schema.String}).annotate({title:"User"});
+const Unselected=Schema.Struct({code:Schema.String}).annotate({identifier:"Unselected"});
+const Api=HttpApi.make("users").add(HttpApiGroup.make("users").add(
+  HttpApiEndpoint.get("get","/users/:id",{params:{id:Schema.String},success:User,error:Missing}),
+  HttpApiEndpoint.post("create","/users",{payload:User,success:User}),
+  HttpApiEndpoint.get("other","/other",{success:Anonymous}),
+  HttpApiEndpoint.get("unselected","/unselected",{success:Unselected}),
+)).annotateMerge(OpenApi.annotations({override:{"x-catalog-probe":true}}));
+export default {schemas:[{name:"User",schema:User,route:"/user/"},{name:"Missing",schema:Missing}],
+apis:[{name:"Api",title:"Users API",route:"/api/",api:Api}]};`
+      yield* fileSystem.writeFileString(join(root, "references.ts"), references)
+
+      const built = yield* compileSite(root)
+      const resource = (fileName: string) => {
+        return Option.getOrThrow(
+          Array.findFirst(built.resources, (entry) => {
+            return entry.fileName === fileName
+          }),
+        ).content
+      }
+      const catalog = Schema.decodeUnknownSync(Schema.fromJsonString(DeclarationCatalog))(
+        resource("stato-declarations.json"),
+      )
+      const httpEdges = Array.filter(catalog.edges, Schema.is(HttpDeclarationEdge))
+      const openApi = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.JsonObject))(
+        resource("api/openapi.json"),
+      )
+      const at = (pointer: string) => {
+        return Array.reduce<string, unknown>(
+          pointer.split("/").slice(1),
+          openApi,
+          (value, segment) => {
+            const key = segment.replaceAll("~1", "/").replaceAll("~0", "~")
+
+            return Predicate.isReadonlyObject(value) ? value[key] : undefined
+          },
+        )
+      }
+      const records = catalog.records.filter(({ key }) => {
+        return key.kind === "http-api"
+      })
+      const get = Option.getOrThrow(
+        Array.findFirst(records, ({ key }) => {
+          return key.path[0]?.key === "users.get"
+        }),
+      )
+      assert.deepEqual(get.citation, { route: "/manual/api/", fragment: "get-usersid" })
+      assert.deepEqual(get.facts, [
+        {
+          kind: "http-operation",
+          method: "GET",
+          path: "/users/{id}",
+          operationId: "users.get",
+          parameters: [{ name: "id", location: "path", required: true }],
+        },
+      ])
+      const getEdges = httpEdges.filter(({ from }) => {
+        return from.path[0]?.key === "users.get"
+      })
+      const response = Option.getOrThrow(
+        Array.findFirst(getEdges, ({ role }) => {
+          return role === "http-response"
+        }),
+      )
+      const error = Option.getOrThrow(
+        Array.findFirst(getEdges, ({ role }) => {
+          return role === "http-error"
+        }),
+      )
+      assert.deepEqual(response.slot, ["200", "application/json"])
+      assert.deepEqual(error.slot, ["404", "application/json"])
+      assert.equal(error.to.kind === "selected" ? error.to.key.name : "", "Missing")
+      assert.equal(error.evidence[0]?.origin, "override")
+      assert.equal(error.evidence[0]?.location.path, "/manual/api/openapi.json")
+      assert.deepEqual(at(error.evidence[0]?.location.pointer ?? ""), JSON.parse(error.wire))
+
+      const createEdges = httpEdges.filter(({ from }) => {
+        return from.path[0]?.key === "users.create"
+      })
+      assert.deepEqual(
+        createEdges.map(({ direction, to }) => {
+          return [direction, to.kind === "selected" ? to.key.name : undefined]
+        }),
+        [
+          ["input", "User"],
+          ["output", "User"],
+        ],
+        JSON.stringify(createEdges),
+      )
+
+      const inline = Option.getOrThrow(
+        Array.findFirst(httpEdges, ({ from }) => {
+          return from.path[0]?.key === "users.other"
+        }),
+      )
+      assert.deepEqual(inline.to, { kind: "inline" })
+      assert.include(inline.wire, '"title": "User"')
+      const unresolved = Option.getOrThrow(
+        Array.findFirst(httpEdges, ({ from }) => {
+          return from.path[0]?.key === "users.unselected"
+        }),
+      )
+      assert.equal(unresolved.to.kind, "unknown")
+      assert.include(unresolved.wire, "#/components/schemas/Unselected")
+      const article = yield* windowFor(
+        Option.getOrThrow(
+          Array.findFirst(built.assets, (asset) => {
+            return asset.fileName === "api/index.html"
+          }),
+        ).html,
+      )
+      assert.isNotNull(article.document.getElementById(get.citation.fragment ?? ""))
+      yield* fileSystem.writeFileString(
+        join(root, "references.ts"),
+        references.replace(
+          "success:Anonymous}),",
+          'success:Anonymous}).annotateMerge(OpenApi.annotations({override:{operationId:"users.get"}})),',
+        ),
+      )
+      assert.include(
+        (yield* Effect.flip(compileSite(root))).message,
+        "Duplicate OpenAPI operationId: users.get",
+      )
+    }).pipe(Effect.provide(testLayer))
+  },
+  20000,
 )

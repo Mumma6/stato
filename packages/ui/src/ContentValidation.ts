@@ -68,7 +68,24 @@ export const validateContentComponents = Effect.fn("stato.validateContentCompone
             return child.attributes.title
           })
 
+          const isTreeContainer = island.name === "FileTree" || island.name === "TreeDirectory"
+          const isTreeEntry = island.name === "TreeFile" || island.name === "TreeDirectory"
+
           return [
+            ...(isTreeEntry && parent !== "FileTree" && parent !== "TreeDirectory"
+              ? [`${island.name} must be a direct child of FileTree or TreeDirectory.`]
+              : []),
+            ...(isTreeContainer &&
+            (children.length !== island.blocks.length ||
+              (island.name === "FileTree" && children.length === 0) ||
+              Array.some(children, (child) => {
+                return child.name !== "TreeDirectory" && child.name !== "TreeFile"
+              }))
+              ? [`${island.name} accepts only TreeDirectory and TreeFile children.`]
+              : []),
+            ...(island.name === "TreeFile" && island.blocks.length > 0
+              ? ["TreeFile cannot contain content."]
+              : []),
             ...(island.name === "Schema" && island.attributes.explore === "true" && insideTabs
               ? [
                   "Interactive Schema explorers must be outside Tabs. Static Schema embeds remain supported in panels.",

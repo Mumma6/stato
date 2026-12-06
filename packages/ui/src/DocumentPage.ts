@@ -1,4 +1,5 @@
 import {
+  DeclarationUses,
   Document,
   NavigationNode,
   PageLink,
@@ -10,6 +11,7 @@ import { Array, Match, Schema } from "effect"
 import { Head } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { PageBody } from "./body.js"
+import { DeclarationUsesView } from "./DeclarationUsesView.js"
 import { HttpApiView } from "./HttpApiView.js"
 import { LinkedFrom } from "./LinkedFrom.js"
 import { MarkdownContent } from "./MarkdownContent.js"
@@ -18,7 +20,7 @@ import { Breadcrumbs, Pagination } from "./ReadingNavigation.js"
 import { RpcView } from "./RpcView.js"
 import { SchemaReferenceView } from "./SchemaReferenceView.js"
 import { SectionLink } from "./SectionLink.js"
-import { ProjectLink, SiteBrand, SiteFooter } from "./SiteIdentity.js"
+import { ProjectLink, SiteBrand, SiteFooter, SiteHeaderAction } from "./SiteIdentity.js"
 import { ThemePicker } from "./ThemePicker.js"
 
 export const DocumentPage = Html.component({
@@ -32,10 +34,12 @@ export const DocumentPage = Html.component({
     themePicker: Schema.optionalKey(Schema.Boolean),
     search: Schema.optionalKey(Schema.Boolean),
     markdownHref: Schema.optionalKey(Schema.String),
+    enhanceContent: Schema.optionalKey(Schema.Boolean),
     base: Schema.String,
     sidebar: Schema.Array(NavigationNode),
     shortcuts: Schema.optionalKey(Schema.Array(PageLink)),
     navigation: Schema.optionalKey(PageNavigation),
+    declarationUses: Schema.optionalKey(DeclarationUses),
     linkedFrom: Schema.optionalKey(Schema.Array(RelatedDocument)),
   }),
   model: Schema.Struct({}),
@@ -52,6 +56,7 @@ export const DocumentPage = Html.component({
   },
   view: (html) => {
     const document = html.props.document
+    const afterArticle = html.props.identity?.afterArticle
     const landing = document.metadata.layout === "landing"
     const next = html.props.navigation?.next
     const sidebar = {
@@ -82,6 +87,7 @@ export const DocumentPage = Html.component({
       html.header.class("stato-header").children(
         SiteBrand(html, html.props),
         ProjectLink(html, html.props.identity),
+        SiteHeaderAction(html, html.props.identity),
         html.props.shortcuts &&
           html.props.shortcuts.length > 0 &&
           html.nav.attrs({ class: "stato-shortcuts", "aria-label": "Shortcuts" }).children(
@@ -180,14 +186,37 @@ export const DocumentPage = Html.component({
                 }),
               ),
             ),
+            document.guideSource &&
+              html.p
+                .class("stato-reference-note")
+                .children(
+                  html.a
+                    .attr("href", document.guideSource.url)
+                    .children(
+                      document.guideSource.mode === "edit" ? "Edit this guide" : "View source",
+                    ),
+                ),
             html.props.markdownHref &&
               html.p
                 .class("stato-reference-note")
+                .attrs(html.props.enhanceContent ? { "data-stato-copy-markdown": "" } : {})
                 .children(
                   html.a
                     .attrs({ href: html.props.markdownHref, type: "text/markdown" })
                     .children("View Markdown"),
                 ),
+            !landing &&
+              afterArticle &&
+              html.p
+                .class("stato-reference-note")
+                .children(
+                  html.a
+                    .attrs({ href: afterArticle.url, rel: "external" })
+                    .children(afterArticle.label),
+                ),
+            !landing &&
+              html.props.declarationUses &&
+              DeclarationUsesView(html, html.props.declarationUses),
             !landing &&
               LinkedFrom(html, { documents: html.props.linkedFrom ?? [], base: html.props.base }),
             !landing &&

@@ -135,7 +135,7 @@ export const stato = (options: StatoOptions = {}): Plugin => {
             })
             this.emitFile({ type: "asset", fileName: "stato.css", source: snapshot.css })
             this.emitFile({ type: "asset", fileName: "404.html", source: snapshot.notFoundHtml })
-            Array.forEach(snapshot.resources, (resource) => {
+            Array.forEach([...snapshot.resources, ...snapshot.mountedResources], (resource) => {
               return this.emitFile({
                 type: "asset",
                 fileName: resource.fileName,

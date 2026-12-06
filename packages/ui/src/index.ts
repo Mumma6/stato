@@ -1,4 +1,5 @@
 export { HttpApiBody, MarkdownBody, PageBody, RpcBody, SchemaReferenceBody } from "./body.js"
+export { codeLineAnnotationSuffix, codeLineAnnotations } from "./CodeLineAnnotations.js"
 export { contentBrowserLayer } from "./ContentBrowser.js"
 export {
   CodeHighlight,

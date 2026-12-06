@@ -38,6 +38,9 @@ export const loadSiteConfig = Effect.fn("stato.loadSiteConfig")(function* (
     return {
       site: { title: "Stato" },
       contentDir: options.content,
+      declarationCatalog: undefined,
+      guideSource: undefined,
+      contentMounts: [],
       base: "/",
       styles: [],
       aliases: {},

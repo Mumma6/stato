@@ -113,9 +113,28 @@ Each page title and section heading has a `#` link to its existing anchor. Hover
 
 The same behavior applies to generated Schema, HttpApi and RPC sections. Embedded Schema captions do not add duplicate page anchors. Keep a Markdown fragment stable across title edits with an [explicit heading ID](./writing.md#heading-fragments).
 
+## Edit a guide
+
+In a checkout build, a guide can show **Edit this guide** below the article. Set `guideSource` in `stato.config.ts` for the standard content directory, or set it on a `contentMounts` entry for that package. Supply the repository host's URL prefix through the branch or revision, with no query or fragment. Set `repositoryPath` to the directory that corresponds to the configured content root.
+
+For example, on a GitHub mount whose guides live in `packages/sdk/guides`, use:
+
+```ts
+guideSource: {
+  baseUrl: "https://github.com/example/project/edit/main/",
+  repositoryPath: "packages/sdk/guides",
+},
+```
+
+Stato appends the encoded source path within the mount. The link follows the file after a move, regardless of the guide URL or deployment base. For a pinned revision, supply the host's read-only URL prefix, such as a GitHub `blob` URL through the commit, and set `mode: "view"` to show **View source**. Each mount opts in independently. Generated references use their own definition and selection links.
+
 ## Read a page as Markdown
 
 To share a page with your editor or assistant, follow **View Markdown** at the end of the article and copy the address from your browser. For example, the Markdown version of this guide is at [reading/index.md](/guides/reading/index.md). Source includes, custom components and embedded Schema fields have already been expanded. The API and RPC pages link to their downloadable JSON contracts. Links to individual sections open the corresponding HTML anchor.
+
+In a checkout build with content enhancement enabled, **Copy Markdown** copies the same published content to your clipboard without leaving the article. If the browser denies clipboard access or the Markdown could not be loaded, open **View Markdown** and copy the text manually. **View Markdown** also works with JavaScript disabled.
+
+On a Schema reference built with the local preview, follow **Definition** to the Schema declaration or **Selected in** to the code that includes it in the manual. The page and its Markdown show both links when the author supplies them. The npm release `stato-docs@0.1.7` predates these links.
 
 The [document index](/llms.txt) lists canonical Markdown addresses, including pages outside the sidebar. Drafts and old route aliases are omitted. During development, pages that depend on a draft become available as Markdown once their linked pages are publishable. On a site served under `/manual/`, the index is at `/manual/llms.txt`. Set `site.url` to include the origin in those links. All these files work on static hosting and require no client JavaScript. Files with non-ASCII text include a UTF-8 signature so browsers can read them when a host omits the charset.
 

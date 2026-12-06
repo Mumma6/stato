@@ -6,9 +6,13 @@ import {
 } from "@stato/core"
 import { Array, Effect, HashMap, Option, Order, Record, Schema } from "effect"
 import { HttpApi, OpenApi } from "effect/http-api"
+import { openApiOrigin, wireSlots } from "./HttpApiCatalog.js"
 import { HttpApiDefinition, HttpApiReferenceError } from "./HttpApiDefinition.js"
 
+import { wireArtifactDigest } from "./HttpWireArtifact.js"
+
 export { HttpApiDefinition, HttpApiReferenceError } from "./HttpApiDefinition.js"
+export { compareHttpWire, type HttpWireFinding } from "./HttpWireComparison.js"
 
 import { httpApiOperations } from "./HttpApiOperations.js"
 import { componentRefs, describeWireSchema, json, media } from "./HttpApiWire.js"
@@ -20,6 +24,7 @@ export const generateHttpApiReference = Effect.fn("stato.generateHttpApiReferenc
   source: string,
   input: unknown,
   schemas: ReadonlyArray<SchemaDefinition> = [],
+  includeCatalog = false,
 ) {
   const definition = yield* Schema.decodeUnknownEffect(HttpApiDefinition)(input).pipe(
     Effect.mapError((cause) => {
@@ -219,6 +224,7 @@ export const generateHttpApiReference = Effect.fn("stato.generateHttpApiReferenc
         metadata: {
           title: definition.title,
           ...(definition.description === undefined ? {} : { description: definition.description }),
+          ...(definition.socialImage === undefined ? {} : { socialImage: definition.socialImage }),
           ...(definition.order === undefined ? {} : { order: definition.order }),
           ...(definition.draft === undefined ? {} : { draft: definition.draft }),
         },
@@ -282,12 +288,45 @@ export const generateHttpApiReference = Effect.fn("stato.generateHttpApiReferenc
         ),
       }
 
+      const artifact = json(spec)
+      const catalog = includeCatalog
+        ? {
+            documentId: document.id,
+            name: definition.name,
+            download,
+            origin: openApiOrigin(api),
+            sha256: wireArtifactDigest(artifact),
+            operations: Array.map(
+              operations,
+              ({ method, path, operation, pointer, parameterPointers }, index) => {
+                return {
+                  anchor: Option.getOrThrow(Array.get(headings, index)).id,
+                  operationId: operation.operationId,
+                  method,
+                  path,
+                  pointer,
+                  parameters: Array.map(
+                    operation.parameters,
+                    ({ name, in: location, required }) => {
+                      return { name, location, required }
+                    },
+                  ),
+                  slots: wireSlots(operation, pointer, parameterPointers, (identifier) => {
+                    return Option.getOrUndefined(HashMap.get(selected, identifier))?.name
+                  }),
+                }
+              },
+            ),
+          }
+        : undefined
+
       return {
         document,
         content,
+        catalog,
         resource: {
           fileName: download.slice(1),
-          content: json(spec),
+          content: artifact,
           contentType: "application/json; charset=utf-8",
         },
       }
@@ -299,3 +338,9 @@ export const generateHttpApiReference = Effect.fn("stato.generateHttpApiReferenc
     },
   })
 })
+
+export {
+  type ContractCandidate,
+  type ContractSnapshot,
+  compareContractImpact,
+} from "./ContractImpact.js"

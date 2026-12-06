@@ -17,9 +17,11 @@ import { Effect, String } from "effect"
  * ```
  * @since 0.0.0
  */
+// #region greeting
 export const greet = (name: string): string => {
   return `Hello, ${String.trim(name)}!`
 }
+// #endregion greeting
 
 /**
  * The same greeting as a lazy Effect, with no external service dependency.

@@ -3,17 +3,19 @@ import { Array, Effect, Option, Order, Record, Result, Schema } from "effect"
 import { OpenRpc, Rpc, RpcGroup, RpcSchema } from "effect/rpc"
 import { componentRefs, json } from "./HttpApiWire.js"
 import { referenceIdentifiers } from "./ReferenceIdentities.js"
+import { rpcSchemaIdentifiers, rpcWireSlot } from "./RpcCatalog.js"
 import { RpcDefinition, RpcReferenceError } from "./RpcDefinition.js"
 import type { SchemaDefinition } from "./SchemaDefinition.js"
 import { generateSchemaReference } from "./SchemaReference.js"
 
 export { RpcDefinition, RpcReferenceError } from "./RpcDefinition.js"
 
-/** Official OpenRPC owns wire semantics, middleware errors and stream extensions. */
+/** Official OpenRPC supplies wire facts and the selected definitions supply structural readings. */
 export const generateRpcReference = Effect.fn("stato.generateRpcReference")(function* (
   source: string,
   input: unknown,
   schemas: ReadonlyArray<SchemaDefinition> = [],
+  includeCatalog = false,
 ) {
   const failure = (cause: unknown) => {
     return new RpcReferenceError({
@@ -76,7 +78,7 @@ export const generateRpcReference = Effect.fn("stato.generateRpcReference")(func
       ]
     }),
   )
-  const reading = yield* Effect.forEach(methods, (method, index) => {
+  const projected = yield* Effect.forEach(methods, (method, index) => {
     return Effect.gen(function* () {
       const request = Option.fromUndefinedOr(group.requests.get(method.name))
 
@@ -92,33 +94,32 @@ export const generateRpcReference = Effect.fn("stato.generateRpcReference")(func
         },
         catch: failure,
       })
-      const contracts = yield* Effect.forEach(
-        [
-          { label: "Payload", schema: rpc.payloadSchema },
-          {
-            label: stream === undefined ? "Success" : "Success stream item",
-            schema: stream?.success ?? rpc.successSchema,
-          },
-          { label: "Error (including middleware)", schema: error },
-        ],
-        (contract, contractIndex) => {
-          return generateSchemaReference(provenance, {
-            name: `${method.name}:${contract.label}`,
-            title: contract.label,
-            route: definition.route,
-            schema: contract.schema,
-          }).pipe(
-            Effect.map(({ reference }) => {
-              return {
-                id: Option.getOrThrow(Array.get(headings, index * 4 + contractIndex + 1)).id,
-                label: contract.label,
-                reading: reference,
-              }
-            }),
-            Effect.mapError(failure),
-          )
+      const contractInputs = [
+        { role: "rpc-payload", label: "Payload", schema: rpc.payloadSchema },
+        {
+          role: stream === undefined ? "rpc-result" : "rpc-stream-item",
+          label: stream === undefined ? "Success" : "Success stream item",
+          schema: stream?.success ?? rpc.successSchema,
         },
-      )
+        { role: "rpc-error", label: "Error (including middleware)", schema: error },
+      ] as const
+      const contracts = yield* Effect.forEach(contractInputs, (contract, contractIndex) => {
+        return generateSchemaReference(provenance, {
+          name: `${method.name}:${contract.label}`,
+          title: contract.label,
+          route: definition.route,
+          schema: contract.schema,
+        }).pipe(
+          Effect.map(({ reference }) => {
+            return {
+              id: Option.getOrThrow(Array.get(headings, index * 4 + contractIndex + 1)).id,
+              label: contract.label,
+              reading: reference,
+            }
+          }),
+          Effect.mapError(failure),
+        )
+      })
       const contractIdentifiers = Array.flatMap(
         [rpc.payloadSchema, stream?.success ?? rpc.successSchema, error],
         (schema) => {
@@ -148,7 +149,7 @@ export const generateRpcReference = Effect.fn("stato.generateRpcReference")(func
         },
       )
 
-      return {
+      const reading = {
         id: Option.getOrThrow(Array.get(headings, index * 4)).id,
         name: method.name,
         summary: method.summary ?? "",
@@ -161,7 +162,53 @@ export const generateRpcReference = Effect.fn("stato.generateRpcReference")(func
           return left.target === right.target
         }),
       }
+
+      if (!includeCatalog) {
+        return { reading }
+      }
+
+      const pointer = `/methods/${spec.methods.indexOf(method)}`
+      const extension = method["x-effect-stream"]
+
+      return {
+        reading,
+        catalog: {
+          name: method.name,
+          anchor: reading.id,
+          pointer,
+          parameterStructure: method.paramStructure,
+          stream: stream !== undefined,
+          combinedErrors: rpc.middlewares.size > 0,
+          ...(extension === undefined ? {} : { streamExtension: json(extension) }),
+          ...(method.errors === undefined ? {} : { wireErrors: json(method.errors) }),
+          slots: Array.map(contractInputs, (slot, index) => {
+            const contract = Option.getOrThrow(Array.get(contracts, index))
+            const identities = rpcSchemaIdentifiers(slot.schema)
+
+            return {
+              role: slot.role,
+              anchor: contract.id,
+              structuralType: contract.reading.sections[0]?.type ?? "unknown",
+              targets: Array.map(identities, (identifier) => {
+                const named = Option.getOrUndefined(
+                  Array.findFirst(identified, (entry) => {
+                    return entry.identifier === identifier
+                  }),
+                )
+
+                return named === undefined
+                  ? { identifier }
+                  : { identifier, selection: named.selection.name }
+              }),
+              ...rpcWireSlot(method, slot.role, pointer),
+            }
+          }),
+        },
+      }
     })
+  })
+  const reading = Array.map(projected, ({ reading }) => {
+    return reading
   })
   const download = `${definition.route}openrpc.json`
   const content = new RpcContent({
@@ -186,6 +233,7 @@ export const generateRpcReference = Effect.fn("stato.generateRpcReference")(func
     metadata: {
       title: definition.title,
       ...(definition.description === undefined ? {} : { description: definition.description }),
+      ...(definition.socialImage === undefined ? {} : { socialImage: definition.socialImage }),
       ...(definition.draft === undefined ? {} : { draft: definition.draft }),
       ...(definition.order === undefined ? {} : { order: definition.order }),
     },
@@ -229,6 +277,18 @@ export const generateRpcReference = Effect.fn("stato.generateRpcReference")(func
   return {
     document,
     content,
+    ...(includeCatalog
+      ? {
+          catalog: {
+            documentId: document.id,
+            name: definition.name,
+            download,
+            methods: Array.flatMap(projected, ({ catalog }) => {
+              return catalog === undefined ? [] : [catalog]
+            }),
+          },
+        }
+      : {}),
     resource: {
       fileName: download.slice(1),
       content: json(spec),

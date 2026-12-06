@@ -6,3 +6,5 @@ export { stato } from "./plugin.js"
 export { renderPage } from "./render.js"
 export { InvalidSchemaExamples } from "./SchemaExample.js"
 export { SiteCompiler } from "./SiteCompiler.js"
+
+export { inspectStarlight } from "./StarlightMigration.js"

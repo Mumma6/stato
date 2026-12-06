@@ -1,4 +1,11 @@
-import { type Document, type DocumentIndex, inventoryFilename, type StatoConfig } from "@stato/core"
+import {
+  type DeclarationUses,
+  type Document,
+  type DocumentIndex,
+  declarationCoverageNote,
+  inventoryFilename,
+  type StatoConfig,
+} from "@stato/core"
 import type { PageBody } from "@stato/ui"
 import { Array, HashMap, HashSet, Match, Option } from "effect"
 import type { List, RootContent } from "mdast"
@@ -16,7 +23,12 @@ const serialize = (children: RootContent[]) => {
   return /[^\p{ASCII}]/u.test(markdown) ? `\uFEFF${markdown}` : markdown
 }
 
-export const pageMarkdown = (document: Document, body: PageBody) => {
+export const pageMarkdown = (
+  document: Document,
+  body: PageBody,
+  afterArticle?: StatoConfig["site"]["afterArticle"],
+  declarationUses?: DeclarationUses,
+) => {
   const content = Match.value(body).pipe(
     Match.tagsExhaustive({
       MarkdownBody: (body) => {
@@ -45,6 +57,29 @@ export const pageMarkdown = (document: Document, body: PageBody) => {
         ]
       : []),
     ...content,
+    ...(declarationUses === undefined
+      ? []
+      : [
+          heading(2, "Used by"),
+          paragraph(declarationCoverageNote(declarationUses.unresolved)),
+          ...Array.flatMap(
+            declarationUses.groups,
+            ({ label, links }): ReadonlyArray<RootContent> => {
+              return [
+                heading(3, label),
+                {
+                  type: "list",
+                  children: Array.map(links, ({ href, label }) => {
+                    return { type: "listItem", children: [line(link(label, href))] }
+                  }),
+                },
+              ]
+            },
+          ),
+        ]),
+    ...(afterArticle === undefined || document.metadata.layout === "landing"
+      ? []
+      : [line(link(afterArticle.label, afterArticle.url))]),
   ])
 }
 
@@ -161,6 +196,7 @@ export const siteInformation = (
   site: StatoConfig["site"],
   base: string,
   markdown: boolean,
+  declarationCatalog?: string,
 ) => {
   return {
     version: 1,
@@ -169,6 +205,9 @@ export const siteInformation = (
     base,
     urlInventory: `${base}${inventoryFilename}`,
     ...(markdown ? { markdownIndex: `${base}llms.txt` } : {}),
+    ...(declarationCatalog === undefined
+      ? {}
+      : { declarationCatalog: `${base}${declarationCatalog}` }),
     entryPoints: Array.flatMap(index.entryPoints, ({ title, route }) => {
       const document = Option.getOrUndefined(HashMap.get(index.byRoute, route))
 

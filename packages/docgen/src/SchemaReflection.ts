@@ -1,3 +1,4 @@
+import type { DeclarationConstraint } from "@stato/core/declaration-catalog"
 import { Array, Match, Option, Schema } from "effect"
 import type * as Representation from "effect/SchemaRepresentation"
 
@@ -27,20 +28,26 @@ export const checks = (node: Node): ReadonlyArray<Representation.Check> => {
   )
 }
 
-export const constraints = (items: ReadonlyArray<Representation.Check>): ReadonlyArray<string> => {
+export const constraintFacts = (
+  items: ReadonlyArray<Representation.Check>,
+): ReadonlyArray<DeclarationConstraint> => {
   return Array.flatMap(items, (check) => {
     return Match.value(check).pipe(
       Match.tagsExhaustive({
-        Filter: (check) => {
+        Filter: (check): ReadonlyArray<DeclarationConstraint> => {
           return [
-            Option.getOrUndefined(textAnnotation(check.annotations?.expected)) ??
-              (check.representation
-                ? `${check.representation.id}: ${JSON.stringify(check.representation.payload)}`
-                : "Opaque check: runtime validation is not executed."),
+            {
+              kind: check.representation ? "structural" : "opaque",
+              label:
+                Option.getOrUndefined(textAnnotation(check.annotations?.expected)) ??
+                (check.representation
+                  ? `${check.representation.id}: ${JSON.stringify(check.representation.payload)}`
+                  : "Opaque check: runtime validation is not executed."),
+            },
           ]
         },
         FilterGroup: (check) => {
-          return constraints(check.checks)
+          return constraintFacts(check.checks)
         },
       }),
     )
@@ -153,17 +160,26 @@ export const children = (node: Node) => {
 }
 
 /** Object properties have their own field rows. Within containers, qualify each check by its path. */
-export const projectedConstraints = (node: Node, path = ""): ReadonlyArray<string> => {
+export const projectedConstraintFacts = (
+  node: Node,
+  path = "",
+): ReadonlyArray<DeclarationConstraint> => {
   return [
-    ...Array.map(constraints(checks(node)), (check) => {
-      return path ? `${path}: ${check}` : check
+    ...Array.map(constraintFacts(checks(node)), (check) => {
+      return path ? { ...check, label: `${path}: ${check.label}` } : check
     }),
     ...Array.flatMap(labeledChildren(node, path !== ""), (child) => {
       const next = [path, child.label].filter(Boolean).join(" → ")
 
-      return projectedConstraints(child.node, next)
+      return projectedConstraintFacts(child.node, next)
     }),
   ]
+}
+
+export const projectedConstraints = (node: Node): ReadonlyArray<string> => {
+  return Array.map(projectedConstraintFacts(node), ({ label }) => {
+    return label
+  })
 }
 
 export const references = (node: Node): ReadonlyArray<string> => {

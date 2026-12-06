@@ -39,3 +39,21 @@ Edit `requests/register-reader.json` and change `"Al"` to `"Ada"`. Rebuild, then
 Only the contract and the stale example needed edits. The field table, Schema reference and wire format were generated. You still decide how to explain a change to your readers.
 
 To apply this to your project, [connect your existing Effect API](./document-an-effect-api.md) and [check a JSON example against a Schema](./verified-examples.md#check-a-json-example-against-a-schema).
+
+## Keep the evidence for each release
+
+To publish a declaration catalog, configure `declarationCatalog` with the package name and the release being documented. Keep each release's `stato-declarations.json` with its published output. The package-qualified identity can survive a reference or keyed guide moving to a new URL. A changed description is a documentation change. An entry present in only one catalog is a difference in published coverage and needs more evidence before drawing a conclusion about the API.
+
+Keep `stato-urls.json` too. It records aliases and heading IDs for checking whether existing bookmarks still work.
+
+### Interpret a wire finding
+
+Review the request and response separately. Raising a request's minimum length may reject inputs that clients could previously send. Lowering a response's minimum length may expose clients to values outside the old contract. Each finding identifies the operation, direction and JSON Pointer in the two matching OpenAPI files.
+
+The wire rules cover equivalent HTTP slots with supported primitive types, fixed-property objects, requiredness and simple inclusive bounds. Treat recursion, unsupported keywords, missing or mismatched artifacts, and behavioral changes behind an Effect transformation as review items. A wire finding describes the published contract and does not determine the release version.
+
+### Follow the impact to examples
+
+A selected request Schema can affect an operation that uses it and guides that link to the operation, link to the Schema or embed it. In the review, follow these recorded links back to the selected declaration. A guide that links to a contract without running a relevant example appears as uncovered.
+
+Keep the output of `stato check --json` when a candidate fails. A review against the last successful catalog can match the diagnostic to the guide's JSON file and field. Other checks from the older build are stale until the candidate runs them successfully. Fix the failed input, rebuild, and use the fresh catalog to confirm which checks passed.

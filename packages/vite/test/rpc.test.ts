@@ -1,7 +1,8 @@
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { assert, expect, it } from "@effect/vitest"
-import { Array, Effect, Option } from "effect"
+import { DeclarationCatalog, RpcDeclarationEdge } from "@stato/core/declaration-catalog"
+import { Array, Effect, Option, Schema } from "effect"
 import { build, createServer } from "vite"
 import { compileSite, stato } from "../src/index.js"
 import { fixture, testLayer, windowFor } from "./fixtures.js"
@@ -34,7 +35,7 @@ const setup = Effect.fn("test.rpcFixture")(function* () {
   )
   yield* fileSystem.writeFileString(
     join(root, "stato.config.ts"),
-    'export default {site:{title:"RPC docs"},base:"/docs/",references:"references.ts"}',
+    'export default {site:{title:"RPC docs"},base:"/docs/",enhanceContent:false,references:"references.ts"}',
   )
 
   return { root, fileSystem }
@@ -183,6 +184,140 @@ it.effect(
         'export {default} from "./contracts"',
       )
       yield* contains("updatedField")
+    }).pipe(Effect.provide(testLayer))
+  },
+  { timeout: 30000 },
+)
+
+it.effect(
+  "publishes declared application errors even when OpenRPC omits literal errors",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* setup()
+      yield* fileSystem.writeFileString(
+        join(root, "content/guide.md"),
+        "---\ntitle: Guide\n---\nRead the [RPC](@ref/rpc:Users).",
+      )
+      yield* fileSystem.writeFileString(
+        join(root, "stato.config.ts"),
+        'export default {site:{title:"RPC docs"},base:"/manual/",enhanceContent:false,references:"references.ts",declarationCatalog:{package:"@example/users"}}',
+      )
+      yield* fileSystem.writeFileString(
+        join(root, "contracts.ts"),
+        `import {Schema} from ${JSON.stringify(effectPath)};
+import {Rpc,RpcGroup,RpcMiddleware} from ${JSON.stringify(rpcPath)};
+const User=Schema.Struct({name:Schema.String}).annotate({identifier:"User"});
+class Missing extends Schema.TaggedError()("UserNotFound",{message:Schema.String}) {}
+const Denied=Schema.Struct({reason:Schema.String}).annotate({identifier:"Denied"});
+class Authentication extends RpcMiddleware.Service()("fixture/Authentication",{error:Denied}) {}
+const Group=RpcGroup.make(
+  Rpc.make("UserEvents",{success:User,error:Missing,stream:true}),
+  Rpc.make("FindUser",{payload:{id:Schema.String},success:User,error:Missing}),
+).middleware(Authentication);
+export default {schemas:[{name:"User",schema:User},{name:"Missing",schema:Missing}],
+rpcs:[{name:"Users",title:"Users RPC",route:"/rpc/",group:Group,version:"1.0"}]};`,
+      )
+      const snapshot = yield* compileSite(root)
+      const resource = (fileName: string) => {
+        return Option.getOrThrow(
+          Array.findFirst(snapshot.resources, (entry) => {
+            return entry.fileName === fileName
+          }),
+        ).content
+      }
+      const catalog = Schema.decodeUnknownSync(Schema.fromJsonString(DeclarationCatalog))(
+        resource("stato-declarations.json"),
+      )
+      const rpcEdges = Array.filter(catalog.edges, Schema.is(RpcDeclarationEdge))
+      const rpc = Schema.decodeUnknownSync(
+        Schema.fromJsonString(
+          Schema.Struct({
+            methods: Schema.Array(
+              Schema.Struct({
+                name: Schema.String,
+                errors: Schema.optionalKey(Schema.Unknown),
+                "x-effect-stream": Schema.optionalKey(Schema.Unknown),
+              }),
+            ),
+          }),
+        ),
+      )(resource("rpc/openrpc.json"))
+      const find = Option.getOrThrow(
+        Array.findFirst(catalog.records, ({ key }) => {
+          return key.kind === "rpc" && key.path[0]?.key === "FindUser"
+        }),
+      )
+      const events = Option.getOrThrow(
+        Array.findFirst(catalog.records, ({ key }) => {
+          return key.kind === "rpc" && key.path[0]?.key === "UserEvents"
+        }),
+      )
+      const streamMethod = Option.getOrThrow(
+        Array.findFirst(rpc.methods, ({ name }) => {
+          return name === "UserEvents"
+        }),
+      )
+      assert.isTrue(
+        rpc.methods.every((method) => {
+          return method.errors === undefined
+        }),
+      )
+      assert.match(JSON.stringify(find.facts), /"mode":"unary"[\s\S]+"state":"unknown"/u)
+      const streamFact = events.facts[0]
+      assert.equal(streamFact?.kind, "rpc-method")
+      if (streamFact?.kind !== "rpc-method") {
+        return assert.fail("Missing RPC fact")
+      }
+      assert.equal(streamFact.mode, "stream")
+      assert.deepEqual(
+        JSON.parse(streamFact.streamExtension ?? ""),
+        streamMethod["x-effect-stream"],
+      )
+
+      const errors = Array.filter(rpcEdges, (edge) => {
+        return edge.role === "rpc-error"
+      })
+      for (const tag of ["FindUser", "UserEvents"]) {
+        const match = Option.getOrThrow(
+          Array.findFirst(errors, ({ from, to }) => {
+            return from.path[0]?.key === tag && to.kind === "selected"
+          }),
+        )
+        assert.equal(match.to.kind === "selected" ? match.to.key.name : "", "Missing")
+        assert.equal(match.errorProvenance, "operation-and-middleware")
+        assert.include(match.structuralType, "UserNotFound")
+        assert.isTrue(
+          Array.some(errors, ({ from, to }) => {
+            return (
+              from.path[0]?.key === tag && to.kind === "unknown" && to.reason.includes("Denied")
+            )
+          }),
+        )
+      }
+      const unary = Option.getOrThrow(
+        Array.findFirst(rpcEdges, (edge) => {
+          return edge.role === "rpc-result"
+        }),
+      )
+      const stream = Option.getOrThrow(
+        Array.findFirst(rpcEdges, (edge) => {
+          return edge.role === "rpc-stream-item"
+        }),
+      )
+      assert.equal(unary.from.path[0]?.key, "FindUser")
+      assert.equal(stream.from.path[0]?.key, "UserEvents")
+      assert.equal(unary.citation.fragment, "finduser-success")
+      assert.equal(stream.citation.fragment, "userevents-success")
+      assert.equal(stream.evidence[1]?.location?.kind, "artifact")
+      const window = yield* windowFor(
+        Option.getOrThrow(
+          Array.findFirst(snapshot.assets, (entry) => {
+            return entry.fileName === "rpc/index.html"
+          }),
+        ).html,
+      )
+      assert.isNotNull(window.document.getElementById(unary.citation.fragment ?? ""))
+      assert.isNotNull(window.document.getElementById(stream.citation.fragment ?? ""))
     }).pipe(Effect.provide(testLayer))
   },
   { timeout: 30000 },

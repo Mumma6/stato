@@ -1,7 +1,9 @@
 import { join } from "node:path"
-import { assert, it } from "@effect/vitest"
+import { fileURLToPath } from "node:url"
+import { assert, expect, it } from "@effect/vitest"
 import { Array, Effect, Option } from "effect"
-import { compileSite, parsePage } from "../src/index.js"
+import { createServer } from "vite"
+import { compileSite, parsePage, stato } from "../src/index.js"
 import { fixture, testLayer, windowFor } from "./fixtures.js"
 
 const components = `---
@@ -167,5 +169,244 @@ it.effect("uses each heading occurrence for checked links, the TOC and nested Ma
       )
       assert.lengthOf(page.document.querySelectorAll(`[id="${fragment}"]`), 1)
     })
+  }).pipe(Effect.provide(testLayer))
+})
+
+it.effect(
+  "validates per-mount package metadata and recovers after a bad edit",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* fixture("stato-package-metadata-")
+      const docs = join(root, "docs")
+      const alpha = join(root, "alpha")
+      const beta = join(root, "beta")
+      const alphaPage = join(alpha, "index.md")
+      const betaPage = join(beta, "index.md")
+      const effect = fileURLToPath(import.meta.resolve("effect"))
+      const alphaSource = (title: string, value: string) => {
+        return `---\n${title}\npackageMetadata: ${value}\n---\n\nAlpha guide\n`
+      }
+
+      yield* Effect.forEach([join(docs, "content"), alpha, beta], (folder) => {
+        return fileSystem.makeDirectory(folder, { recursive: true })
+      })
+      yield* fileSystem.writeFileString(
+        join(docs, "stato.config.ts"),
+        `
+      import { Schema } from ${JSON.stringify(effect)}
+      export default {
+        site: { title: "Package handbook" }, base: "/manual/",
+        contentMounts: [
+          { package: "@test/alpha", directory: "../alpha", route: "/alpha/",
+            metadataSchema: Schema.Struct({ owner: Schema.Trim.check(Schema.isNonEmpty()) }) },
+          { package: "@test/beta", directory: "../beta", route: "/beta/",
+            metadataSchema: Schema.Struct({ revision: Schema.Int }) },
+        ],
+      }
+    `,
+      )
+      yield* fileSystem.writeFileString(
+        join(docs, "content/index.md"),
+        "---\ntitle: Ordinary guide\n---\n",
+      )
+      yield* fileSystem.writeFileString(
+        alphaPage,
+        alphaSource("title: Alpha", '{"owner":"  Alpha team  "}'),
+      )
+      yield* fileSystem.writeFileString(
+        betaPage,
+        '---\ntitle: Beta\npackageMetadata: {"revision":2}\n---\n',
+      )
+      const snapshot = yield* compileSite(docs)
+
+      assert.deepEqual(
+        snapshot.index.documents.find(({ route }) => {
+          return route === "/alpha/"
+        })?.packageMetadata,
+        { owner: "Alpha team" },
+      )
+      assert.deepEqual(
+        snapshot.index.documents.find(({ route }) => {
+          return route === "/beta/"
+        })?.packageMetadata,
+        { revision: 2 },
+      )
+      assert.isUndefined(
+        snapshot.index.documents.find(({ route }) => {
+          return route === "/"
+        })?.packageMetadata,
+      )
+      assert.notInclude(
+        snapshot.assets.find(({ fileName }) => {
+          return fileName === "alpha/index.html"
+        })?.html ?? "",
+        "Alpha team",
+      )
+      assert.notInclude(
+        snapshot.resources.find(({ fileName }) => {
+          return fileName === "alpha/index.md"
+        })?.content ?? "",
+        "Alpha team",
+      )
+
+      const server = yield* Effect.acquireRelease(
+        Effect.tryPromise(() => {
+          return createServer({
+            root: docs,
+            configFile: false,
+            logLevel: "silent",
+            plugins: [stato()],
+            optimizeDeps: { noDiscovery: true, include: [] },
+            server: { host: "127.0.0.1", port: 0 },
+          })
+        }),
+        (server) => {
+          return Effect.promise(() => {
+            return server.close()
+          })
+        },
+      )
+      yield* Effect.tryPromise(() => {
+        return server.listen()
+      })
+      const address = server.httpServer?.address()
+
+      if (!address || typeof address === "string") {
+        return yield* Effect.die("Expected a listening server")
+      }
+
+      const read = async () => {
+        return (await fetch(`http://127.0.0.1:${address.port}/manual/alpha/`)).text()
+      }
+      yield* Effect.tryPromise(() => {
+        return expect.poll(read, { timeout: 10000 }).toContain("Alpha guide")
+      })
+      yield* fileSystem.writeFileString(alphaPage, alphaSource("title: Alpha", '{"owner":7}'))
+      yield* Effect.tryPromise(() => {
+        return expect.poll(read, { timeout: 10000 }).toContain("new ErrorOverlay")
+      })
+      const wrongType = yield* Effect.flip(compileSite(docs))
+
+      assert.include(wrongType.message, alphaPage)
+      assert.include(wrongType.message, "@test/alpha")
+      assert.include(wrongType.message, "packageMetadata")
+      assert.include(wrongType.message, "owner")
+      yield* fileSystem.writeFileString(
+        alphaPage,
+        alphaSource("title: Alpha", '{"owner":"Alpha team","revision":2}'),
+      )
+      assert.include((yield* Effect.flip(compileSite(docs))).message, "revision")
+      yield* fileSystem.writeFileString(
+        alphaPage,
+        alphaSource("titel: Alpha", '{"owner":"Alpha team"}'),
+      )
+      assert.include((yield* Effect.flip(compileSite(docs))).message, "titel")
+      yield* fileSystem.writeFileString(alphaPage, "---\ntitle: Alpha\n---\n")
+      assert.include((yield* Effect.flip(compileSite(docs))).message, "owner")
+      yield* fileSystem.writeFileString(
+        alphaPage,
+        alphaSource("title: Recovered Alpha", '{"owner":"New team"}'),
+      )
+      yield* Effect.tryPromise(() => {
+        return expect.poll(read, { timeout: 10000 }).toContain("Recovered Alpha")
+      })
+      const recovered = yield* compileSite(docs)
+
+      assert.deepEqual(
+        recovered.index.documents.find(({ route }) => {
+          return route === "/alpha/"
+        })?.packageMetadata,
+        { owner: "New team" },
+      )
+    }).pipe(Effect.provide(testLayer))
+  },
+  { timeout: 30000 },
+)
+
+it.effect("publishes accessible code changes and copies the revised source", () => {
+  return Effect.gen(function* () {
+    const { root, fileSystem } = yield* fixture("stato-code-annotations-")
+    const guide = join(root, "content/index.md")
+    const markdown = [
+      "---",
+      "title: Code changes",
+      "---",
+      '```ts source="example.ts" region="example" lines="1:-,2:+,3:!"',
+      "```",
+    ].join("\n")
+
+    yield* fileSystem.makeDirectory(join(root, "content"))
+    yield* fileSystem.writeFileString(guide, markdown)
+    yield* fileSystem.writeFileString(
+      join(root, "example.ts"),
+      "// #region example\n  old()\n  replacement()\n  emphasized()\n// #endregion example\n",
+    )
+    yield* fileSystem.writeFileString(
+      join(root, "stato.config.ts"),
+      'export default {site:{title:"Changes", url:"https://example.test"},search:false}',
+    )
+
+    const snapshot = yield* compileSite(root)
+    const window = yield* windowFor(Option.getOrThrow(Array.head(snapshot.assets)).html)
+    const { document } = window
+
+    assert.equal(
+      document.querySelector("[data-stato-copy]")?.getAttribute("data-stato-copy"),
+      "  replacement()\n  emphasized()\n",
+    )
+    assert.equal(document.querySelector("pre")?.getAttribute("tabindex"), "0")
+    assert.equal(document.querySelector("pre")?.getAttribute("data-source-start-line"), "2")
+    assert.equal(document.querySelector('[aria-label="Removed"]')?.textContent, "- ")
+    assert.equal(document.querySelector('[aria-label="Added"]')?.textContent, "+ ")
+    assert.equal(document.querySelector('[aria-label="Emphasized"]')?.textContent, "! ")
+    const published = Array.findFirst(snapshot.resources, (entry) => {
+      return entry.fileName === "index.md"
+    })
+    assert.include(
+      Option.getOrThrow(published).content,
+      "```diff\n-   old()\n+   replacement()\n!   emphasized()",
+    )
+
+    yield* fileSystem.writeFileString(guide, markdown.replace("3:!", "4:!"))
+    assert.include(
+      (yield* Effect.flip(compileSite(root))).message,
+      'Code fence 1: Invalid code line annotation "4:!"',
+    )
+  }).pipe(Effect.provide(testLayer))
+})
+
+it.effect("publishes the same file tree order in nested Markdown lists", () => {
+  return Effect.gen(function* () {
+    const { root, fileSystem } = yield* fixture("stato-file-tree-")
+    yield* fileSystem.makeDirectory(join(root, "content"))
+    yield* fileSystem.writeFileString(
+      join(root, "content/index.md"),
+      [
+        "---",
+        "title: Setup",
+        "---",
+        '::::FileTree{label="Starter layout"}',
+        ':::TreeDirectory{name="content"}',
+        '::TreeFile{name="Quick start.md"}',
+        ":::",
+        '::TreeFile{name="stato.config.ts"}',
+        "::::",
+      ].join("\n"),
+    )
+    yield* fileSystem.writeFileString(
+      join(root, "stato.config.ts"),
+      'export default {site:{title:"Setup",url:"https://example.test"},search:false,enhanceContent:false}',
+    )
+
+    const snapshot = yield* compileSite(root)
+    const published = Array.findFirst(snapshot.resources, (entry) => {
+      return entry.fileName === "index.md"
+    })
+
+    assert.include(Option.getOrThrow(published).content, "**Starter layout**")
+    assert.match(
+      Option.getOrThrow(published).content,
+      /[-*] `content\/`\n+ +[-*] `Quick start\.md`\n+[-*] `stato\.config\.ts`/u,
+    )
   }).pipe(Effect.provide(testLayer))
 })

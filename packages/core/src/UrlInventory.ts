@@ -1,5 +1,5 @@
 import { Array, HashMap, HashSet, Option, Order, Schema } from "effect"
-import type { Document } from "./Document.js"
+import { type Document, guideIdentity } from "./Document.js"
 import type { DocumentIndex } from "./DocumentIndex.js"
 import { layoutAnchorsFor } from "./PublicAnchors.js"
 
@@ -75,7 +75,12 @@ export const urlInventoryFor = (
       (document) => {
         return {
           route: document.route,
-          identity: document.reference ?? document.source,
+          identity:
+            document.reference ??
+            guideIdentity(document) ??
+            (document.mount === undefined
+              ? document.source
+              : `mounted:${encodeURIComponent(document.mount.package)}:${encodeURIComponent(document.mount.route)}:${document.mount.sourcePath}`),
           title: document.metadata.title,
           aliases: Array.sort(
             Array.map(routes[document.route] ?? [], ([route]) => {
@@ -116,7 +121,7 @@ export const urlInventoryFor = (
   }
 }
 
-interface UrlFinding {
+export interface UrlFinding {
   readonly code: "missing-route" | "missing-anchor"
   readonly address: string
   readonly kind?: "heading" | "declaration" | "layout"
@@ -124,39 +129,27 @@ interface UrlFinding {
   readonly exception?: string
 }
 
-const publicRoute = (base: string, route: string) => {
+export const publicInventoryRoute = (base: string, route: string) => {
   return `${base}${route.slice(1)}`
 }
 
-export const compareUrlInventories = (
+export const baselinePages = (
   previous: typeof UrlBaseline.Type,
-  current: UrlInventory,
-  exceptions: typeof UrlExceptions.Type = {},
-): ReadonlyArray<UrlFinding> => {
-  const routes = HashMap.fromIterable(
-    Array.flatMap(current.pages, (page) => {
-      return Array.map([page.route, ...page.aliases], (route) => {
-        return [publicRoute(current.base, route), page] as const
-      })
-    }),
-  )
-  const identities = Array.groupBy(current.pages, (page) => {
-    return page.identity
-  })
-  const old: ReadonlyArray<{
-    readonly route: string
-    readonly identity: string | undefined
-    readonly anchors: ReadonlyArray<{
-      readonly id: string
-      readonly label: string | undefined
-      readonly kind: UrlFinding["kind"]
-      readonly aliases: ReadonlyArray<string>
-    }>
-  }> = Schema.is(UrlInventory)(previous)
+): ReadonlyArray<{
+  readonly route: string
+  readonly identity: string | undefined
+  readonly anchors: ReadonlyArray<{
+    readonly id: string
+    readonly label: string | undefined
+    readonly kind: UrlFinding["kind"]
+    readonly aliases: ReadonlyArray<string>
+  }>
+}> => {
+  return Schema.is(UrlInventory)(previous)
     ? Array.flatMap(previous.pages, (page) => {
         return Array.map([page.route, ...page.aliases], (route) => {
           return {
-            route: publicRoute(previous.base, route),
+            route: publicInventoryRoute(previous.base, route),
             identity: page.identity,
             anchors: page.anchors,
           }
@@ -171,6 +164,28 @@ export const compareUrlInventories = (
           }),
         }
       })
+}
+
+export const indexInventoryRoutes = (current: UrlInventory) => {
+  return HashMap.fromIterable(
+    Array.flatMap(current.pages, (page) => {
+      return Array.map([page.route, ...page.aliases], (route) => {
+        return [publicInventoryRoute(current.base, route), page] as const
+      })
+    }),
+  )
+}
+
+export const compareUrlInventories = (
+  previous: typeof UrlBaseline.Type,
+  current: UrlInventory,
+  exceptions: typeof UrlExceptions.Type = {},
+): ReadonlyArray<UrlFinding> => {
+  const routes = indexInventoryRoutes(current)
+  const identities = Array.groupBy(current.pages, (page) => {
+    return page.identity
+  })
+  const old = baselinePages(previous)
 
   return Array.flatMap(old, ({ route, identity, anchors }): ReadonlyArray<UrlFinding> => {
     const canonicalRoute = route.endsWith("/") ? route : `${route}/`
@@ -178,7 +193,7 @@ export const compareUrlInventories = (
     const alternatives = identity === undefined ? [] : (identities[identity] ?? [])
     const replacement = alternatives.length === 1 ? alternatives[0] : undefined
     const suggestedRoute =
-      replacement === undefined ? undefined : publicRoute(current.base, replacement.route)
+      replacement === undefined ? undefined : publicInventoryRoute(current.base, replacement.route)
     const comparable = page ?? replacement
     const available = HashSet.fromIterable(
       Array.flatMap(comparable?.anchors ?? [], ({ id, aliases }) => {
@@ -210,7 +225,9 @@ export const compareUrlInventories = (
         })
         const inferred = sameLabel.length === 1 ? sameLabel[0]?.id : undefined
         const destination =
-          comparable === undefined ? undefined : publicRoute(current.base, comparable.route)
+          comparable === undefined
+            ? undefined
+            : publicInventoryRoute(current.base, comparable.route)
 
         return Array.flatMap(Array.dedupe([id, ...aliases]), (fragment) => {
           if (page !== undefined && HashSet.has(available, fragment)) {

@@ -1,8 +1,8 @@
 import type { Document } from "@stato/core"
-import type { EmbeddedSchema } from "@stato/ui"
-import { Option } from "effect"
+import { codeLineAnnotations, type EmbeddedSchema } from "@stato/ui"
+import { Array, HashMap, Option, Result } from "effect"
 import type { Markdown } from "effect/ui/html"
-import type { BlockContent, PhrasingContent } from "mdast"
+import type { BlockContent, List, PhrasingContent } from "mdast"
 import { code, destination, line, link, text } from "./nodes.js"
 import { schemaBlocks } from "./references.js"
 
@@ -49,8 +49,26 @@ export const authoredBlocks = (
           return [{ type: "paragraph", children: node.content.map(inline) }]
         case "Heading":
           return [{ type: "heading", depth: node.level, children: node.content.map(inline) }]
-        case "CodeBlock":
-          return [code(node.value, Option.getOrUndefined(node.language))]
+        case "CodeBlock": {
+          const annotations = codeLineAnnotations(node)
+
+          if (Result.isFailure(annotations) || HashMap.isEmpty(annotations.success)) {
+            return [code(node.value, Option.getOrUndefined(node.language))]
+          }
+
+          const value = Array.map(
+            node.value.replace(/(?:\r\n|\r|\n)$/u, "").split(/\r\n|\r|\n/u),
+            (line, index) => {
+              const marker = Option.getOrElse(HashMap.get(annotations.success, index), () => {
+                return " "
+              })
+
+              return `${marker} ${line}`
+            },
+          ).join("\n")
+
+          return [code(value, "diff")]
+        }
         case "ThematicBreak":
           return [{ type: "thematicBreak" }]
         case "Blockquote":
@@ -103,6 +121,31 @@ export const authoredBlocks = (
     return line({ type: "strong", children: [text(value)] })
   }
 
+  const fileTree = (node: Markdown.Island): List => {
+    return {
+      type: "list",
+      ordered: false,
+      children: Array.flatMap(node.blocks, (child) => {
+        if (child._tag !== "Island") {
+          return []
+        }
+
+        const name = child.attributes.name ?? ""
+        const directory = child.name === "TreeDirectory"
+
+        return [
+          {
+            type: "listItem",
+            children: [
+              line({ type: "inlineCode", value: directory ? `${name}/` : name }),
+              ...(directory && child.blocks.length > 0 ? [fileTree(child)] : []),
+            ],
+          },
+        ]
+      }),
+    }
+  }
+
   const island = (node: Markdown.Island): BlockContent[] => {
     const attributes = node.attributes
     switch (node.name) {
@@ -145,6 +188,8 @@ export const authoredBlocks = (
             ],
           },
         ]
+      case "FileTree":
+        return [label(attributes.label ?? "File tree"), fileTree(node)]
       case "Steps":
         return [
           {

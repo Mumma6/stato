@@ -185,3 +185,86 @@ it.live(
   },
   { timeout: 30000 },
 )
+
+it.effect(
+  "publishes exact reverse citations and role groups in both outputs",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* setup()
+      const http = fileURLToPath(import.meta.resolve("effect/http-api"))
+      const rpc = fileURLToPath(import.meta.resolve("effect/rpc"))
+      yield* fileSystem.writeFileString(
+        join(root, "references.ts"),
+        `import {Schema} from ${JSON.stringify(effectPath)};
+import {HttpApi,HttpApiEndpoint,HttpApiGroup,HttpApiSchema} from ${JSON.stringify(http)};
+import {Rpc,RpcGroup} from ${JSON.stringify(rpc)};
+const Missing=Schema.Struct({message:Schema.String}).annotate({identifier:"UserNotFound"}).pipe(HttpApiSchema.status(404));
+const Unselected=Schema.Struct({code:Schema.String}).annotate({identifier:"Unselected"});
+const Person=Schema.Struct({name:Schema.String});
+const Api=HttpApi.make("users").add(HttpApiGroup.make("users").add(
+HttpApiEndpoint.get("find","/users/:id",{params:{id:Schema.String},success:Person,error:Missing}),
+HttpApiEndpoint.get("other","/other",{success:Unselected})));
+const Users=RpcGroup.make(Rpc.make("FindUser",{success:Person,error:Missing}),Rpc.make("UserEvents",{success:Person,error:Missing,stream:true}));
+export default {schemas:[{name:"Person",schema:Person},{name:"UserNotFound",schema:Missing,route:"/missing/"}],
+apis:[{name:"Api",api:Api,title:"Users HTTP",route:"/http/"}],
+rpcs:[{name:"Users",group:Users,title:"Users RPC",route:"/rpc/",version:"1.0"}]};`,
+      )
+      yield* fileSystem.writeFileString(
+        join(root, "stato.config.ts"),
+        'export default {site:{title:"Manual"},base:"/manual/",search:false,enhanceContent:false,references:"references.ts",declarationCatalog:{package:"@example/users"}}',
+      )
+      yield* fileSystem.writeFileString(
+        join(root, "content/hidden.md"),
+        "---\ntitle: Unpublished guide\nguideKey: hidden\ndraft: true\n---\n[Missing](@ref/schema:UserNotFound)",
+      )
+      const site = yield* compileSite(root)
+      const page = (fileName: string) => {
+        return Option.getOrThrow(
+          Array.findFirst(site.assets, (asset) => {
+            return asset.fileName === fileName
+          }),
+        ).html
+      }
+      const errorPage = yield* windowFor(page("missing/index.html"))
+      const panel = errorPage.document.querySelector('aside[aria-label="Used by"]')
+      assert.isNotNull(panel)
+      assert.include(panel?.textContent ?? "", "HTTP errors")
+      assert.include(panel?.textContent ?? "", "RPC errors")
+      assert.include(panel?.textContent ?? "", "could not resolve targets for 1 relationship")
+      assert.notInclude(errorPage.document.body.textContent, "Unpublished guide")
+      assert.notInclude(page("standalone/index.html"), 'aria-label="Used by"')
+      assert.notInclude(page("missing/index.html"), "<script")
+      const links = Array.fromIterable(panel?.querySelectorAll("a") ?? [])
+      assert.deepEqual(
+        Array.map(links, (link) => {
+          return link.getAttribute("href")
+        }),
+        [
+          "/manual/http/#get-usersid",
+          "/manual/rpc/#finduser-error",
+          "/manual/rpc/#userevents-error",
+        ],
+      )
+      const markdown = Option.getOrThrow(
+        Array.findFirst(site.resources, (resource) => {
+          return resource.fileName === "missing/index.md"
+        }),
+      ).content
+      assert.include(markdown, "## Used by")
+      assert.include(markdown, "### HTTP errors")
+      assert.include(markdown, "### RPC errors")
+      for (const link of links) {
+        const href = link.getAttribute("href") ?? ""
+        const [route, anchor] = href.split("#")
+        assert.isString(anchor)
+        const target = yield* windowFor(page(`${route?.slice("/manual/".length)}index.html`))
+        assert.isNotNull(target.document.getElementById(decodeURIComponent(anchor ?? "")))
+        assert.include(markdown, `(${href})`)
+      }
+      assert.include(links[0]?.textContent ?? "", "users.find")
+      assert.include(links[1]?.textContent ?? "", "FindUser")
+      assert.include(links[2]?.textContent ?? "", "UserEvents")
+    }).pipe(Effect.provide(testLayer))
+  },
+  { timeout: 30_000 },
+)

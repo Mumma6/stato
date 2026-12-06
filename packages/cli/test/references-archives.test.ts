@@ -36,7 +36,7 @@ it.live(
       )
 
       assert.include(first, "display name")
-      assert.notInclude(first, "<script")
+      assert.notInclude(first, "data-stato-explorer")
       const installed = yield* fileSystem.readDirectory(path.join(root, "node_modules/.pnpm"))
 
       assert.isFalse(
@@ -200,7 +200,7 @@ it.live(
       )
 
       assert.include(html, "display name")
-      assert.notInclude(html, "<script")
+      assert.notInclude(html, "data-stato-explorer")
     }).pipe(Effect.provide(NodeServices.layer))
   },
   { timeout: 120000 },

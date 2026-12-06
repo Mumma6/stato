@@ -171,9 +171,12 @@ export const developmentSession = <Requirements>(
                 : requested
 
             const resource = Option.getOrUndefined(
-              Array.findFirst(snapshot?.resources ?? [], (resource) => {
-                return resource.fileName === local
-              }),
+              Array.findFirst(
+                [...(snapshot?.resources ?? []), ...(snapshot?.mountedResources ?? [])],
+                (resource) => {
+                  return resource.fileName === local
+                },
+              ),
             )
 
             if (resource) {

@@ -2,7 +2,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { assert, expect, it } from "@effect/vitest"
 import { Array, Effect, Option } from "effect"
-import { build, createServer } from "vite"
+import { build, createServer, preview } from "vite"
 import { compileSite, stato } from "../src/index.js"
 import { fixture, testLayer, windowFor } from "./fixtures.js"
 
@@ -209,4 +209,219 @@ it.live(
     }).pipe(Effect.provide(testLayer))
   },
   { timeout: 40000 },
+)
+
+it.effect(
+  "uses mounted directory metadata in the shared reading order",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* fixture("stato-mounted-nav-")
+      const docs = join(root, "docs")
+      const alpha = join(root, "alpha/guides")
+      const beta = join(root, "beta/guides")
+      const alphaNav = join(alpha, "nav.json")
+      const betaNav = join(beta, "nav.json")
+
+      yield* Effect.forEach(
+        [join(alpha, "advanced"), beta, join(docs, "content/learning/alpha")],
+        (directory) => {
+          return fileSystem.makeDirectory(directory, { recursive: true })
+        },
+      )
+      yield* fileSystem.writeFileString(
+        join(docs, "stato.config.ts"),
+        `export default {
+      site: { title: "Mounted navigation" }, base: "/manual/", enhanceContent: false,
+      navigation: { directoryMetadata: "nav.json", unlisted: "omit" },
+      contentMounts: [
+        { package: "alpha", directory: "../alpha/guides", route: "/learning/alpha/" },
+        { package: "beta", directory: "../beta/guides", route: "/learning/beta/" }
+      ]
+    }`,
+      )
+      yield* Effect.forEach(
+        [
+          [alpha, "first", "Alpha first"],
+          [alpha, "last", "Alpha last"],
+          [alpha, "advanced/guide", "Advanced guide"],
+          [alpha, "omitted", "Omitted guide"],
+          [beta, "first", "Beta first"],
+          [beta, "last", "Beta last"],
+          [join(docs, "content/learning/alpha"), "foreign", "Different source root"],
+        ] as const,
+        ([directory, file, title]) => {
+          return fileSystem.writeFileString(
+            join(directory, `${file}.md`),
+            `---\ntitle: ${title}\n---\n`,
+          )
+        },
+      )
+      yield* fileSystem.writeFileString(
+        join(beta, "draft.md"),
+        "---\ntitle: Beta draft\ndraft: true\n---\n",
+      )
+      const writeAlpha = (items: ReadonlyArray<string | { readonly directory: string }>) => {
+        return fileSystem.writeFileString(
+          alphaNav,
+          JSON.stringify({ title: "Alpha package", items }),
+        )
+      }
+      const alphaItems = ["last", { directory: "advanced" }, "first"]
+      yield* writeAlpha(alphaItems)
+      yield* fileSystem.writeFileString(
+        join(alpha, "advanced/nav.json"),
+        '{"title":"Advanced","items":["guide"]}',
+      )
+      const automatic = yield* compileSite(docs)
+      const automaticBeta = automatic.index.navigation[0]?.children[1]
+
+      expect(
+        automaticBeta?.children.map(({ title }) => {
+          return title
+        }),
+      ).toEqual(["Beta first", "Beta last"])
+      yield* fileSystem.writeFileString(
+        betaNav,
+        '{"title":"Beta package","items":["last","first"]}',
+      )
+
+      const competingNav = join(docs, "content/learning/alpha/nav.json")
+      yield* fileSystem.writeFileString(competingNav, '{"title":"Competing metadata"}')
+      const conflict = yield* Effect.flip(compileSite(docs))
+      expect(conflict.message).toContain(competingNav)
+      expect(conflict.message).toContain(alphaNav)
+      yield* fileSystem.remove(competingNav)
+
+      yield* writeAlpha(["last", "last"])
+      expect((yield* Effect.flip(compileSite(docs))).message).toContain(`${alphaNav}:items[1]`)
+      yield* writeAlpha(["foreign"])
+      expect((yield* Effect.flip(compileSite(docs))).message).toContain(`${alphaNav}:items[0]`)
+      yield* writeAlpha(alphaItems)
+      yield* fileSystem.writeFileString(betaNav, '{"items":["draft"]}')
+      expect((yield* Effect.flip(compileSite(docs))).message).toContain(
+        "The selected document is a draft",
+      )
+      yield* fileSystem.writeFileString(
+        betaNav,
+        '{"title":"Beta package","items":["last","first"]}',
+      )
+
+      yield* Effect.tryPromise(() => {
+        return build({ root: docs, configFile: false, logLevel: "silent", plugins: [stato()] })
+      })
+
+      const from = "learning/alpha/first/"
+      const assertTree = Effect.fnUntraced(function* (html: string) {
+        const window = yield* windowFor(html)
+        const sidebar = window.document.querySelector('nav[aria-label="Documentation pages"]')
+
+        expect(
+          [...(sidebar?.querySelectorAll("a") ?? [])].map((link) => {
+            return link.getAttribute("href")
+          }),
+        ).toEqual([
+          "/manual/learning/alpha/last/",
+          "/manual/learning/alpha/advanced/guide/",
+          "/manual/learning/alpha/first/",
+          "/manual/learning/beta/last/",
+          "/manual/learning/beta/first/",
+        ])
+        expect(
+          window.document.querySelector('nav[aria-label="Breadcrumbs"]')?.textContent,
+        ).toContain("Alpha package")
+
+        return window.document.querySelector('a[rel="next"]')?.getAttribute("href")
+      })
+      const verify = Effect.fnUntraced(function* (origin: string) {
+        const read = (path: string) => {
+          return Effect.tryPromise(() => {
+            return fetch(`${origin}${path}`)
+          }).pipe(
+            Effect.flatMap((response) => {
+              return Effect.tryPromise(() => {
+                return response.text()
+              })
+            }),
+          )
+        }
+        const next = yield* assertTree(yield* read(`/manual/${from}`))
+
+        expect(next).toBe("/manual/learning/beta/last/")
+        expect(yield* read(next ?? "")).toContain("Beta last")
+        const omitted = yield* windowFor(yield* read("/manual/learning/alpha/omitted/"))
+
+        expect(omitted.document.querySelector("h1")?.textContent).toBe("Omitted guide")
+        expect(omitted.document.querySelector('nav[aria-label="Reading navigation"]')).toBeNull()
+
+        return read
+      })
+      const originOf = (server: Pick<import("node:http").Server, "address"> | null) => {
+        const address = server?.address()
+
+        return !address || typeof address === "string"
+          ? Effect.die("Expected a listening server")
+          : Effect.succeed(`http://127.0.0.1:${address.port}`)
+      }
+      yield* Effect.scoped(
+        Effect.gen(function* () {
+          const server = yield* Effect.acquireRelease(
+            Effect.tryPromise(() => {
+              return preview({
+                root: docs,
+                configFile: false,
+                base: "/manual/",
+                logLevel: "silent",
+                preview: { host: "127.0.0.1", port: 0 },
+              })
+            }),
+            (server) => {
+              return Effect.promise(() => {
+                return server.close()
+              })
+            },
+          )
+          yield* verify(yield* originOf(server.httpServer))
+        }),
+      )
+      const server = yield* Effect.acquireRelease(
+        Effect.tryPromise(() => {
+          return createServer({
+            root: docs,
+            configFile: false,
+            logLevel: "silent",
+            plugins: [stato()],
+            optimizeDeps: { noDiscovery: true, include: [] },
+            server: { host: "127.0.0.1", port: 0 },
+          })
+        }),
+        (server) => {
+          return Effect.promise(() => {
+            return server.close()
+          })
+        },
+      )
+      yield* Effect.tryPromise(() => {
+        return server.listen()
+      })
+      const read = yield* verify(yield* originOf(server.httpServer))
+      yield* fileSystem.writeFileString(
+        betaNav,
+        '{"title":"Beta package","items":["first","last"]}',
+      )
+      yield* Effect.tryPromise(() => {
+        return expect
+          .poll(
+            async () => {
+              const html = await Effect.runPromise(read(`/manual/${from}`))
+              return /<a[^>]*rel="next"[^>]*href="\/manual\/learning\/beta\/first\/"|<a[^>]*href="\/manual\/learning\/beta\/first\/"[^>]*rel="next"/.test(
+                html,
+              )
+            },
+            { timeout: 10000 },
+          )
+          .toBe(true)
+      })
+    }).pipe(Effect.provide(testLayer))
+  },
+  { timeout: 30000 },
 )

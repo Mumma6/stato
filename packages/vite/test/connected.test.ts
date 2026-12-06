@@ -1,7 +1,7 @@
 import { join } from "node:path"
 import { expect, it } from "@effect/vitest"
 import { Array, Effect, HashSet, Option } from "effect"
-import { build } from "vite"
+import { build, createServer } from "vite"
 import { compileSite, parsePage, stato } from "../src/index.js"
 import { fixture, testLayer, windowFor } from "./fixtures.js"
 
@@ -48,7 +48,7 @@ it.effect(
       )
       yield* fileSystem.writeFileString(
         join(root, "stato.config.ts"),
-        'import { title } from "./identity"; export default { site: { title }, base: "/docs/" }',
+        'import { title } from "./identity"; export default { site: { title }, base: "/docs/", enhanceContent: false }',
       )
       yield* fileSystem.writeFileString(
         join(root, "content/index.md"),
@@ -154,4 +154,160 @@ it.effect(
       expect(failure.message).toContain("navigaton")
     }).pipe(Effect.provide(testLayer))
   },
+)
+
+it.effect(
+  "publishes and watches explicitly mounted sibling guides",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* fixture("stato-content-mounts-")
+      const site = join(root, "docs")
+      const alpha = join(root, "alpha/guides")
+      const beta = join(root, "beta/guides")
+      const configuration = join(site, "stato.config.ts")
+      const writeConfig = (base: string, betaRoute = "/beta/") => {
+        return fileSystem.writeFileString(
+          configuration,
+          `export default ${JSON.stringify({
+            site: { title: "Mounted handbook" },
+            base,
+            contentMounts: [
+              { package: "@test/alpha", directory: "../alpha/guides", route: "/alpha/" },
+              { package: "@test/beta", directory: "../beta/guides", route: betaRoute },
+            ],
+          })}`,
+        )
+      }
+
+      yield* Effect.forEach([site, alpha, beta], (directory) => {
+        return fileSystem.makeDirectory(directory, { recursive: true })
+      })
+      yield* fileSystem.writeFileString(
+        join(alpha, "install.md"),
+        "---\ntitle: Alpha install\nguideKey: install\n---\n[Setup](./setup.md#start)",
+      )
+      yield* fileSystem.writeFileString(
+        join(alpha, "setup.md"),
+        "---\ntitle: Alpha setup\n---\n## Start",
+      )
+      yield* fileSystem.writeFileString(
+        join(beta, "setup.md"),
+        "---\ntitle: Beta setup\n---\n## Start",
+      )
+      yield* fileSystem.writeFileString(
+        join(beta, "install.md"),
+        "---\ntitle: Beta install\nguideKey: install\n---\n[Setup](./setup.md#start)",
+      )
+      yield* fileSystem.writeFileString(
+        join(beta, "draft.md"),
+        "---\ntitle: Beta draft\ndraft: true\n---",
+      )
+
+      yield* Effect.forEach(["/", "/manual/"], (base) => {
+        return Effect.gen(function* () {
+          yield* writeConfig(base)
+          yield* Effect.tryPromise(() => {
+            return build({ root: site, configFile: false, logLevel: "silent", plugins: [stato()] })
+          })
+
+          const alphaHtml = yield* fileSystem.readFileString(
+            join(site, "dist/alpha/install/index.html"),
+          )
+          const betaMarkdown = yield* fileSystem.readFileString(
+            join(site, "dist/beta/install/index.md"),
+          )
+          const inventory = yield* fileSystem.readFileString(join(site, "dist/stato-urls.json"))
+
+          expect(alphaHtml).toContain(`href="${base}alpha/setup/#start"`)
+          expect(betaMarkdown).toContain(`(${base}beta/setup/#start)`)
+          expect(inventory).toContain("guide:package:%40test%2Falpha:install")
+          expect(inventory).toContain("guide:package:%40test%2Fbeta:install")
+          expect(yield* fileSystem.exists(join(site, "dist/beta/draft/index.html"))).toBe(false)
+        })
+      })
+
+      yield* writeConfig("/manual/", "/alpha/")
+      const conflict = yield* Effect.flip(compileSite(site))
+
+      expect(conflict.message).toContain(join(alpha, "install.md"))
+      expect(conflict.message).toContain(join(beta, "install.md"))
+      expect(conflict.message).toContain("Duplicate route")
+      yield* writeConfig("/manual/")
+
+      const server = yield* Effect.acquireRelease(
+        Effect.tryPromise(() => {
+          return createServer({
+            root: site,
+            configFile: false,
+            logLevel: "silent",
+            plugins: [stato()],
+            optimizeDeps: { noDiscovery: true, include: [] },
+            server: { host: "127.0.0.1", port: 0 },
+          })
+        }),
+        (server) => {
+          return Effect.promise(() => {
+            return server.close()
+          })
+        },
+      )
+      yield* Effect.tryPromise(() => {
+        return server.listen()
+      })
+      const address = server.httpServer?.address()
+
+      if (!address || typeof address === "string") {
+        return yield* Effect.die("Expected a listening server")
+      }
+
+      const read = (route: string) => {
+        return fetch(`http://127.0.0.1:${address.port}/manual/${route}`)
+      }
+      const guide = join(beta, "install.md")
+      yield* Effect.tryPromise(() => {
+        return expect
+          .poll(
+            async () => {
+              return (await read("beta/install/")).text()
+            },
+            { timeout: 10000 },
+          )
+          .toContain("Beta install")
+      })
+      yield* fileSystem.writeFileString(guide, "---\ntitle: Edited beta\nguideKey: install\n---")
+      yield* Effect.tryPromise(() => {
+        return expect
+          .poll(
+            async () => {
+              return (await read("beta/install/")).text()
+            },
+            { timeout: 10000 },
+          )
+          .toContain("Edited beta")
+      })
+      yield* fileSystem.remove(guide)
+      yield* Effect.tryPromise(() => {
+        return expect
+          .poll(
+            async () => {
+              return (await read("beta/install/")).status
+            },
+            { timeout: 10000 },
+          )
+          .toBe(404)
+      })
+      yield* fileSystem.writeFileString(guide, "---\ntitle: Recreated beta\n---")
+      yield* Effect.tryPromise(() => {
+        return expect
+          .poll(
+            async () => {
+              return (await read("beta/install/")).text()
+            },
+            { timeout: 10000 },
+          )
+          .toContain("Recreated beta")
+      })
+    }).pipe(Effect.provide(testLayer))
+  },
+  { timeout: 30000 },
 )

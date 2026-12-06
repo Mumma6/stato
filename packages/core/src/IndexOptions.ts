@@ -1,3 +1,4 @@
+import type { HashMap } from "effect"
 import type { DirectoryNavigationSource, NavigationConfig } from "./NavigationConfig.js"
 
 export interface IndexOptions {
@@ -6,6 +7,7 @@ export interface IndexOptions {
   readonly aliases?: Readonly<Record<string, string>>
   /** Owned downloads, keyed by their canonical document route. */
   readonly downloads?: Readonly<Record<string, string>>
+  readonly mountedAssets?: HashMap.HashMap<string, HashMap.HashMap<string, string>>
   readonly assets?: ReadonlyArray<string>
   readonly navigationTitles?: Readonly<Record<string, string>>
   readonly navigation?: NavigationConfig | undefined

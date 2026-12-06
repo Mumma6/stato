@@ -76,6 +76,108 @@ const checkCopyOnlyPage = Effect.fn("test.checkCopyOnlyPage")(function* (
   )
 })
 
+const checkMarkdownCopy = Effect.fn("test.checkMarkdownCopy")(function* (
+  browser: Browser,
+  address: string,
+) {
+  const page = yield* Effect.tryPromise(() => {
+    return browser.newPage({ permissions: ["clipboard-read", "clipboard-write"] })
+  })
+  yield* Effect.tryPromise(() => {
+    return page.goto(address)
+  })
+  const link = page.getByRole("link", { name: "View Markdown" })
+  const copy = page.getByRole("button", { name: "Copy Markdown" })
+  const href = yield* Effect.tryPromise(() => {
+    return link.getAttribute("href")
+  })
+
+  if (href === null) {
+    return yield* Effect.die("Expected a published Markdown URL.")
+  }
+
+  const markdownUrl = new URL(href, address).href
+  const published = yield* Effect.tryPromise(() => {
+    return page.evaluate(async (url) => {
+      return (await fetch(url)).text()
+    }, markdownUrl)
+  })
+  assert.isNotEmpty(published)
+  assert.notInclude(published, 'source="copy-example.sh"')
+  yield* Effect.tryPromise(() => {
+    return copy.press("Enter")
+  })
+  yield* Effect.tryPromise(() => {
+    return page.getByRole("status").filter({ hasText: "Markdown copied." }).waitFor()
+  })
+  assert.strictEqual(
+    yield* Effect.tryPromise(() => {
+      return page.evaluate(() => {
+        return navigator.clipboard.readText()
+      })
+    }),
+    published,
+  )
+  assert.strictEqual(page.url(), address)
+
+  const failure = page.getByRole("status").filter({ hasText: "Open View Markdown" })
+  yield* Effect.tryPromise(() => {
+    return page.route(markdownUrl, (route) => {
+      return route.fulfill({ status: 503 })
+    })
+  })
+  yield* Effect.tryPromise(() => {
+    return copy.click()
+  })
+  yield* Effect.tryPromise(() => {
+    return failure.waitFor()
+  })
+  yield* Effect.tryPromise(() => {
+    return page.unroute(markdownUrl)
+  })
+  yield* Effect.tryPromise(() => {
+    return page.evaluate(() => {
+      const deny = () => {
+        return Promise.reject(new DOMException("Clipboard denied", "NotAllowedError"))
+      }
+      Object.defineProperty(navigator, "clipboard", { value: { write: deny, writeText: deny } })
+    })
+  })
+  yield* Effect.tryPromise(() => {
+    return copy.click()
+  })
+  yield* Effect.tryPromise(() => {
+    return failure.waitFor()
+  })
+  yield* Effect.tryPromise(() => {
+    return link.click()
+  })
+  assert.strictEqual(page.url(), markdownUrl)
+  yield* Effect.tryPromise(() => {
+    return page.context().close()
+  })
+
+  const staticPage = yield* Effect.tryPromise(() => {
+    return browser.newPage({ javaScriptEnabled: false })
+  })
+  yield* Effect.tryPromise(() => {
+    return staticPage.goto(address)
+  })
+  assert.strictEqual(
+    yield* Effect.tryPromise(() => {
+      return staticPage.getByRole("button", { name: "Copy Markdown" }).count()
+    }),
+    0,
+  )
+  yield* Effect.tryPromise(() => {
+    return staticPage.getByRole("link", { name: "View Markdown" }).click()
+  })
+  assert.strictEqual(staticPage.url(), markdownUrl)
+  yield* Effect.tryPromise(() => {
+    return staticPage.context().close()
+  })
+})
+
 /** Exercise reader-visible behavior in the production preview of the installed archive. */
 export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(function* (
   base: string,
@@ -181,6 +283,11 @@ export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(functio
     )
   }
   yield* checkCopyOnlyPage(browser, base)
+
+  if (alias !== undefined) {
+    yield* checkMarkdownCopy(browser, `${base}copy/`)
+    yield* checkMarkdownCopy(browser, `${base}reference/user/`)
+  }
 
   const mobile = yield* Effect.tryPromise(() => {
     return browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })

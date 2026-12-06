@@ -67,7 +67,7 @@ it.effect(
       )
       yield* fileSystem.writeFileString(
         join(root, "stato.config.ts"),
-        'export default {site:{title:"Example"},base:"/manual/",navigationTitles:{"/":"Overview"},navigation:[{title:"Docs",pages:["/","/guide/"]}]}',
+        'export default {site:{title:"Example"},base:"/manual/",enhanceContent:false,navigationTitles:{"/":"Overview"},navigation:[{title:"Docs",pages:["/","/guide/"]}]}',
       )
 
       const snapshot = yield* compileSite(root)

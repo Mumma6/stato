@@ -252,3 +252,141 @@ it.live(
   },
   { timeout: 30000 },
 )
+
+it.effect(
+  "publishes an exact region and retains source coordinates through reload",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* setup()
+      const sourceFile = join(root, "snippets/greeting.ts")
+      const pageFile = join(root, "content/index.md")
+      const region = 'ts source="snippets/greeting.ts" region="setup"'
+      const excerpt = '  const value = "selected"\n'
+      const source = `// #region other\nconst ignored = "outside"\n// #endregion other\n\n// #region setup\n${excerpt}// #endregion setup\n`
+      const guide = (metadata: string) => {
+        return `---\ntitle: Named region\n---\n\n\`\`\`${metadata}\n\`\`\`\n`
+      }
+
+      yield* fileSystem.writeFileString(
+        join(root, "stato.config.ts"),
+        'export default {site:{title:"Sources"},base:"/manual/",search:false}',
+      )
+      yield* fileSystem.writeFileString(sourceFile, source)
+      yield* fileSystem.writeFileString(pageFile, guide(region))
+      const snapshot = yield* compileSite(root)
+      const page = yield* windowFor(snapshot.assets[0]?.html ?? "")
+      const block = page.document.querySelector("pre")
+
+      expect(block?.getAttribute("data-source-start-line")).toBe("6")
+      expect(block?.getAttribute("data-source-end-line")).toBe("6")
+      expect(block?.textContent).toBe(excerpt)
+      expect(
+        page.document.querySelector("[data-stato-copy]")?.getAttribute("data-stato-copy"),
+      ).toBe(excerpt)
+      const markdown =
+        snapshot.resources.find(({ fileName }) => {
+          return fileName === "index.md"
+        })?.content ?? ""
+
+      expect(markdown).toContain(excerpt)
+      expect(markdown).not.toContain("#region")
+      expect(markdown).not.toContain("ignored")
+
+      yield* Effect.forEach(
+        [
+          [source.replaceAll("setup", "absent"), 'No region named "setup"'],
+          [
+            `${source}// #region setup\nconst duplicate = 1\n// #endregion setup\n`,
+            'Duplicate region "setup" at source line 8',
+          ],
+          [
+            source.replace("#endregion setup", "#endregion other"),
+            'Unbalanced closing marker for "other" at source line 7',
+          ],
+          [source.replace("// #endregion setup\n", ""), 'Unclosed region "setup" at source line 5'],
+        ] as const,
+        ([text, error]) => {
+          return Effect.gen(function* () {
+            yield* fileSystem.writeFileString(sourceFile, text)
+            const failure = yield* Effect.flip(compileSite(root))
+
+            expect(failure.message).toContain(
+              'index.md: Code source fence 1 (source="snippets/greeting.ts" region="setup")',
+            )
+            expect(failure.message).toContain(error)
+          })
+        },
+      )
+      yield* fileSystem.writeFileString(pageFile, `${guide(region)}\n${fence()}\n`)
+      yield* fileSystem.writeFileString(sourceFile, source)
+      const both = yield* compileSite(root)
+      const wholePage = yield* windowFor(both.assets[0]?.html ?? "")
+      expect(wholePage.document.querySelectorAll("pre")[1]?.textContent).toBe(source)
+      expect(
+        wholePage.document.querySelectorAll("pre")[1]?.hasAttribute("data-source-start-line"),
+      ).toBe(false)
+      yield* fileSystem.writeFileString(
+        pageFile,
+        guide('json source="snippets/greeting.ts" region="setup" verify="@ref/schema:Request"'),
+      )
+      expect((yield* Effect.flip(compileSite(root))).message).toContain(
+        "cannot combine region and verify",
+      )
+      yield* fileSystem.writeFileString(pageFile, guide(region))
+
+      const server = yield* Effect.acquireRelease(
+        Effect.tryPromise(() => {
+          return createServer({
+            root,
+            configFile: false,
+            logLevel: "silent",
+            plugins: [stato()],
+            optimizeDeps: { noDiscovery: true, include: [] },
+            server: { host: "127.0.0.1", port: 0 },
+          })
+        }),
+        (server) => {
+          return Effect.promise(() => {
+            return server.close()
+          })
+        },
+      )
+      yield* Effect.tryPromise(() => {
+        return server.listen()
+      })
+      const address = server.httpServer?.address()
+
+      if (!address || typeof address === "string") {
+        return yield* Effect.die("Expected a listening server")
+      }
+
+      const read = async (file = "") => {
+        return (await fetch(`http://127.0.0.1:${address.port}/manual/${file}`)).text()
+      }
+      const waitFor = (file: string, value: string) => {
+        return Effect.tryPromise(() => {
+          return expect
+            .poll(
+              () => {
+                return read(file)
+              },
+              { timeout: 10000 },
+            )
+            .toContain(value)
+        })
+      }
+      yield* waitFor("index.md", excerpt)
+      yield* fileSystem.writeFileString(sourceFile, source.replaceAll("setup", "absent"))
+      yield* waitFor("", "No region named")
+      yield* fileSystem.writeFileString(sourceFile, source.replace("selected", "recovered"))
+      yield* waitFor("index.md", '  const value = "recovered"')
+      yield* waitFor("", "recovered")
+      expect(
+        yield* Effect.tryPromise(() => {
+          return read()
+        }),
+      ).not.toContain("ignored")
+    }).pipe(Effect.provide(testLayer))
+  },
+  { timeout: 30000 },
+)

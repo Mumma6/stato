@@ -2,7 +2,7 @@ import { SiteIdentity } from "@stato/core"
 import { Schema } from "effect"
 import { Head } from "effect/ui"
 import { Html } from "effect/ui/html"
-import { ProjectLink, SiteBrand, SiteFooter } from "./SiteIdentity.js"
+import { ProjectLink, SiteBrand, SiteFooter, SiteHeaderAction } from "./SiteIdentity.js"
 import { ThemePicker } from "./ThemePicker.js"
 
 /** Recovery is ordinary static navigation, independent of browser hydration. */
@@ -38,6 +38,7 @@ export const NotFoundPage = Html.component({
           .children(
             SiteBrand(html, html.props),
             ProjectLink(html, html.props.identity),
+            SiteHeaderAction(html, html.props.identity),
             html.span.class("stato-header-label").children("Documentation"),
             html.props.themePicker && ThemePicker(html),
           ),

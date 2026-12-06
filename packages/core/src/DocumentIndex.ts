@@ -1,6 +1,6 @@
 import { Array, Data, Effect, HashMap, HashSet, Option, Order, pipe, Schema } from "effect"
 import { configuredNavigationFor } from "./ConfiguredNavigation.js"
-import type { Document } from "./Document.js"
+import { type Document, guideIdentity } from "./Document.js"
 import { incomingLinksFor } from "./DocumentRelations.js"
 import type { IndexOptions } from "./IndexOptions.js"
 import { resolveLink } from "./LinkResolution.js"
@@ -63,12 +63,16 @@ export const buildDocumentIndex = Effect.fn("stato.buildDocumentIndex")(function
       routes: HashMap.empty<string, Document>(),
       spellings: HashMap.empty<string, Document>(),
       ids: HashSet.empty<string>(),
+      guideKeys: HashMap.empty<string, Document>(),
       references: HashMap.empty<string, Document>(),
       diagnostics: Array.empty<Diagnostic>(),
     },
     (state, document) => {
       const spelling = document.route.toLowerCase()
       const previous = HashMap.get(state.spellings, spelling)
+      const identity = guideIdentity(document)
+      const previousGuide =
+        identity === undefined ? Option.none<Document>() : HashMap.get(state.guideKeys, identity)
       const previousReference =
         document.reference === undefined
           ? Option.none<Document>()
@@ -109,6 +113,10 @@ export const buildDocumentIndex = Effect.fn("stato.buildDocumentIndex")(function
         routes: HashMap.set(state.routes, document.route, document),
         spellings: HashMap.set(state.spellings, spelling, document),
         ids: HashSet.add(state.ids, document.id),
+        guideKeys:
+          identity === undefined
+            ? state.guideKeys
+            : HashMap.set(state.guideKeys, identity, document),
         references:
           document.reference === undefined
             ? state.references
@@ -117,6 +125,16 @@ export const buildDocumentIndex = Effect.fn("stato.buildDocumentIndex")(function
           ...state.diagnostics,
           ...invalid,
           ...duplicate,
+          ...(Option.isSome(previousGuide)
+            ? [
+                {
+                  kind: "route" as const,
+                  source: document.source,
+                  target: document.guideKey ?? "",
+                  detail: `Duplicate guide key also belongs to ${previousGuide.value.source}.`,
+                },
+              ]
+            : []),
           ...(Option.isSome(previousReference)
             ? [
                 {
@@ -134,7 +152,12 @@ export const buildDocumentIndex = Effect.fn("stato.buildDocumentIndex")(function
 
   const bySource = HashMap.fromIterable(
     Array.map(sorted, (document) => {
-      return [document.source, document] as const
+      const source =
+        document.mount === undefined
+          ? document.source
+          : `${document.mount.root}/${document.mount.sourcePath}`
+
+      return [source, document] as const
     }),
   )
 

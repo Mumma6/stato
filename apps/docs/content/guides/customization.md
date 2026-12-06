@@ -100,3 +100,28 @@ Keep reading width comfortable and verify mobile layout, keyboard focus, code sc
 ## Table cell width
 
 The default theme keeps table cells at least `--stato-table-cell-min-width` (8rem) wide and scrolls the table inside the article on narrow screens. Override this token when your content needs wider or more compact columns. Inline code identifiers remain unbroken; code and table focus indicators must stay visible for keyboard readers.
+
+## Add a header or article link
+
+Add `site.headerAction` when readers need one more link beside the project
+link, such as a service status page. Add `site.afterArticle` to share a
+documentation issue link across guides and generated references.
+
+```ts
+import type { StatoConfig } from "stato-docs"
+
+export default {
+  site: {
+    title: "Catalog API",
+    projectLink: { label: "Source", url: "https://example.org/catalog/source" },
+    headerAction: { label: "Service status", url: "https://status.example.org/" },
+    afterArticle: { label: "Report a documentation issue", url: "https://example.org/catalog/issues" },
+  },
+} satisfies StatoConfig
+```
+
+Each link takes one label and an absolute HTTP or HTTPS URL. The article link
+comes after the source and Markdown actions and before related reading. It
+also appears at the end of the published Markdown. Landing, search and
+missing-page views have no article link. Both links work with JavaScript
+disabled. Use a header shortcut for an internal guide or reference.

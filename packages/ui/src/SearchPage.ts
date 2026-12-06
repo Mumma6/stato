@@ -4,7 +4,7 @@ import { Array, Schema } from "effect"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { SearchRoute } from "./SearchRoute.js"
-import { ProjectLink, SiteBrand, SiteFooter } from "./SiteIdentity.js"
+import { ProjectLink, SiteBrand, SiteFooter, SiteHeaderAction } from "./SiteIdentity.js"
 import { ThemePicker } from "./ThemePicker.js"
 
 const SearchMessage = UiSchema.TaggedEnum({
@@ -73,6 +73,7 @@ export const SearchPage = Html.component({
         .children(
           SiteBrand(html, html.props),
           ProjectLink(html, html.props.identity),
+          SiteHeaderAction(html, html.props.identity),
           html.a.attr("href", html.props.home).children("Back to docs"),
           html.props.themePicker && ThemePicker(html),
         ),

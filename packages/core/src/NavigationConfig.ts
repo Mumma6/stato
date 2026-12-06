@@ -74,4 +74,5 @@ export interface DirectoryNavigationSource {
   readonly directory: string
   readonly source: string
   readonly metadata: DirectoryNavigation
+  readonly mountRoot?: string
 }

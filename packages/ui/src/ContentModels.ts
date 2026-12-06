@@ -2,6 +2,8 @@ import { Document, ReferenceContent } from "@stato/core"
 import { Schema } from "effect"
 import { Markdown } from "effect/ui/html"
 
+const FileTreeEntryName = Schema.Trim.check(Schema.isPattern(/^[^/\\\p{Cc}]+$/u))
+
 export const ContentIslands = {
   Schema: Schema.Struct({
     ref: Schema.String.check(Schema.isPattern(/^schema:[^\s?#]+$/)),
@@ -12,6 +14,9 @@ export const ContentIslands = {
     title: Schema.optionalKey(Schema.String),
   }),
   Card: Schema.Struct({ title: Schema.Trim.check(Schema.isNonEmpty()), href: Schema.String }),
+  FileTree: Schema.Struct({ label: Schema.optionalKey(Schema.Trim.check(Schema.isNonEmpty())) }),
+  TreeDirectory: Schema.Struct({ name: FileTreeEntryName }),
+  TreeFile: Schema.Struct({ name: FileTreeEntryName }),
   Steps: Schema.Struct({}),
   Step: Schema.Struct({ title: Schema.Trim.check(Schema.isNonEmpty()) }),
   Tabs: Schema.Struct({ label: Schema.optionalKey(Schema.String) }),

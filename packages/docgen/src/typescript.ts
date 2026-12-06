@@ -207,6 +207,7 @@ export const generateTypeScriptReference = Effect.fn("stato.generateTypeScriptRe
       metadata: {
         title: selection.title,
         ...(selection.description === undefined ? {} : { description: selection.description }),
+        ...(selection.socialImage === undefined ? {} : { socialImage: selection.socialImage }),
         ...(selection.draft === undefined ? {} : { draft: selection.draft }),
         ...(selection.order === undefined ? {} : { order: selection.order }),
       },

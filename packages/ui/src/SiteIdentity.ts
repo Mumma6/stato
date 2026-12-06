@@ -31,14 +31,21 @@ export const SiteBrand = <Message>(
     )
 }
 
-export const ProjectLink = <Message>(html: Html.H<Message>, identity?: SiteIdentity) => {
-  const link = identity?.projectLink
+const headerLink = <Message>(html: Html.H<Message>, link: SiteIdentity["projectLink"]) => {
   return (
     link &&
     html.a
       .attrs({ href: link.url, class: "stato-project-link", rel: "external" })
       .children(link.label)
   )
+}
+
+export const ProjectLink = <Message>(html: Html.H<Message>, identity?: SiteIdentity) => {
+  return headerLink(html, identity?.projectLink)
+}
+
+export const SiteHeaderAction = <Message>(html: Html.H<Message>, identity?: SiteIdentity) => {
+  return headerLink(html, identity?.headerAction)
 }
 
 export const SiteFooter = <Message>(html: Html.H<Message>, identity?: SiteIdentity) => {

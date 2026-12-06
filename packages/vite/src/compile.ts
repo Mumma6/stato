@@ -3,20 +3,26 @@ import { fileURLToPath } from "node:url"
 import { isDeepStrictEqual } from "node:util"
 import {
   buildDocumentIndex,
+  type DeclarationUses,
   inventoryFilename,
   isLegacyNavigation,
   urlInventoryFor,
 } from "@stato/core"
+import { declarationCatalogFilename } from "@stato/core/declaration-catalog"
 import { Array, Effect, FileSystem, HashMap, HashSet, Option, Ref, type Schema } from "effect"
 import { loadCodeSources } from "./CodeSources.js"
+import { discoverMountedPages } from "./ContentMounts.js"
 import { loadSiteConfig, type StatoOptions } from "./config.js"
 import { ContentError, discoverFiles, discoverPages } from "./content.js"
+import { publishDeclarationCatalog } from "./DeclarationPublication.js"
+import { declarationReverseLinks } from "./DeclarationReverseLinks.js"
 import { diagramDirectory, renderDiagrams } from "./DiagramRenderer.js"
 import { loadDirectoryNavigation } from "./DirectoryNavigation.js"
 import { highlightPages } from "./Highlighting.js"
 import { attachHttpApiExplorers, loadHttpApiExplorers } from "./HttpApiExplorers.js"
 import { loadMarkdownComponents } from "./MarkdownComponents.js"
 import { sitemapFor } from "./Metadata.js"
+import { loadMountedAssets } from "./MountedAssets.js"
 import {
   conflictingPublicationFile,
   discoveryIndex,
@@ -59,9 +65,9 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     mode: development ? "development" : "production",
   })
 
-  const verification = yield* Effect.gen(function* () {
+  const verified = yield* Effect.gen(function* () {
     if (development || config.verification === undefined) {
-      return []
+      return undefined
     }
 
     const { exampleReportFilename, verifyExamples } = yield* Effect.promise(() => {
@@ -78,15 +84,26 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       }),
     )
 
-    return [
-      {
+    return {
+      examples,
+      resource: {
         fileName: exampleReportFilename,
         contentType: "application/json; charset=utf-8",
-        content: `${JSON.stringify({ version: 1, examples }, null, 2)}\n`,
+        content: `${JSON.stringify(
+          {
+            version: 1,
+            examples: Array.map(examples, ({ source, fenceLine, snippetLine, mode, outcome }) => {
+              return { source, fenceLine, snippetLine, mode, outcome }
+            }),
+          },
+          null,
+          2,
+        )}\n`,
       },
-    ]
+    }
   })
 
+  const verification = verified === undefined ? [] : [verified.resource]
   const content = path.resolve(root, config.contentDir)
 
   const publicDir = path.resolve(root, "public")
@@ -99,6 +116,9 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
   const dependencies = [
     ...config.dependencies,
     content,
+    ...config.contentMounts.map((mount) => {
+      return path.resolve(root, mount.directory)
+    }),
     publicDir,
     fileURLToPath(import.meta.resolve("@stato/theme/style.css")),
     ...sourceDependencies,
@@ -120,7 +140,15 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
 
   const generated =
     config.references === undefined
-      ? { pages: [], dependencies: [], resources: [], schemas: HashMap.empty<string, Schema.Top>() }
+      ? {
+          pages: [],
+          dependencies: [],
+          resources: [],
+          schemaDeclarations: [],
+          httpDeclarations: [],
+          rpcDeclarations: [],
+          schemas: HashMap.empty<string, Schema.Top>(),
+        }
       : yield* loadReferences(
           root,
           config.references,
@@ -131,6 +159,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
           (paths) => {
             return onDependencies([...dependencies, ...paths])
           },
+          config.declarationCatalog !== undefined,
         )
 
   const typescript = yield* Effect.forEach(config.typescriptReferences, (selection) => {
@@ -164,10 +193,27 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       )
     : undefined
 
-  const authored = yield* discoverPages(content, {
+  const local = yield* discoverPages(content, {
+    development,
+    ...(config.guideSource === undefined ? {} : { guideSource: config.guideSource }),
     components: components?.definitions,
-    allowEmpty: config.references !== undefined || config.typescriptReferences.length > 0,
+    allowEmpty:
+      config.references !== undefined ||
+      config.typescriptReferences.length > 0 ||
+      config.contentMounts.length > 0,
   })
+
+  const mounted = yield* discoverMountedPages(
+    root,
+    content,
+    config.contentMounts,
+    components?.definitions,
+    development,
+    (paths) => {
+      return onDependencies([...dependencies, ...paths])
+    },
+  )
+  const authored = [...local, ...mounted.pages]
 
   const explorers =
     config.schemaExplorer === undefined
@@ -187,6 +233,10 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
 
   const knownDependencies = [
     ...dependencies,
+    ...mounted.roots,
+    ...Array.flatMap(authored, (page) => {
+      return page.partialDependencies ?? []
+    }),
     ...generated.dependencies,
     ...typeDependencies,
     ...(components?.dependencies ?? []),
@@ -211,6 +261,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     (files) => {
       return onDependencies([...knownDependencies, ...files])
     },
+    config.declarationCatalog !== undefined,
   )
   const highlighted = yield* highlightPages(sources.pages)
   const embedded = yield* embedSchemaReferences(highlighted, development, explorers.definitions)
@@ -269,7 +320,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     })
   }
 
-  const { title: siteTitle, url: origin, ...identity } = config.site
+  const { title: siteTitle, url: origin, socialImage, ...identity } = config.site
   if (
     Object.keys(config.aliases).length &&
     config.enhanceContent &&
@@ -302,6 +353,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     [
       "stato-site.json",
       inventoryFilename,
+      ...(config.declarationCatalog === undefined ? [] : [declarationCatalogFilename]),
       ...Array.map(verification, ({ fileName }) => {
         return fileName
       }),
@@ -315,13 +367,68 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       detail:
         conflict.toLowerCase().split("/")[0] === inventoryFilename
           ? `Rename the public asset ${conflict}; ${inventoryFilename} is reserved for the URL inventory.`
-          : `Markdown output conflicts with ${conflict}. Rename the public asset or set markdownOutput: false.`,
+          : conflict.toLowerCase().split("/")[0] === declarationCatalogFilename
+            ? `Rename the public asset ${conflict}; ${declarationCatalogFilename} is reserved for the declaration catalog.`
+            : `Markdown output conflicts with ${conflict}. Rename the public asset or set markdownOutput: false.`,
     })
   }
 
-  const directoryNavigation = isLegacyNavigation(config.navigation)
-    ? []
-    : yield* loadDirectoryNavigation(content, config.navigation?.directoryMetadata)
+  const navigation = config.navigation
+  const directoryMetadata = isLegacyNavigation(navigation)
+    ? undefined
+    : navigation?.directoryMetadata
+  const directoryNavigation =
+    directoryMetadata === undefined
+      ? []
+      : Array.flatten(
+          yield* Effect.forEach(
+            [{ root: content, route: undefined }, ...mounted.mounts],
+            ({ root, route }) => {
+              return loadDirectoryNavigation(root, directoryMetadata, route)
+            },
+          ),
+        )
+  const metadataConflict = Array.findFirst(
+    Object.values(
+      Array.groupBy(directoryNavigation, (entry) => {
+        return entry.directory.toLowerCase()
+      }),
+    ),
+    (entries) => {
+      return entries.length > 1
+    },
+  )
+
+  if (Option.isSome(metadataConflict)) {
+    const [first, second] = metadataConflict.value
+
+    return yield* new ContentError({
+      source: first.source,
+      code: "stato.navigation-metadata",
+      detail: `Navigation metadata for ${first.directory} also exists in ${second?.source}.`,
+    })
+  }
+
+  const linkableAssets = [
+    ...markdownFiles.map((file) => {
+      return `/${file}`
+    }),
+    ...(config.search ? ["/search"] : []),
+    ...(config.declarationCatalog === undefined ? [] : [`/${declarationCatalogFilename}`]),
+    ...Array.map(assets, (asset) => {
+      return `/${asset}`
+    }),
+    ...Array.map(generated.resources, (resource) => {
+      return `/${resource.fileName}`
+    }),
+  ]
+
+  const mountedAssets = yield* loadMountedAssets(
+    pages,
+    linkableAssets,
+    [...assets, ...Object.keys(config.aliases)],
+    development,
+  )
 
   const index = yield* buildDocumentIndex(
     Array.map(pages, (page) => {
@@ -342,18 +449,8 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       entryPoints: config.entryPoints,
       configurationSource: path.resolve(root, options.configFile ?? "stato.config.ts"),
       development,
-      assets: [
-        ...markdownFiles.map((file) => {
-          return `/${file}`
-        }),
-        ...(config.search ? ["/search"] : []),
-        ...Array.map(assets, (asset) => {
-          return `/${asset}`
-        }),
-        ...Array.map(generated.resources, (resource) => {
-          return `/${resource.fileName}`
-        }),
-      ],
+      mountedAssets: mountedAssets.links,
+      assets: linkableAssets,
     },
   )
 
@@ -380,6 +477,31 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
         "The /search/ route is reserved while search is enabled. Set search: false to use it for content.",
     })
   }
+
+  const catalog =
+    config.declarationCatalog === undefined
+      ? undefined
+      : yield* publishDeclarationCatalog(
+          config.declarationCatalog,
+          index,
+          config.base,
+          {
+            schema: generated.schemaDeclarations,
+            http: generated.httpDeclarations,
+            rpc: generated.rpcDeclarations,
+            examples: sources.examples,
+            programChecks: verified?.examples ?? [],
+            authored,
+          },
+          root,
+          content,
+          config.references,
+        )
+
+  const reverseLinks =
+    catalog === undefined
+      ? HashMap.empty<string, DeclarationUses>()
+      : declarationReverseLinks(catalog.catalog, index, config.base)
 
   const search = config.search
     ? [
@@ -430,6 +552,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     enhanceContent: config.enhanceContent,
     themePicker: config.themePicker,
     ...(origin === undefined ? {} : { origin }),
+    ...(socialImage === undefined ? {} : { socialImage }),
   })
   const previous = cache ? yield* Ref.get(cache) : undefined
   const reusable =
@@ -458,6 +581,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       page.body,
       HashSet.has(aliasOwners, document.id),
       config.markdownOutput && !hidden?.has(document.id),
+      Option.getOrUndefined(HashMap.get(reverseLinks, `${config.base}${document.route.slice(1)}`)),
     )
     const saved = reusable && Option.getOrUndefined(HashMap.get(reusable, document.id))
     if (saved && isDeepStrictEqual(saved.input, input)) {
@@ -471,7 +595,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       }
       const markdown = yield* Effect.try({
         try: () => {
-          return pageMarkdown(document, page.body)
+          return pageMarkdown(document, page.body, identity.afterArticle, input.declarationUses)
         },
         catch: (cause) => {
           return new ContentError({
@@ -517,6 +641,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       identity,
     ),
     search: config.search,
+    mountedResources: mountedAssets.resources,
     resources: [
       {
         fileName: inventoryFilename,
@@ -526,8 +651,9 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       {
         fileName: "stato-site.json",
         contentType: "application/json; charset=utf-8",
-        content: `${JSON.stringify(siteInformation(index, config.site, config.base, config.markdownOutput), null, 2)}\n`,
+        content: `${JSON.stringify(siteInformation(index, config.site, config.base, config.markdownOutput, catalog?.resource.fileName), null, 2)}\n`,
       },
+      ...(catalog === undefined ? [] : [catalog.resource]),
       ...verification,
       ...generated.resources,
       ...diagrams.resources,

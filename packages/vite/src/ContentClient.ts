@@ -17,7 +17,8 @@ export const contentClientSource = (explorer?: string, httpApiExplorer?: string)
       : `document.querySelector(${JSON.stringify(selector)}) ? (await import(${JSON.stringify(file)})).default : undefined`
   }
 
-  return `import { enableCopyControls } from ${clipboard};
+  return `import { enableCopyControls, enableMarkdownCopy } from ${clipboard};
+enableMarkdownCopy(document);
 if (document.querySelector("[data-stato-tabs], [data-stato-explorer], [data-stato-http-api]")) {
   const { launchContentBrowser } = await import(${entry});
   launchContentBrowser(${registry(explorer, "[data-stato-explorer]")}, ${registry(httpApiExplorer, "[data-stato-http-api]")});

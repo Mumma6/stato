@@ -726,6 +726,12 @@ button {
   align-items: center;
   gap: var(--stato-space-2);
 }
+[data-stato-copy-markdown] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--stato-space-2);
+}
 .stato-copy-control button {
   border: var(--stato-line);
   border-radius: var(--stato-radius);
@@ -1151,4 +1157,16 @@ pre:focus-visible {
 .stato-reference-sources dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.stato-code-block [data-code-line] {
+  background: color-mix(in srgb, var(--stato-surface) 85%, var(--stato-accent));
+}
+
+.stato-code-block [data-code-line="Removed"] {
+  text-decoration: line-through;
+}
+
+.stato-code-block [data-code-line] [role="img"] {
+  font-weight: bold;
 }

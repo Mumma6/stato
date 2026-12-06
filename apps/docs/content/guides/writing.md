@@ -24,6 +24,8 @@ In the project directory, run `npm install`.
 Run `npm run dev` and open the local address. Select **Installation** in the sidebar.
 ```
 
+In a checkout build, add an optional `guideKey: install` to help `check-urls` identify a guide after a file move. Use lowercase letters and digits, with single hyphens between groups. Each key must be unique within the site. Add the key before saving your bookmark baseline, and keep it when you move the file. The file path still determines the URL. Use a route alias to keep the old address working.
+
 Stato renders the frontmatter title as the page's main heading. Use `##` and `###` for sections; these also appear in the table of contents.
 
 ## Frontmatter fields
@@ -57,6 +59,18 @@ Routes come from files, relative to the content root:
 | `content/guides/first-page.md` | `/guides/first-page/` |
 
 Use letters, numbers, underscores and hyphens in path segments. `guide.md` and `guide/index.md` would claim the same route and cannot coexist. The deployment prefix belongs in [base configuration](./configuration.md#deployment-base), not in filenames.
+
+## Reuse a local Markdown partial
+
+In a checkout build, save shared prose in a file ending in `.partial.md` within the guide's content root or mount. Include it with a standalone directive. For example, in `content/install.md`, add:
+
+```md
+::Include{source="./shared/prerequisites.partial.md"}
+```
+
+Stato inserts the blocks before allocating heading IDs. The included headings join the guide's outline, and repeated headings follow normal anchor numbering. An anchor-only link such as `#setup-2` targets the final guide. Relative links and images resolve from the partial's directory. Use `.md` links for other source files. Mounted image and download paths use the usual mount asset rules. In the standard content root, put public assets in the site's `public/` tree.
+
+Partials can include other partials inside the same content root. They have no standalone routes or frontmatter. Absolute paths, cross-root paths and symlinks are rejected. Circular includes and broken links identify the include chain. Editing shared prose refreshes every consuming guide in dev.
 
 ## Link pages and sections
 
@@ -156,3 +170,9 @@ Stato also serves a reference’s OpenAPI or OpenRPC download at its former path
 Ordinary headings, lists, emphasis, links, blockquotes, tables and code fences are supported. Add [source-backed code, tabs, callouts, cards and steps](./components.md) when they clarify an explanation. Register [project-specific Markdown components](./components.md#project-components) in your site configuration to reuse project data in guides.
 
 Next, [organize navigation and search](./reading.md) or [build and publish](./publishing.md).
+
+## Include an image or download from a mounted guide
+
+In a checkout build, a guide in a [local content mount](./configuration.md#mount-guides-from-local-packages) can use `![Diagram](./diagram.svg)` or `[Download](./example.zip)`. Write the path relative to the guide's Markdown file. The build copies only referenced files and gives each mount its own published asset URLs. HTML and **View Markdown** use the same URLs, including on a site served under a base such as `/manual/`.
+
+Keep the files inside the configured mount and use regular files. Symbolic links and paths that leave the mount fail with a diagnostic on the referring guide. A missing file also fails. In dev, restore the file or update the link to recover. For downloads, include a file extension. Shared files in the docs app's `public/` directory retain precedence when the existing public URL resolves. Other file types are published as binary downloads.

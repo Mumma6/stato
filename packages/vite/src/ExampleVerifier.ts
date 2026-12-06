@@ -4,6 +4,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices"
 import type { ExampleVerification } from "@stato/core"
 import { Array, Context, Data, Effect, FileSystem, Layer, Path, Stream } from "effect"
 import { ChildProcess, ChildProcessSpawner } from "effect/process"
+import { sourceDigest } from "./SourceDigest.js"
 
 export class VerificationFailure extends Data.TaggedError("VerificationFailure")<{
   readonly source: string
@@ -16,12 +17,13 @@ export class VerificationFailure extends Data.TaggedError("VerificationFailure")
   }
 }
 
-interface VerifiedExample {
+export interface VerifiedExample {
   readonly source: string
   readonly fenceLine: number
   readonly snippetLine: number
   readonly mode: "type" | "runtime" | "both"
   readonly outcome: "passed"
+  readonly sha256: string
 }
 
 export const exampleReportFilename = "stato-examples.json"
@@ -67,8 +69,24 @@ export class ExampleVerifier extends Context.Service<
         )
         const mode = selection.mode ?? "both"
         const tsconfig = selection.tsconfig
+        const fingerprint = (source: string) => {
+          return fileSystem
+            .readFileString(source)
+            .pipe(Effect.map(sourceDigest), Effect.mapError(failure))
+        }
+        const unchanged = Effect.fnUntraced(function* (source: string, before: string) {
+          if ((yield* fingerprint(source)) !== before) {
+            return yield* new VerificationFailure({
+              source,
+              code: "stato.example.changed",
+              detail:
+                "The selected source changed during verification. Rebuild to verify the current source.",
+            })
+          }
+        })
         const snippets = yield* Effect.forEach(sources, (source) => {
           return Effect.gen(function* () {
+            const sha256 = yield* fingerprint(source)
             const checked = yield* (
               mode === "runtime" || tsconfig === undefined
                 ? inspectExamples(source)
@@ -98,8 +116,16 @@ export class ExampleVerifier extends Context.Service<
               })
             }
 
+            yield* unchanged(source, sha256)
+
             return Array.map(checked, (snippet): VerifiedExample => {
-              return { ...snippet, source: path.relative(root, source), mode, outcome: "passed" }
+              return {
+                ...snippet,
+                source: path.relative(root, source),
+                mode,
+                outcome: "passed",
+                sha256,
+              }
             })
           })
         })
@@ -178,6 +204,17 @@ try{
           Effect.mapError((cause) => {
             return cause instanceof VerificationFailure ? cause : failure(cause)
           }),
+        )
+
+        yield* Effect.forEach(
+          snippets,
+          Effect.fnUntraced(function* (sourceExamples) {
+            const first = sourceExamples[0]
+            if (first !== undefined) {
+              yield* unchanged(path.resolve(root, first.source), first.sha256)
+            }
+          }),
+          { discard: true },
         )
 
         return report

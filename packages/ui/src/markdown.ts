@@ -101,16 +101,27 @@ const blocks = (nodes: ReadonlyArray<Markdown.Block>): Facts => {
           Island: (node) => {
             const content = blocks(node.blocks)
 
+            const label =
+              node.name === "TreeFile" || node.name === "TreeDirectory"
+                ? node.attributes.name
+                : node.attributes.title
+
             return {
               ...content,
-              text: `${node.attributes.title ?? ""} ${content.text}`,
+              text: `${label ?? ""} ${content.text}`,
               links: [
                 ...content.links,
                 ...(node.name === "Card" && node.attributes.href !== undefined
                   ? [{ target: node.attributes.href, image: false }]
                   : []),
                 ...(node.name === "Schema" && node.attributes.ref !== undefined
-                  ? [{ target: `@ref/${node.attributes.ref}`, image: false }]
+                  ? [
+                      {
+                        target: `@ref/${node.attributes.ref}`,
+                        image: false,
+                        usage: "schema-embed" as const,
+                      },
+                    ]
                   : []),
               ],
             }

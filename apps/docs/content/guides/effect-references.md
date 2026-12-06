@@ -76,3 +76,76 @@ In Markdown, use `[Invite](@ref/schema:Invite)` to link to the page or `::Schema
 - [Connect an existing HttpApi and its Schemas](./document-an-effect-api.md).
 - [Document an RPC group and download OpenRPC](./rpc.md).
 - [Publish the Schema behind your Effect configuration](./configuration-references.md).
+
+## Publish a Schema declaration catalog
+
+In a checkout build, add `declarationCatalog` to an existing configuration
+that selects Schema references:
+
+```ts
+import { defineConfig } from "stato-docs"
+
+export default defineConfig({
+  site: { title: "Catalog SDK" },
+  references: "references.ts",
+  declarationCatalog: { package: "@example/catalog-sdk", release: "1.2.0" },
+})
+```
+
+Build from the directory containing the configuration. Open
+`dist/stato-site.json` and follow its `declarationCatalog` path on the
+preview. Look for your selected Schema and a field. Each field lists its
+representation, its requiredness within the containing object, its constraints
+and the exact HTML fragment to open. An opaque check represents a runtime rule
+whose implementation Stato cannot inspect. For a reproducible build, pin the
+version of the package being documented. If you omit `release`, the catalog
+reports the package release as unknown.
+
+The catalog includes selected published Schemas and stable fields. It omits
+drafts and fields that have no unambiguous property path. Remove the
+`declarationCatalog` setting to omit the file and manifest link.
+
+### Read HttpApi request and response relationships
+
+With the catalog enabled, select an HttpApi alongside your Schemas. Find its
+operation record by OpenAPI operation ID. The record lists the HTTP method,
+path and effective parameters. Its edges describe parameters and request
+bodies as input, and responses as output. Error status codes have a distinct
+role. Follow the edge's artifact path and JSON pointer to inspect the exact
+wire entry.
+
+A direct wire reference to a uniquely selected encoded Schema links to that
+Schema. Anonymous and composite wire shapes stay inline. A component with no
+verified selected Schema has an unknown catalog target. An OpenAPI override
+or transform is identified in the evidence for the generated artifact. These
+records describe the wire contract and its provenance. Runtime validation
+still follows your application's Effect definitions.
+
+### Read RPC application errors and stream items
+
+Select an RpcGroup alongside your Schemas to add RPC method records. The
+catalog distinguishes request payloads, unary results, stream items and
+application errors. When middleware contributes to the declared failure
+schema, the error edges are labeled as a combined reading. Follow the
+fragment to the structural Schema reading for that part of the method.
+
+The method record preserves the emitted OpenRPC stream extension, including
+the wire encoding and control methods. A method can declare an application
+error that has no literal code or message in OpenRPC. The catalog retains its
+declared Schema relationship and reports the missing wire error details as
+unknown. Transport failures, defects and interruption stay in the protocol
+description when present.
+
+### Trace a selected Schema back to its guide
+
+Set `guideKey: register` in the guide frontmatter when publishing a declaration catalog. Keep the key stable as the guide moves. The catalog pairs it with the package that owns the guide.
+
+A link such as `[Reader input](@ref/schema:RegisterReader)` records an authored reference. A `Schema` embed records a separate use of the same declaration. Fences are listed in guide order, and included code regions carry their source file and line range.
+
+A file-backed JSON fence with `verify="@ref/schema:RegisterReader"` records successful validation when the production build checks its input. Development builds record the authored input. Ordinary fences carry no validation claim. When a check fails, the build reports the input file and any failing field paths.
+
+### Follow the uses of a declaration
+
+With `declarationCatalog` enabled, open a selected Schema reference and look for **Used by**. An error shared by an HttpApi endpoint and RPC procedures links directly to the operation and the RPC error sections. Guide links, Schema embeds and verified JSON examples appear under their own labels when keyed guides supply those relationships.
+
+The published Markdown includes the same links to the reference sections. Drafts are excluded, and a declaration with no recorded uses has no panel. The catalog reports unresolved targets separately because it can only connect relationships it can establish from the selected definitions.

@@ -1,4 +1,5 @@
 import {
+  type DeclarationUses,
   type Document,
   type DocumentIndex,
   homePageFor,
@@ -11,7 +12,7 @@ import { Effect, Option } from "effect"
 import { HtmlServer } from "effect/ui/html"
 import { contentClientPlaceholder } from "./ContentClient.js"
 import { ContentError, type Page } from "./content.js"
-import { canonicalUrl, escapeMarkup } from "./Metadata.js"
+import { canonicalUrl, escapeMarkup, socialPreviewFor } from "./Metadata.js"
 import { themeScript } from "./ThemeResource.js"
 
 export type RenderablePage = Pick<Page, "document" | "body">
@@ -20,6 +21,7 @@ interface SitePresentation {
   readonly siteTitle: string
   readonly identity?: SiteIdentity
   readonly origin?: string
+  readonly socialImage?: string
   readonly enhanceContent?: boolean
   readonly markdownOutput?: boolean
   readonly search?: boolean
@@ -46,6 +48,7 @@ export const prepareRendering = (index: DocumentIndex, settings: SitePresentatio
       body: Page["body"],
       hasAliases = false,
       markdown = settings.markdownOutput,
+      declarationUses?: DeclarationUses,
     ) => {
       return {
         document,
@@ -55,6 +58,7 @@ export const prepareRendering = (index: DocumentIndex, settings: SitePresentatio
           ? { markdownHref: `${settings.base}${document.route.slice(1)}index.md` }
           : {}),
         navigation: navigation(document.route),
+        ...(declarationUses === undefined ? {} : { declarationUses }),
         linkedFrom: linkedFromFor(index, document.route),
       }
     },
@@ -97,6 +101,11 @@ export const renderPreparedPage = Effect.fn("stato.renderPreparedPage")(function
       ? `<link rel="canonical" href="${escapeMarkup(canonicalHref)}">`
       : ""
 
+  const social =
+    context.origin === undefined || page.document.metadata.draft
+      ? ""
+      : socialPreviewFor(page.document, context.origin, context.base, context.socialImage)
+
   const alternate = page.markdownHref
     ? `<link rel="alternate" type="text/markdown" href="${escapeMarkup(page.markdownHref)}">`
     : ""
@@ -105,14 +114,15 @@ export const renderPreparedPage = Effect.fn("stato.renderPreparedPage")(function
 
   const enhancement =
     context.enhanceContent &&
-    (rendered.html.includes(' data-stato-copy="') ||
+    (page.markdownHref !== undefined ||
+      rendered.html.includes(' data-stato-copy="') ||
       rendered.html.includes(' data-stato-tabs="') ||
       rendered.html.includes(' data-stato-explorer="') ||
       rendered.html.includes(' data-stato-http-api="'))
       ? `<script type="module" src="${contentClientPlaceholder}"></script>`
       : ""
 
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">${rendered.head}${descriptionMarkup}${canonical}${alternate}${robots}${themeScript(context.base, context.themePicker ?? false)}<link rel="stylesheet" href="${context.base}stato.css"></head><body>${rendered.html}${enhancement}</body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">${rendered.head}${descriptionMarkup}${canonical}${social}${alternate}${robots}${themeScript(context.base, context.themePicker ?? false)}<link rel="stylesheet" href="${context.base}stato.css"></head><body>${rendered.html}${enhancement}</body></html>`
 })
 
 export const renderPage = (

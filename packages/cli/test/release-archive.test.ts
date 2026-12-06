@@ -18,6 +18,12 @@ const Starter = Schema.fromJsonString(
   Schema.Struct({ devDependencies: Schema.Record(Schema.String, Schema.String) }),
 )
 const launcher = "./node_modules/stato-docs/bin/stato.js"
+const fixtureSource =
+  "https://github.com/Mumma6/stato/blob/6b92a63dd21595df3c498a85a0d48c198996ef63/packages/cli/test/release-archive.test.ts"
+const referenceSources = {
+  definition: { label: "User schema", url: `${fixtureSource}#L170` },
+  selection: { label: "User selection", url: `${fixtureSource}#L171` },
+}
 
 it.live(
   "installs the exact registry archive and builds a typed starter with optional Effect references",
@@ -79,6 +85,7 @@ it.live(
       assert.isFalse(yield* fileSystem.exists(path.join(root, "node_modules/@effect/docgen")))
       assert.isFalse(yield* fileSystem.exists(path.join(root, "node_modules/@effect/doctest")))
 
+      yield* fileSystem.writeFileString(path.join(root, "copy-example.sh"), 'echo "<ready> & done"')
       yield* fileSystem.writeFileString(
         path.join(root, "content/copy.md"),
         [
@@ -86,8 +93,7 @@ it.live(
           "title: Copy a command",
           "---",
           "",
-          "```sh",
-          'echo "<ready> & done"',
+          '```sh source="copy-example.sh"',
           "```",
           "",
         ].join("\n"),
@@ -168,7 +174,12 @@ it.live(
         `import type { References } from "stato-docs/references"
 import { Schema } from "effect"
 export const User = Schema.Struct({ nickname: Schema.String, tags: Schema.Array(Schema.String.check(Schema.isMinLength(7))) })
-export default { schemas: [{name:"User",title:"User",route:"/reference/user/",schema:User}] } satisfies References
+export default {
+  schemas: [
+    {name:"User",title:"User",route:"/reference/user/",schema:User,referenceSources:${JSON.stringify(referenceSources)}},
+    {name:"Team",title:"Team",route:"/reference/team/",schema:Schema.Struct({members:Schema.Number})},
+  ],
+} satisfies References
 `,
       )
       yield* fileSystem.writeFileString(
@@ -218,19 +229,42 @@ export default {site:{title:"Released docs",footer:"Reader handbook"},aliases:{"
           root,
           "preview",
           port,
-          readPage(`${address}manual/reference/user/`, "nickname").pipe(
-            Effect.andThen(
-              readPage(`${address}manual/llms.txt`, "/manual/reference/user/index.md"),
-            ),
-            Effect.andThen(
-              readPage(`${address}manual/reference/user/index.md`, "`nickname` · Required"),
-            ),
-            Effect.andThen(
-              Option.isSome(supplied)
-                ? checkReleaseBrowser(`${address}manual/`, "old-welcome/")
-                : Effect.void,
-            ),
-          ),
+          Effect.gen(function* () {
+            const base = `${address}manual/`
+            const html = yield* readPage(`${base}reference/user/`, "nickname")
+            const markdown = yield* readPage(
+              `${base}reference/user/index.md`,
+              "`nickname` · Required",
+            )
+
+            Array.forEach(
+              [
+                { role: "Definition", ...referenceSources.definition },
+                { role: "Selected in", ...referenceSources.selection },
+              ],
+              ({ role, label, url }) => {
+                assert.include(
+                  html,
+                  `<dt>${role}</dt><dd><a href="${url}"><code>${label}</code></a>`,
+                )
+                assert.include(markdown, `${role}: [${label}](${url})`)
+              },
+            )
+
+            const team = yield* readPage(`${base}reference/team/`, "members")
+            const teamMarkdown = yield* readPage(
+              `${base}reference/team/index.md`,
+              "`members` · Required",
+            )
+            assert.notInclude(team, "stato-reference-sources")
+            assert.notInclude(teamMarkdown, "Definition:")
+            assert.notInclude(teamMarkdown, "Selected in:")
+            yield* readPage(`${base}llms.txt`, "/manual/reference/user/index.md")
+
+            if (Option.isSome(supplied)) {
+              yield* checkReleaseBrowser(base, "old-welcome/")
+            }
+          }),
           launcher,
         ),
       )
@@ -259,5 +293,6 @@ export default {site:{title:"Released docs",footer:"Reader handbook"},aliases:{"
       yield* checkMixedEffectConsumer(archive, Option.isSome(supplied))
     }).pipe(Effect.provide(NodeServices.layer))
   },
-  { timeout: 120000 },
+  // This rehearsal installs into independent consumers before running the build and browser assertions.
+  { timeout: 300000 },
 )

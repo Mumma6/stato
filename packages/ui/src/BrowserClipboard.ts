@@ -54,3 +54,69 @@ export const enableCopyControls = (container: ParentNode) => {
     host.append(control)
   })
 }
+
+/** Leave the Markdown link usable when scripts or clipboard access are unavailable. */
+export const enableMarkdownCopy = (container: ParentNode) => {
+  container.querySelectorAll<HTMLElement>("[data-stato-copy-markdown]").forEach((host) => {
+    const link = host.querySelector<HTMLAnchorElement>('a[type="text/markdown"]')
+
+    if (link === null || host.querySelector("button") !== null) {
+      return
+    }
+
+    const control = host.ownerDocument.createElement("span")
+    const button = host.ownerDocument.createElement("button")
+    const status = host.ownerDocument.createElement("span")
+
+    control.className = "stato-copy-control"
+    button.type = "button"
+    button.textContent = "Copy Markdown"
+    status.setAttribute("role", "status")
+
+    button.addEventListener("click", async () => {
+      button.disabled = true
+      status.textContent = ""
+
+      try {
+        const clipboard = navigator.clipboard
+
+        if (!clipboard) {
+          throw new Error("Clipboard is unavailable.")
+        }
+
+        const markdown = fetch(link.href, { mode: "same-origin" }).then((response) => {
+          if (
+            !response.ok ||
+            /^(?:text\/html|application\/xhtml\+xml)(?:\s*;|$)/i.test(
+              response.headers.get("content-type") ?? "",
+            )
+          ) {
+            throw new Error("Published Markdown is unavailable.")
+          }
+
+          return response.text()
+        })
+
+        if (typeof ClipboardItem === "function" && typeof clipboard.write === "function") {
+          // Start the clipboard write during the click, before the network response arrives.
+          const payload = markdown.then((text) => {
+            return new Blob([text], { type: "text/plain" })
+          })
+          const item = new ClipboardItem({ "text/plain": payload })
+          await Promise.all([payload, clipboard.write([item])])
+        } else {
+          await writeClipboard(await markdown)
+        }
+
+        status.textContent = "Markdown copied."
+      } catch {
+        status.textContent = "Copy failed. Open View Markdown to copy the text manually."
+      } finally {
+        button.disabled = false
+      }
+    })
+
+    control.append(button, status)
+    host.append(control)
+  })
+}

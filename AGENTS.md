@@ -6,6 +6,14 @@ Keep internal maintainer notes in the ignored root `docs/` directory. Public doc
 
 Keep Stato's deployment configuration and provider dependencies in `infrastructure/documentation`. The docs app builds the same static artifacts for local use and Cloudflare. See [the deployment workspace](infrastructure/documentation/README.md) for its commands.
 
+## Assigned roadmap tasks
+
+When assigned a task, read its entire file in `docs/roadmap/`, this file and the applicable repository skills. Use `docs/roadmap/ROADMAP.md` to verify the current status of each dependency. Read the completion record for any research gate before starting its implementation branch. If a separate checkout lacks the ignored plan, obtain the assigned file and the relevant dependency decisions from the maintainer workspace.
+
+Inspect the referenced source, tests and public consumer path. Reconcile any work already delivered with the task's acceptance criteria. Set the task and its index row to In progress, then implement only the assigned scope. For research, record the evidence, decision and reopening condition in the task. Record a blocked prerequisite or deferred branch in both places.
+
+Run the task's validation and the repository checks applicable to the change. When every acceptance criterion is satisfied, check the boxes, add a dated completion record with commands, results, decisions and limits, and mark the task and index row Done. Update the roadmap's next assignment to the first ready task. Report any remaining concerns and distinguish local or packed evidence from a released capability.
+
 ## Editorial standards
 
 - Lead with “Documentation that understands Effect.” Explain what the reader can build. Markdown is enough for any project. Effect applications can generate technical references from definitions they already maintain.

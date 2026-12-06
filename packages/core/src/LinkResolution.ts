@@ -47,6 +47,94 @@ interface ResolvedLink {
   readonly diagnostics: ReadonlyArray<Diagnostic>
 }
 
+const decodeLinkTarget = (target: string) => {
+  const hashAt = target.indexOf("#")
+
+  const beforeHash = hashAt < 0 ? target : target.slice(0, hashAt)
+
+  const queryAt = beforeHash.indexOf("?")
+
+  const query = queryAt < 0 ? "" : beforeHash.slice(queryAt)
+
+  return Result.try({
+    try: () => {
+      return {
+        query,
+        fragment: hashAt < 0 ? undefined : decodeURIComponent(target.slice(hashAt + 1)),
+        path: decodeURIComponent(queryAt < 0 ? beforeHash : beforeHash.slice(0, queryAt)),
+      }
+    },
+    catch: () => {
+      return new InvalidTarget({ message: "Invalid target encoding." })
+    },
+  })
+}
+
+const sourceParentFor = (source: string) => {
+  return `/${source.slice(0, source.lastIndexOf("/") + 1)}`
+}
+
+const linkSourceParent = (document: Document, link: DocumentLink) => {
+  return sourceParentFor(link.partial?.sourcePath ?? document.mount?.sourcePath ?? document.source)
+}
+
+const linkRouteParent = (document: Document, link: DocumentLink) => {
+  return link.partial === undefined
+    ? document.route
+    : `${document.mount?.route ?? "/"}${linkSourceParent(document, link).slice(1)}`.replace(
+        /\/+/g,
+        "/",
+      )
+}
+
+const includeDetail = (link: DocumentLink, detail: string) => {
+  return link.partial === undefined
+    ? detail
+    : `${detail} Include chain: ${link.partial.chain.join(" → ")}.`
+}
+
+export const resolveMountedAsset = (
+  document: Document,
+  link: DocumentLink,
+  publicAssets: ReadonlyArray<string>,
+) => {
+  const mount = document.mount
+  const target = link.partial?.target ?? link.target
+
+  if (
+    mount === undefined ||
+    target === "" ||
+    target.startsWith("/") ||
+    target.startsWith("@ref/") ||
+    /^[a-z][a-z\d+.-]*:/i.test(target)
+  ) {
+    return Result.succeed(undefined)
+  }
+
+  return Result.gen(function* () {
+    const { path } = yield* decodeLinkTarget(target)
+
+    if (
+      path === "" ||
+      path.startsWith("/") ||
+      /\.md$/i.test(path) ||
+      (!link.image && !/\.[^/]+$/.test(path))
+    ) {
+      return undefined
+    }
+
+    const publicPath = normalizePath(path, linkRouteParent(document, link))
+
+    if (Result.isSuccess(publicPath) && Array.contains(publicAssets, publicPath.success)) {
+      return undefined
+    }
+
+    const resolved = yield* normalizePath(path, linkSourceParent(document, link))
+
+    return resolved.slice(1)
+  })
+}
+
 export const resolveLink = (
   document: Document,
   input: DocumentLink,
@@ -58,14 +146,14 @@ export const resolveLink = (
 ): ResolvedLink => {
   const link = Struct.omit(input, ["documentId"])
 
-  const target = link.target
+  const target = link.partial?.target ?? link.target
 
   const diagnostic = (kind: Diagnostic["kind"], detail: string): Diagnostic => {
     return {
       kind,
       source: document.source,
       target,
-      detail,
+      detail: includeDetail(link, detail),
     }
   }
 
@@ -89,7 +177,7 @@ export const resolveLink = (
       const resolved = resolveLink(
         document,
         {
-          ...link,
+          ...Struct.omit(link, ["partial"]),
           target: `${destination.value.route}${separator < 0 ? "" : target.slice(separator)}`,
         },
         bySource,
@@ -100,9 +188,15 @@ export const resolveLink = (
       )
 
       return {
-        link: { ...resolved.link, target },
+        link: {
+          ...link,
+          ...(resolved.link.href === undefined ? {} : { href: resolved.link.href }),
+          ...(resolved.link.documentId === undefined
+            ? {}
+            : { documentId: resolved.link.documentId }),
+        },
         diagnostics: Array.map(resolved.diagnostics, (entry) => {
-          return { ...entry, target }
+          return { ...entry, target, detail: includeDetail(link, entry.detail) }
         }),
       }
     }
@@ -111,41 +205,35 @@ export const resolveLink = (
       return yield* Result.fail(new InvalidTarget({ message: "Unsupported URL scheme." }))
     }
 
-    const hashAt = target.indexOf("#")
+    const decoded = yield* decodeLinkTarget(target)
 
-    const beforeHash = hashAt < 0 ? target : target.slice(0, hashAt)
+    const mounted = options.mountedAssets?.pipe(
+      HashMap.get(document.id),
+      Option.flatMap(HashMap.get(`${link.image}:${link.target}`)),
+      Option.getOrUndefined,
+    )
+    const suffix = `${decoded.query}${decoded.fragment === undefined ? "" : `#${encodeURIComponent(decoded.fragment)}`}`
 
-    const queryAt = beforeHash.indexOf("?")
-
-    const query = queryAt < 0 ? "" : beforeHash.slice(queryAt)
-
-    const decoded = yield* Result.try({
-      try: () => {
-        return {
-          fragment: hashAt < 0 ? undefined : decodeURIComponent(target.slice(hashAt + 1)),
-          path: decodeURIComponent(queryAt < 0 ? beforeHash : beforeHash.slice(0, queryAt)),
-        }
-      },
-      catch: () => {
-        return new InvalidTarget({ message: "Invalid target encoding." })
-      },
-    })
+    if (mounted !== undefined) {
+      return { link: { ...link, href: `${options.base}${mounted}${suffix}` }, diagnostics: [] }
+    }
 
     const markdown = decoded.path.endsWith(".md")
 
-    const sourceParent = `/${pipe(document.source.split("/"), Array.dropRight(1), Array.join("/"))}/`
-    const parent = markdown ? sourceParent : document.route
+    const sourceParent = linkSourceParent(document, link)
+    const parent = markdown ? sourceParent : linkRouteParent(document, link)
 
     const resolved =
       decoded.path === "" ? document.route : yield* normalizePath(decoded.path, parent)
 
     const route = `${resolved.replace(/\/$/, "")}/`
 
+    const sourceKey = (resolved: string) => {
+      return document.mount === undefined ? resolved.slice(1) : `${document.mount.root}${resolved}`
+    }
     const destination = markdown
-      ? HashMap.get(bySource, resolved.slice(1))
+      ? HashMap.get(bySource, sourceKey(resolved))
       : HashMap.get(byRoute, route)
-
-    const suffix = `${query}${decoded.fragment === undefined ? "" : `#${encodeURIComponent(decoded.fragment)}`}`
 
     if (link.image || Option.isNone(destination)) {
       const resource = Option.getOrElse(HashMap.get(resourceAliases, resolved), () => {
@@ -165,7 +253,7 @@ export const resolveLink = (
                       return []
                     },
                     onSuccess: (source) => {
-                      const page = Option.getOrUndefined(HashMap.get(bySource, source.slice(1)))
+                      const page = Option.getOrUndefined(HashMap.get(bySource, sourceKey(source)))
 
                       return page === undefined || page.metadata.draft
                         ? []

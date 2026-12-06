@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url"
 import * as NodeServices from "@effect/platform-node/NodeServices"
-import { assert, it } from "@effect/vitest"
+import { assert, expect, it } from "@effect/vitest"
 import { Array, Effect, FileSystem, Path, Schema } from "effect"
 import { installArchiveConsumer } from "./ArchiveFixture.js"
 import { runProcess } from "./ConsumerProcess.js"
@@ -17,6 +17,7 @@ export const greet = (name: string): string => {
 const examplePage = (expression: string) => {
   return `---
 title: Use the greeting
+guideKey: greeting-example
 ---
 
 [Greeting API](/reference/greeting/)
@@ -108,6 +109,7 @@ it.live(
 
 export default {
   site: { title: "Greeting docs" },
+  declarationCatalog: { package: "@example/greetings" },
   typescriptReferences: [{ source: "src/greeting.ts", title: "Greeting API", route: "/reference/greeting/" }],
   verification: {
     sources: ["content/examples.md"],
@@ -131,6 +133,41 @@ export default {
 
       assert.include(reference, "Format a greeting from the reader")
       assert.include(reference, "Greeting API")
+      const evidence = yield* fileSystem
+        .readFileString(path.join(root, "dist/stato-declarations.json"))
+        .pipe(Effect.flatMap(Schema.decodeUnknownEffect(JsonRecord)))
+      expect(evidence.records).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            key: expect.objectContaining({ name: "greeting-example" }),
+            facts: expect.arrayContaining([
+              expect.objectContaining({
+                kind: "program-example-check",
+                source: "content/examples.md",
+                mode: "both",
+                outcome: "passed",
+                sha256: expect.stringMatching(/^[a-f0-9]{64}$/u),
+              }),
+            ]),
+          }),
+        ]),
+      )
+      const report = yield* fileSystem
+        .readFileString(path.join(root, "dist/stato-examples.json"))
+        .pipe(Effect.flatMap(Schema.decodeUnknownEffect(JsonRecord)))
+      expect(report).toEqual({
+        version: 1,
+        examples: [
+          {
+            source: "content/examples.md",
+            fenceLine: 8,
+            snippetLine: 1,
+            mode: "both",
+            outcome: "passed",
+          },
+        ],
+      })
+
       yield* fileSystem.writeFileString(content, examplePage("greet(42)"))
       const typeFailure = yield* runProcess(root, "pnpm", ["build"], 1)
 

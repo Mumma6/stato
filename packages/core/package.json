@@ -25,6 +25,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./declaration-comparison": {
+      "types": "./dist/DeclarationComparison.d.ts",
+      "default": "./dist/DeclarationComparison.js"
+    },
+    "./declaration-catalog": {
+      "types": "./dist/DeclarationCatalog.d.ts",
+      "default": "./dist/DeclarationCatalog.js"
     }
   },
   "scripts": {

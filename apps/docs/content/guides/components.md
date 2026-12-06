@@ -31,6 +31,34 @@ Keep the fence body empty. The block displays the entire file, which must be ins
 
 Add [Schema verification for a JSON file](./verified-examples.md#check-a-json-example-against-a-schema) or set up [type and runtime checks for TypeScript examples](./verified-examples.md#require-verification-before-a-production-build).
 
+### Show a named region
+
+In a checkout build, mark a named excerpt using these full-line comments in the source file:
+
+```ts
+// #region greeting
+export const greet = (name: string): string => {
+  return `Hello, ${String.trim(name)}!`
+}
+// #endregion greeting
+```
+
+Select it with an empty fence:
+
+````md
+```ts source="fixtures/greeting.ts" region="greeting"
+```
+````
+
+The example above is sourced from the docs app's `fixtures/greeting.ts`:
+
+```ts source="fixtures/greeting.ts" region="greeting"
+```
+
+Names are case-sensitive and use letters, digits, underscores or hyphens. The selected opening and closing comments stay outside the excerpt. Indentation stays intact. If regions are nested, select the inner one to omit its marker comments, or select the outer one to keep its contiguous source lines. Markers must close in reverse opening order and names must be unique within the file. The build reports marker errors using the original file line numbers and identifies the referring fence.
+
+The excerpt supplies the displayed code, code copy and processed Markdown. It does not execute or verify that code. Keep `verify="@ref/schema:Name"` on whole-file JSON fences. Use your existing type and runtime checks to verify the source program separately.
+
 ## Callouts
 
 :::Callout{tone="tip" title="Preview before sharing"}
@@ -164,3 +192,37 @@ Add `styles: ["styles.css"]` to your configuration. Paths resolve from the proje
 ```
 
 These are plain CSS overrides, not a preprocessor entry point. Use the `styles` array instead of CSS `@import` for composition. Assets belong in `public/`; relative URLs in overrides resolve from the emitted `stato.css` location under the configured base.
+
+## Show a code change
+
+Add `lines="1:-,2:+,3-4:!"` after the fence language. Here `-` marks
+removed lines, `+` marks added lines, and `!` emphasizes lines. Use
+comma-separated line numbers or inclusive ranges without spaces or overlaps.
+
+```ts lines="1:-,2:+,3:!"
+const retries = 0
+const retries = 3
+const delay = 100
+```
+
+The example shows the markers in HTML and published Markdown. **Copy code**
+copies the revised example with its indentation and without the removed lines or
+markers. When using `source` or `region`, put `lines` last and count from the
+first displayed line. Stato reports invalid numbers at the fence.
+
+## Show a project file tree
+
+Use `FileTree` for a short example layout. Put `TreeFile` directives directly
+inside the tree or a `TreeDirectory`. Use a separate directory for each path
+segment. Names can include spaces.
+
+::::::FileTree{label="Starter layout"}
+:::TreeDirectory{name="content"}
+::TreeFile{name="index.md"}
+::TreeFile{name="Quick start.md"}
+:::
+::TreeFile{name="stato.config.ts"}
+::::::
+
+The tree is a set of nested lists in HTML and published Markdown. Stato displays
+the names in the order you wrote them. It does not read the filesystem.

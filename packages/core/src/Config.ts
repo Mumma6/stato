@@ -2,10 +2,39 @@ import { Array, Effect, Option, Record, Schema } from "effect"
 import { ExampleVerification } from "./ExampleVerification.js"
 import { ExternalHttpUrl } from "./ExternalHttpUrl.js"
 import { NavigationConfig, NavigationTarget } from "./NavigationConfig.js"
-import { PageMetadata } from "./PageMetadata.js"
+import { PageMetadata, SocialImage } from "./PageMetadata.js"
 import { ReferenceSources } from "./ReferenceSources.js"
 
 const NonEmpty = Schema.Trim.check(Schema.isNonEmpty())
+
+const GuideSource = Schema.Struct({
+  baseUrl: ExternalHttpUrl.check(Schema.isPattern(/^[^?#]+$/)),
+  repositoryPath: Schema.optionalKey(
+    NonEmpty.check(
+      Schema.makeFilter(
+        (value) => {
+          return Array.every(value.split("/"), (segment) => {
+            return (
+              segment !== "" &&
+              segment !== "." &&
+              segment !== ".." &&
+              !/[\\\p{Cc}\p{Cs}]/u.test(segment)
+            )
+          })
+        },
+        { expected: "a repository-relative directory without empty or traversal segments" },
+      ),
+    ),
+  ),
+  mode: Schema.optionalKey(Schema.Literals(["edit", "view"])),
+})
+
+const PackageMetadataSchema = Schema.declare(
+  (input): input is Schema.Decoder<Schema.JsonObject> => {
+    return Schema.isSchema(input)
+  },
+  { expected: "a service-free Effect Schema that decodes package metadata to a JSON object" },
+)
 
 const SiteRelease = Schema.Union([
   Schema.Struct({
@@ -19,13 +48,17 @@ const SiteRelease = Schema.Union([
   }),
 ])
 
+const SiteLink = Schema.Struct({ label: NonEmpty, url: ExternalHttpUrl })
+
 export const SiteIdentity = Schema.Struct({
   logo: Schema.optionalKey(
     Schema.String.check(
       Schema.isPattern(/^\/(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*$/),
     ),
   ),
-  projectLink: Schema.optionalKey(Schema.Struct({ label: NonEmpty, url: ExternalHttpUrl })),
+  projectLink: Schema.optionalKey(SiteLink),
+  headerAction: Schema.optionalKey(SiteLink),
+  afterArticle: Schema.optionalKey(SiteLink),
   footer: Schema.optionalKey(Schema.Union([NonEmpty, Schema.Literal(false)])),
   release: Schema.optionalKey(SiteRelease),
 })
@@ -43,10 +76,16 @@ export type TypeScriptSource = typeof TypeScriptSource.Type
 
 const HeaderShortcut = Schema.Struct({ title: NonEmpty, target: NavigationTarget })
 
+export const DeclarationCatalogOptions = Schema.Struct({
+  package: NonEmpty,
+  release: Schema.optionalKey(NonEmpty),
+})
+
 export const StatoConfig = Schema.Struct({
   site: Schema.Struct({
     ...SiteIdentity.fields,
     title: NonEmpty,
+    socialImage: Schema.optionalKey(SocialImage),
     url: Schema.optionalKey(
       Schema.String.check(
         Schema.makeFilter(
@@ -94,6 +133,19 @@ export const StatoConfig = Schema.Struct({
   aliases: Schema.optionalKey(Schema.Record(Schema.String, NavigationTarget)),
   styles: Schema.optionalKey(Schema.Array(NonEmpty)),
   contentDir: Schema.optionalKey(NonEmpty),
+  declarationCatalog: Schema.optionalKey(DeclarationCatalogOptions),
+  guideSource: Schema.optionalKey(GuideSource),
+  contentMounts: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        package: NonEmpty,
+        directory: NonEmpty,
+        guideSource: Schema.optionalKey(GuideSource),
+        metadataSchema: Schema.optionalKey(PackageMetadataSchema),
+        route: Schema.String.check(Schema.isPattern(/^\/(?:[A-Za-z0-9_-]+\/)*$/)),
+      }),
+    ),
+  ),
   search: Schema.optionalKey(Schema.Boolean),
   markdownOutput: Schema.optionalKey(Schema.Boolean),
   enhanceContent: Schema.optionalKey(Schema.Boolean),
@@ -134,6 +186,9 @@ export const decodeConfig = Effect.fn("stato.decodeConfig")((input: unknown) => 
         enhanceContent: config.enhanceContent ?? true,
         themePicker: (config.enhanceContent ?? true) && (config.themePicker ?? false),
         contentDir: config.contentDir ?? "content",
+        declarationCatalog: config.declarationCatalog,
+        guideSource: config.guideSource,
+        contentMounts: config.contentMounts ?? [],
         base: config.base ?? "/",
         components: config.components,
         diagramRenderer: config.diagramRenderer,
