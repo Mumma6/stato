@@ -1,33 +1,41 @@
 ---
 title: Documentation that understands Effect
-description: Build a static documentation site for any project with Markdown. If you use Effect, generate reference pages from the Schemas, HTTP APIs and RPC groups your code already defines.
+description: Write your guides in Markdown. Generate references from the Effect code you already maintain. Publish them together as one documentation site.
 layout: landing
 order: 0
 ---
 
-[Create a Markdown site](./guides/getting-started.md)
+[Get started](./guides/getting-started.md) [Explore the docs](./guides/index.md)
 
-:::Callout{title="RegisterReader · POST /readers"}
+::::Tabs{label="Explore a guide and its response schema"}
+:::Tab{title="Guide"}
 
-```ts
-name: Schema.String.check(
-  Schema.isMinCodePoints(3)
-)
+**Search the directory**
+
+Find a profile by name. Pass a search term to get a list of matches, or leave it out to browse the directory.
+
+```http
+GET /users?search=Ada
 ```
 
-**Can I register `Al`?**
-
-Raise the minimum name length from two to three. The field table updates, the OpenAPI download shows the new rule, and the build flags the guide’s checked request for `Al`. [Try the change in the library example](./guides/change-an-api-contract.md).
+[View the API reference](@ref/http-api:UsersApi#get-users)
 :::
+:::Tab{title="Response schema"}
 
-## Document a request from its Schema {#keep-references-tied-to-your-code}
+::Schema{ref="schema:User"}
 
-Explain how to register a reader in Markdown. Embed the request Schema where someone needs to fill in the fields. When the contract changes, rebuild to refresh the embedded fields and the standalone reference together.
+[Explore the full schema](@ref/schema:User)
+:::
+::::
 
-Follow a [request from an HTTP operation to its Schema](@ref/http-api:UsersApi#post-users), or [connect an existing Effect application](./guides/document-an-effect-api.md).
+## A place for your guides {#write-preview-publish}
 
-## Publish a Markdown site {#write-preview-publish}
+Start with a Markdown file. Stato takes care of navigation, search and a static site you can publish anywhere. Your project can use any stack.
 
-Start with a title and a Markdown file. Stato gives each page a URL and includes it in navigation and local search. No Effect code is required in your application.
+[Write your first guide](./guides/getting-started.md)
 
-Run `npm run dev` in the starter to see edits as you write. Run `npm run build` to check local links and generate the HTML, CSS and assets in `dist/`. [Publish those files on your static host](./guides/publishing.md).
+## A reference that follows your code {#keep-references-tied-to-your-code}
+
+Explain an idea in your own words. Leave the field names, request formats and responses to Effect. Stato reads your definitions each time you build.
+
+[Connect an Effect project](./guides/document-an-effect-api.md)
