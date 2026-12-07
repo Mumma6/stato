@@ -22,6 +22,7 @@ concurrency:
 
 jobs:
   verify:
+    name: Verify release archive
     outputs:
       archive-id: ${{ steps.archive.outputs.artifact-id }}
     runs-on: ubuntu-24.04
