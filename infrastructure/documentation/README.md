@@ -18,6 +18,8 @@ Check `/`, `/guides/getting-started/`, `/search/` and an unknown route. The buil
 
 ## Plan and release
 
+Run production commands from a reviewed commit on the protected `main` branch. Both commands build the site and execute the checkout's Alchemy program with your local profile. Build contributions in a checkout without Cloudflare credentials. Keep the production profile and local state on the maintainer's machine.
+
 Alchemy uses its own Cloudflare profile. To connect it for the first time, run `pnpm --filter @stato/documentation-infrastructure exec alchemy profile edit --add Cloudflare`. Select the Cloudflare account that will host the site. From the repository root, review the production plan:
 
 ```sh

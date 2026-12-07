@@ -22,17 +22,19 @@ concurrency:
 
 jobs:
   verify:
+    outputs:
+      archive-id: ${{ steps.archive.outputs.artifact-id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Require main for publication
         if: inputs.publish
         run: test "$GITHUB_REF" = refs/heads/main
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24.15.0
           package-manager-cache: false
@@ -65,12 +67,12 @@ jobs:
             }
             assert.match(readFileSync("apps/docs/dist/index.html", "utf8"), /stato-docs v/)
           '
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: stato-release-documentation
           path: apps/docs/dist
           if-no-files-found: error
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "26"
           package-manager-cache: false
@@ -82,29 +84,34 @@ jobs:
           export STATO_RELEASE_ARCHIVE="$RUNNER_TEMP/stato-release/stato-docs-$RELEASE_VERSION.tgz"
           test -f "$STATO_RELEASE_ARCHIVE"
           pnpm --filter @stato/cli exec vitest run test/release-archive.test.ts test/release-examples.test.ts
-      - uses: actions/upload-artifact@v7
+      - id: archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: stato-npm-archive
           path: ${{ runner.temp }}/stato-release/*.tgz
           if-no-files-found: error
 
   publish:
-    if: ${{ inputs.publish && github.ref == 'refs/heads/main' }}
+    if: >-
+      inputs.publish && github.repository == 'Mumma6/stato' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.actor_id == github.repository_owner_id && github.triggering_actor == github.repository_owner
+    environment: npm-publish
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: read
       id-token: write
     steps:
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24.15.0
           package-manager-cache: false
-      - run: npm install --global npm@11.12.1
-      - uses: actions/download-artifact@v8
+      - run: test "$(npm --version)" = 11.12.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: stato-npm-archive
+          artifact-ids: ${{ needs.verify.outputs.archive-id }}
+          merge-multiple: true
           path: ${{ runner.temp }}/stato-release
       - name: Publish the verified archive
         env:
