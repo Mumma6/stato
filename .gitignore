@@ -6,6 +6,12 @@ coverage/
 *.tsbuildinfo
 .DS_Store
 .alchemy/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
 
 # Local planning, design and release notes
 /docs/
