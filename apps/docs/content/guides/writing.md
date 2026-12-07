@@ -24,22 +24,27 @@ In the project directory, run `npm install`.
 Run `npm run dev` and open the local address. Select **Installation** in the sidebar.
 ```
 
-In a checkout build, add an optional `guideKey: install` to help `check-urls` identify a guide after a file move. Use lowercase letters and digits, with single hyphens between groups. Each key must be unique within the site. Add the key before saving your bookmark baseline, and keep it when you move the file. The file path still determines the URL. Use a route alias to keep the old address working.
+Add an optional `guideKey: install` to help `check-urls` identify a guide after a file move. Use lowercase letters and digits, with single hyphens between groups. Keys must be unique within their owning package, or among the site’s unmounted guides. Add the key before saving your bookmark baseline, and keep it when you move the file. The file path still determines the URL. Use a route alias to keep the old address working.
 
 Stato renders the frontmatter title as the page's main heading. Use `##` and `###` for sections; these also appear in the table of contents.
 
 ## Frontmatter fields
 
-| Field            | Required | Meaning                                                                                  |
-| ---------------- | -------- | ---------------------------------------------------------------------------------------- |
-| `title`          | Yes      | A nonempty page title, used in the page and navigation.                                  |
-| `description`    | No       | The introduction, HTML description and search-result context.                            |
-| `order`          | No       | A finite number controlling automatic sibling order; lower numbers come first.           |
-| `symbols`        | No       | Comma-separated software identifiers that describe this page, such as `Client.workflow`. |
-| `headingAliases` | No       | Comma-separated `old-id=current-id` pairs that preserve section bookmarks.               |
-| `tocTitleId`     | No       | One legacy fragment for the table of contents on a page with section headings.           |
-| `layout`         | No       | Set `landing` for a wide, single-column page without reading navigation.                 |
-| `draft`          | No       | `true` previews an unpublished page; omission means published.                           |
+| Field                                            | Required | Meaning                                                                                                                     |
+| ------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `title`                                          | Yes      | A nonempty page title, used in the page and navigation.                                                                     |
+| `description`                                    | No       | The introduction, HTML description and search-result context.                                                               |
+| `order`                                          | No       | A finite number controlling automatic sibling order; lower numbers come first.                                              |
+| `symbols`                                        | No       | Comma-separated software identifiers that describe this page, such as `Client.workflow`.                                    |
+| `headingAliases`                                 | No       | Comma-separated `old-id=current-id` pairs that preserve section bookmarks.                                                  |
+| `tocTitleId`                                     | No       | One legacy fragment for the table of contents on a page with section headings.                                              |
+| `layout`                                         | No       | Set `landing` for a wide, single-column page without reading navigation.                                                    |
+| `guideKey`                                       | No       | Stable identity for a guide across file moves and documentation editions.                                                   |
+| `socialImage`                                    | No       | Override the [site’s sharing image](./configuration.md#set-the-social-preview-image) for this guide.                        |
+| `sourceRevision`                                 | No       | Revision of a keyed guide used to check translation freshness.                                                              |
+| `translatedFromLocale`, `translatedFromRevision` | No       | Supply both on a keyed translation. See [language editions](./reading.md#switch-languages-within-a-release).                |
+| `packageMetadata`                                | No       | One-line JSON object validated by the owning [mount’s metadata schema](./configuration.md#validate-metadata-for-a-package). |
+| `draft`                                          | No       | `true` previews an unpublished page; omission means published.                                                              |
 
 Use flat key/value fields, explicit `true` or `false`, and numeric order values. Unknown fields and invalid values fail with the owning file and field.
 
@@ -62,7 +67,7 @@ Use letters, numbers, underscores and hyphens in path segments. `guide.md` and `
 
 ## Reuse a local Markdown partial
 
-In a checkout build, save shared prose in a file ending in `.partial.md` within the guide's content root or mount. Include it with a standalone directive. For example, in `content/install.md`, add:
+Save shared prose in a file ending in `.partial.md` within the guide's content root or mount. Include it with a standalone directive. For example, in `content/install.md`, add:
 
 ```md
 ::Include{source="./shared/prerequisites.partial.md"}
@@ -173,6 +178,6 @@ Next, [organize navigation and search](./reading.md) or [build and publish](./pu
 
 ## Include an image or download from a mounted guide
 
-In a checkout build, a guide in a [local content mount](./configuration.md#mount-guides-from-local-packages) can use `![Diagram](./diagram.svg)` or `[Download](./example.zip)`. Write the path relative to the guide's Markdown file. The build copies only referenced files and gives each mount its own published asset URLs. HTML and **View Markdown** use the same URLs, including on a site served under a base such as `/manual/`.
+A guide in a [local content mount](./configuration.md#mount-guides-from-local-packages) can use `![Diagram](./diagram.svg)` or `[Download](./example.zip)`. Write the path relative to the guide's Markdown file. The build copies only referenced files and gives each mount its own published asset URLs. HTML and **View Markdown** use the same URLs, including on a site served under a base such as `/manual/`.
 
 Keep the files inside the configured mount and use regular files. Symbolic links and paths that leave the mount fail with a diagnostic on the referring guide. A missing file also fails. In dev, restore the file or update the link to recover. For downloads, include a file extension. Shared files in the docs app's `public/` directory retain precedence when the existing public URL resolves. Other file types are published as binary downloads.

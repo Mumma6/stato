@@ -304,7 +304,7 @@ export const SearchPage = Html.component({
             ),
           ),
         ),
-        html.props.identity?.footer && SiteFooter(html, html.props.identity, messages),
+        SiteFooter(html, html.props.identity, messages),
       )
     },
   })

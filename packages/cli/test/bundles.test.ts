@@ -1,8 +1,11 @@
+import { fileURLToPath } from "node:url"
 import * as NodeServices from "@effect/platform-node/NodeServices"
 import { assert, it } from "@effect/vitest"
-import { Effect, FileSystem, Layer, Path, PlatformError } from "effect"
+import { Array, Effect, FileSystem, Layer, Order, Path, PlatformError } from "effect"
 import { bundleManifestName, packageWorkspaces } from "../src/LocalPackageBundle.js"
 import { ProjectInitializer } from "../src/ProjectInitializer.js"
+
+import { runProcess } from "./ConsumerProcess.js"
 
 const application = ProjectInitializer.layer.pipe(Layer.provideMerge(NodeServices.layer))
 
@@ -178,4 +181,44 @@ it.effect("requires the optional adapter only when reference capability is decla
     assert.include(failure.source, "stato-docgen-0.0.0.tgz")
     assert.isFalse(yield* fileSystem.exists(target))
   }).pipe(Effect.provide(application))
+})
+
+it.live("packs current modules after a source file moves between workspaces", () => {
+  return Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem
+    const path = yield* Path.Path
+    const project = yield* fileSystem.makeTempDirectoryScoped()
+    const hook = fileURLToPath(new URL("../../../scripts/prepare-package.mjs", import.meta.url))
+    yield* fileSystem.makeDirectory(path.join(project, "src/nested"), { recursive: true })
+    yield* fileSystem.makeDirectory(path.join(project, "dist/nested"), { recursive: true })
+    yield* fileSystem.writeFileString(
+      path.join(project, "package.json"),
+      JSON.stringify({
+        name: "pack-fixture",
+        version: "1.0.0",
+        files: ["dist"],
+      }),
+    )
+    yield* Effect.forEach(
+      [
+        "src/nested/current.ts",
+        "dist/nested/current.js",
+        "dist/nested/current.d.ts",
+        "dist/moved.js",
+        "dist/moved.d.ts",
+      ],
+      (file) => {
+        return fileSystem.writeFileString(path.join(project, file), "")
+      },
+    )
+    yield* runProcess(project, process.execPath, [hook])
+    yield* runProcess(project, "pnpm", ["pack"])
+    const listing = yield* runProcess(project, "tar", ["-tzf", "pack-fixture-1.0.0.tgz"])
+
+    assert.deepEqual(Array.sort(listing.trim().split("\n"), Order.String), [
+      "package/dist/nested/current.d.ts",
+      "package/dist/nested/current.js",
+      "package/package.json",
+    ])
+  }).pipe(Effect.provide(NodeServices.layer))
 })

@@ -147,7 +147,7 @@ export const releaseManifest = Effect.fnUntraced(function* (
     license: cli.value.license,
     homepage: cli.value.homepage,
     bugs: cli.value.bugs,
-    repository: cli.value.repository,
+    repository: { type: cli.value.repository.type, url: cli.value.repository.url },
     type: "module",
     engines: { node: "^24.15.0 || >=26.0.0" },
     bin: { stato: "./bin/stato.js" },

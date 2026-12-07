@@ -117,7 +117,7 @@ export const englishReaderMessages: ReaderMessages = {
     siteHome: "{site} home",
     shortcuts: "Shortcuts",
     docs: "Docs",
-    docsFor: "Documentation: {title}",
+    docsFor: "Docs for {title}",
     documentation: "Documentation",
     search: "Search",
     searchDocumentation: "Search documentation",

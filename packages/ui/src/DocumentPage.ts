@@ -190,20 +190,20 @@ export const DocumentPage = Html.component({
               })
               .children(messages.shell.docs),
           html.props.search
-            ? html.a
-                .attrs({
-                  href: `${html.props.base}search/${html.props.activeSection === undefined ? "" : `?section=${encodeURIComponent(html.props.activeSection)}`}`,
-                  "data-stato-search-shortcut": html.props.enhanceContent ? "" : undefined,
-                  class: "stato-search-link",
-                  "aria-label": messages.shell.searchDocumentation,
-                })
-                .children(
-                  messages.shell.search,
-                  html.props.enhanceContent &&
-                    html.kbd
-                      .attrs({ hidden: "", "aria-hidden": "true", class: "stato-search-shortcut" })
-                      .children("Ctrl / ⌘ K"),
-                )
+            ? html.span.class("stato-search-control").children(
+                html.a
+                  .attrs({
+                    href: `${html.props.base}search/${html.props.activeSection === undefined ? "" : `?section=${encodeURIComponent(html.props.activeSection)}`}`,
+                    "data-stato-search-shortcut": html.props.enhanceContent ? "" : undefined,
+                    class: "stato-search-link",
+                    "aria-label": messages.shell.searchDocumentation,
+                  })
+                  .children(messages.shell.search),
+                html.props.enhanceContent &&
+                  html.kbd
+                    .attrs({ hidden: "", "aria-hidden": "true", class: "stato-search-shortcut" })
+                    .children("Ctrl / ⌘ K"),
+              )
             : html.span.class("stato-header-label").children(messages.shell.documentation),
           html.props.themePicker && ThemePicker(html, messages.enhancements),
         ),

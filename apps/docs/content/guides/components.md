@@ -33,7 +33,7 @@ Add [Schema verification for a JSON file](./verified-examples.md#check-a-json-ex
 
 ### Show a named region
 
-In a checkout build, mark a named excerpt using these full-line comments in the source file:
+Mark a named excerpt using these full-line comments in the source file:
 
 ```ts
 // #region greeting
@@ -147,7 +147,7 @@ Keep tabs at one level and put section headings outside the panels so readers ca
 
 ## Project components
 
-A project component can turn changing application data into a table, instructions or a policy that appears in several guides. For a project component that imports Schema, declare the matching Effect version in your docs project with `npm install -D effect@4.2.0`. Set `components: "components.ts"` in `stato.config.ts`. In that module, export your named components:
+A project component can turn changing application data into a table, instructions or a policy that appears in several guides. For a project component that imports Schema, declare the matching Effect version in your docs project with `npm install -D --save-exact effect@4.2.0`. Set `components: "components.ts"` in `stato.config.ts`. In that module, export your named components:
 
 ```ts
 import { Schema } from "effect"

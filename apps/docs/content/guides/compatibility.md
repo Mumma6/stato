@@ -3,7 +3,7 @@ title: Toolchain compatibility
 description: Choose Node, TypeScript and Effect versions for the Stato integrations you use.
 ---
 
-Install a specific Stato version for repeatable builds. The [release workflow](https://github.com/Mumma6/stato/actions/workflows/publish-npm.yml) tests the same packed archive on Node 24.15 and Node 26. The package declares Node `^24.15.0 || >=26.0.0`. These pins apply to `stato-docs@0.1.7`. Run `npm ls stato-docs effect typescript` in your docs project before choosing the row for your integration.
+Install a specific Stato version for repeatable builds. The [release workflow](https://github.com/Mumma6/stato/actions/workflows/publish-npm.yml) tests the same packed archive on Node 24.15 and Node 26. The package declares Node `^24.15.0 || >=26.0.0`. These pins were verified with `stato-docs@0.1.8`. Run `npm ls stato-docs effect typescript` in your docs project before choosing the row for your integration.
 
 | Workflow                             | Versions and boundaries                                                                                                                                                                                      |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -14,13 +14,15 @@ Install a specific Stato version for repeatable builds. The [release workflow](h
 | TypeScript extraction                | The optional adapter uses `@effect/docgen@4.2.0` and the TypeScript 5.9.3 compiler API.                                                                                                                      |
 | Marked examples                      | Type checks use the TypeScript 5.9.3 compiler API with `@effect/doctest@4.2.0`. Runtime checks use the doctest Vitest plugin and Vitest 5.1.1. TypeScript 7.0.2 remains the ordinary typed-starter compiler. |
 
+For HttpApi, RPC and browser explorers, install the docs dependency with `npm install --save-exact effect@4.2.0`. A caret range can select a newer Effect patch on the next install. If TypeScript reports incompatible declarations from two copies of Effect, run `npm ls effect` in the docs project and align its contract dependencies with the tested version.
+
 Use [the workspace Schema walkthrough](./workspace-schema.md) for a built application package. An import error naming a missing `dist` file is resolved by building the dependency. If the definition itself cannot be inspected, try the known compatible Effect pin for that integration in the fixture, and check that all original modules come from definition-only exports.
 
 For a machine-readable version label, open `/stato-site.json` on the official documentation site. Its top-level `version` identifies the manifest format. The npm version is in `release.version` for a release build.
 
 ## Build an independently versioned manual
 
-In a checkout build, add an `edition` to `stato.config.ts` when you need to archive a manual at a permanent deployment path. Keep the toolchain for that release pinned in the documentation project. Set `base` to where the finished files will be served.
+Add an `edition` to `stato.config.ts` when you need to archive a manual at a permanent deployment path. Keep the toolchain for that release pinned in the documentation project. Set `base` to where the finished files will be served.
 
 ```ts
 import type { StatoConfig } from "stato-docs"

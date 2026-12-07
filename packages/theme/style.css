@@ -686,6 +686,11 @@ button {
   font-size: 0.75em;
   color: var(--stato-muted);
 }
+@media (max-width: 34rem) {
+  .stato-search-shortcut {
+    display: none;
+  }
+}
 .stato-search-scope {
   margin-block: var(--stato-space-4);
 }
@@ -725,7 +730,8 @@ button {
   margin-block: var(--stato-space-2) 0;
   overflow-wrap: anywhere;
 }
-.stato-search-link {
+.stato-search-control {
+  white-space: nowrap;
   margin-inline-start: auto;
   font-size: var(--stato-small-size);
 }
@@ -1098,7 +1104,7 @@ pre:focus-visible {
   flex: none;
   font-size: var(--stato-small-size);
 }
-.stato-header .stato-search-link + .stato-theme-picker {
+.stato-header .stato-search-control + .stato-theme-picker {
   margin-inline-start: 0;
 }
 :root:not([data-stato-theme]) .stato-theme-picker {

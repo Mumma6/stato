@@ -107,6 +107,19 @@ Use `navigationTitles` to shorten page labels by canonical route. Page titles an
 
 Breadcrumbs follow the selected tree. Previous and next links walk that same tree depth first. A published page omitted from the tree remains available directly, in search, in Markdown exports and through internal links. It uses path breadcrumbs and has no previous or next link.
 
+## Give product manuals separate navigation
+
+After you have mounted packages or grouped guides, set `navigationSections` in the site configuration to choose which existing top-level navigation trees get their own sidebars. Each section has an `id`, a reader-facing `title` and a canonical `root` such as `/sdk/`. Choose a published top-level page or a directory with a published landing page. Use directory navigation metadata to order and title the pages it contains. The deployment base is separate from the root selector.
+
+```ts
+navigationSections: [
+  { id: "sdk", title: "SDK", root: "/sdk/" },
+  { id: "operations", title: "Operations", root: "/operations/" },
+],
+```
+
+Open a guide directly under one of the selected trees and check the highlighted section link, sidebar, breadcrumbs and Previous and Next links. The last guide in a section has no Next link into another product. Link across sections explicitly in Markdown or use the header's section links. Unassigned pages keep the shared navigation and header shortcuts. Adding a section does not change guide URLs or create an edition. A page keeps one placement in the navigation tree.
+
 ## Share a section
 
 Each page title and section heading has a `#` link to its existing anchor. Hover over a heading or focus the link with your keyboard; narrow and touch layouts show it directly. Follow it to put the section address in the browser, then copy that address, or use your browser's copy-link action. This works without JavaScript.
@@ -115,7 +128,7 @@ The same behavior applies to generated Schema, HttpApi and RPC sections. Embedde
 
 ## Edit a guide
 
-In a checkout build, a guide can show **Edit this guide** below the article. Set `guideSource` in `stato.config.ts` for the standard content directory, or set it on a `contentMounts` entry for that package. Supply the repository host's URL prefix through the branch or revision, with no query or fragment. Set `repositoryPath` to the directory that corresponds to the configured content root.
+A guide can show **Edit this guide** below the article. Set `guideSource` in `stato.config.ts` for the standard content directory, or set it on a `contentMounts` entry for that package. Supply the repository host's URL prefix through the branch or revision, with no query or fragment. Set `repositoryPath` to the directory that corresponds to the configured content root.
 
 For example, on a GitHub mount whose guides live in `packages/sdk/guides`, use:
 
@@ -132,9 +145,9 @@ Stato appends the encoded source path within the mount. The link follows the fil
 
 To share a page with your editor or assistant, follow **View Markdown** at the end of the article and copy the address from your browser. For example, the Markdown version of this guide is at [reading/index.md](/guides/reading/index.md). Source includes, custom components and embedded Schema fields have already been expanded. The API and RPC pages link to their downloadable JSON contracts. Links to individual sections open the corresponding HTML anchor.
 
-In a checkout build with content enhancement enabled, **Copy Markdown** copies the same published content to your clipboard without leaving the article. If the browser denies clipboard access or the Markdown could not be loaded, open **View Markdown** and copy the text manually. **View Markdown** also works with JavaScript disabled.
+With content enhancement enabled, **Copy Markdown** copies the same published content to your clipboard without leaving the article. If the browser denies clipboard access or the Markdown could not be loaded, open **View Markdown** and copy the text manually. **View Markdown** also works with JavaScript disabled.
 
-On a Schema reference built with the local preview, follow **Definition** to the Schema declaration or **Selected in** to the code that includes it in the manual. The page and its Markdown show both links when the author supplies them. The npm release `stato-docs@0.1.7` predates these links.
+On a Schema reference, follow **Definition** to the Schema declaration or **Selected in** to the code that includes it in the manual. The page and its Markdown show both links when the author supplies them. Source links are available from Stato 0.1.8.
 
 The [document index](/llms.txt) lists canonical Markdown addresses, including pages outside the sidebar. Drafts and old route aliases are omitted. During development, pages that depend on a draft become available as Markdown once their linked pages are publishable. On a site served under `/manual/`, the index is at `/manual/llms.txt`. Set `site.url` to include the origin in those links. All these files work on static hosting and require no client JavaScript. Files with non-ASCII text include a UTF-8 signature so browsers can read them when a host omits the charset.
 
@@ -146,7 +159,7 @@ For structured request bodies, status codes and response schemas, use the refere
 
 ## Read a declaration and its relationships
 
-In a checkout build, set `declarationCatalog: { package: "@example/users", release: "1.0.0" }` in `stato.config.ts` and select the package's references. Build and preview the site. The preview's `stato-site.json` advertises `declarationDiscovery` when a package release is known. Each lookup reads that manifest and one static JSON file. The result gives a canonical HTML citation, declaration evidence and a bounded set of direct relationships. Once you have the manifest, you can reuse it for another lookup.
+Set `declarationCatalog: { package: "@example/users", release: "1.0.0" }` in `stato.config.ts` and select the package's references. Build and preview the site. The preview's `stato-site.json` advertises `declarationDiscovery` when a package release is known. Each lookup reads that manifest and one static JSON file. The result gives a canonical HTML citation, declaration evidence and a bounded set of direct relationships. Once you have the manifest, you can reuse it for another lookup.
 
 For a project with an RPC group published as `Users` and a unary method named `FindUser`, download the [Python declaration reader](/examples/read-declaration.py). Run it from your download directory with Python 3 and the preview's manifest URL, including its deployment base:
 
@@ -195,7 +208,7 @@ Build and compose each participating edition with search enabled. Older frozen e
 
 ## Translate the reading controls
 
-In a checkout build, set `readerMessages` in `stato.config.ts` to translate the common navigation, search, missing-page text, reference labels and reader controls. The following example changes a few labels to Swedish.
+Set `readerMessages` in `stato.config.ts` to translate the common navigation, search, missing-page text, reference labels and reader controls. The following example changes a few labels to Swedish.
 
 ```ts
 import type { StatoConfig } from "stato-docs"
@@ -237,13 +250,13 @@ Open a guide, the search page and a missing URL in preview. The `shell`, `naviga
 
 Use a canonical BCP 47 locale such as `sv` or `sv-SE`. Search counts use locale-aware number formatting and cardinal plurals. A custom result or close-match template supplies `one` and `other`, with optional `zero`, `two`, `few` and `many`. Exact zero uses `zero` when supplied. Missing categories use `other`. An untouched English count keeps English plural rules. Every supplied count template contains exactly one `{count}`. The `shell.siteHome`, `shell.docsFor`, `search.showingFirst` and `search.matched` templates require `{site}`, `{title}`, `{limit}` and `{term}` respectively. The build reports unknown keys, empty labels and invalid placeholders.
 
-Routes, heading IDs, authored titles and software identifiers stay the same. The message locale controls formatting in these controls. Translate the authored guides separately.
+Routes, heading IDs, authored titles and software identifiers stay the same. The message locale controls formatting in these controls. Translate the authored guides separately. The **Linked from** panel and its draft badge currently use English labels.
 
 Use `readerMessages.references` for generated reference headings and labels in HTML and published Markdown. Use `readerMessages.enhancements` for theme, tabs, clipboard feedback, Schema validation and HTTP request controls. Omitted labels fall back to English. Authored descriptions and titles, protocol data, identifiers and heading IDs retain their original values. Diagnostic details supplied by Effect or an imported contract keep their source wording.
 
 ## Switch languages within a release
 
-In a checkout build, publish each language at its own base and set the same `edition.package` and `edition.release` for translations. Give equivalent guides the same `guideKey` in frontmatter. Their file names, titles and public paths can differ. Build each edition and run `stato compose-editions`. On a guide, open **Other documentation editions**, then choose the language under **Languages for** the release you are reading. The options work without JavaScript.
+Publish each language at its own base and set the same `edition.package` and `edition.release` for translations. Give equivalent guides the same `guideKey` in frontmatter. Their file names, titles and public paths can differ. Build each edition and run `stato compose-editions`. On a guide, open **Other documentation editions**, then choose the language under **Languages for** the release you are reading. The options work without JavaScript.
 
 If the language edition is missing for that release, the chooser says **Edition unavailable for this release**. If the edition exists without the matching guide key, it says **Translation unavailable**. Both offer a link back to the guide you came from in the same release. The version links above the language choices let you switch releases explicitly.
 

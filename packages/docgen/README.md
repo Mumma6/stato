@@ -35,6 +35,8 @@ The compatible tool pins are 4.2.0. The optional parser/checker boundary current
 
 Core, search and docgen stay independent of Effect UI, the DOM, Vite and the theme. Each reference starts from an explicit source selection.
 
+The bundled adapter also reads selected local OpenAPI 3.1.0 JSON files and visible command trees from Effect 4.2.0. See the [OpenAPI import guide](https://stato-docs.moarte6.workers.dev/guides/http-api/#publish-a-local-openapi-contract) and the [experimental CLI reference guide](https://stato-docs.moarte6.workers.dev/guides/cli/#generate-a-reference-for-your-own-effect-cli) for their input limits.
+
 ## Work on this package
 
 From the repository root:

@@ -93,7 +93,7 @@ it.effect(
         landingDocument
           .querySelector("header a[href='/manual/guide/']")
           ?.getAttribute("aria-label"),
-      ).toBe("Documentation: First steps")
+      ).toBe("Docs for First steps")
       expect(landingDocument.querySelector("script")).toBeNull()
 
       const guideWindow = yield* windowFor(Option.getOrThrow(guide).html)

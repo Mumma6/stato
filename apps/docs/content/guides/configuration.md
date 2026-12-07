@@ -27,7 +27,7 @@ Stato validates the configuration on every build and reports unknown fields, inc
 The starter includes TypeScript. In an existing project, add the compatible compiler if needed:
 
 ```sh
-npm install -D typescript@7.0.2
+npm install -D --save-exact typescript@7.0.2
 npm pkg set "scripts.typecheck=tsc --noEmit"
 ```
 
@@ -55,46 +55,55 @@ Run `npm run typecheck` to check the configuration. When you add Effect definiti
 
 All paths below resolve from the project root.
 
-| Option                 | Default          | Purpose                                                                               |
-| ---------------------- | ---------------- | ------------------------------------------------------------------------------------- |
-| `site.title`           | Required         | Site identity in headers and page titles.                                             |
-| `site.logo`            | Unset            | Path from the site root to a logo in `public/`.                                       |
-| `site.projectLink`     | Unset            | Header link with a label and an absolute HTTP(S) URL.                                 |
-| `site.footer`          | Built with Stato | Custom footer text, or `false` to hide the footer.                                    |
-| `site.url`             | Unset            | An HTTP(S) origin for canonical URLs and `sitemap.xml`.                               |
-| `contentDir`           | `"content"`      | Directory containing authored Markdown.                                               |
-| `base`                 | `"/"`            | Deployment path prefix, with leading/trailing slashes.                                |
-| `navigation`           | Automatic        | Discovered pages, co-located directory metadata and optional nested editorial groups. |
-| `navigationTitles`     | `{}`             | Shorter labels for existing page/directory routes.                                    |
-| `shortcuts`            | `[]`             | Header links selecting published routes or generated identities.                      |
-| `entryPoints`          | `[]`             | Named guide selections for `stato-site.json` and `llms.txt`.                          |
-| `site.release`         | Unset            | Optional release/preview label with the npm package and release version.              |
-| `aliases`              | `{}`             | Old portable routes mapped to published canonical routes or stable references.        |
-| `components`           | Unset            | Module defining project Markdown components.                                          |
-| `diagramRenderer`      | Unset            | Build-only module that renders one fenced language as SVG.                            |
-| `markdownOutput`       | `true`           | Publish a processed Markdown file for each page and a site-wide `llms.txt` index.     |
-| `search`               | `true`           | Generate local search and reserve `/search/`.                                         |
-| `enhanceContent`       | `true`           | Enable progressive copy, tab, theme and explorer interactions where used.             |
-| `themePicker`          | `false`          | Show System, Light and Dark choices. Requires `enhanceContent`.                       |
-| `styles`               | `[]`             | Native CSS files appended after the default theme, in order.                          |
-| `references`           | Unset            | Definition-only module selecting Schema, HttpApi or RPC references.                   |
-| `schemaExplorer`       | Unset            | Explicit browser-safe original Schema registrations.                                  |
-| `httpApiExplorer`      | Unset            | Explicit browser-safe HttpApi client registrations and targets.                       |
-| `typescriptReferences` | `[]`             | Selected `.ts` files with titles, routes and optional page metadata.                  |
-| `verification`         | Unset            | Marked-example sources and a type, runtime or combined build gate.                    |
-| `schemaReferences`     | Unset            | Legacy alias for `references`; when both are set they must select the same file.      |
+| Option                                   | Default          | Purpose                                                                                                                     |
+| ---------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `site.title`                             | Required         | Site identity in headers and page titles.                                                                                   |
+| `site.logo`                              | Unset            | Path from the site root to a logo in `public/`.                                                                             |
+| `site.projectLink`                       | Unset            | Header link with a label and an absolute HTTP(S) URL.                                                                       |
+| `site.footer`                            | Built with Stato | Custom footer text, or `false` to hide the footer.                                                                          |
+| `site.url`                               | Unset            | An HTTP(S) origin for canonical URLs and `sitemap.xml`.                                                                     |
+| `site.headerAction`, `site.afterArticle` | Unset            | [Add a link](./customization.md#add-a-header-or-article-link) in the header or after an article.                            |
+| `site.socialImage`                       | Unset            | Default sharing image for sites with a public origin.                                                                       |
+| `contentMounts`                          | None             | Publish package-owned Markdown under selected routes.                                                                       |
+| `guideSource`                            | Unset            | [Link a guide to its editable source](./reading.md#edit-a-guide).                                                           |
+| `navigationSections`                     | Unset            | [Give sections their own sidebars](./reading.md#give-product-manuals-separate-navigation).                                  |
+| `readerMessages`                         | English          | [Translate the shell, search and reference controls](./reading.md#translate-the-reading-controls).                          |
+| `declarationCatalog`                     | Unset            | [Publish identities and relationships](./effect-references.md#publish-a-schema-declaration-catalog) for selected contracts. |
+| `edition`                                | Unset            | [Identify the documented package, release and language](./compatibility.md#build-an-independently-versioned-manual).        |
+| `editionAlternates`                      | Unset            | [Select built editions for alternate-language URLs](./publishing.md#publish-language-and-alternate-urls).                   |
+| `contentDir`                             | `"content"`      | Directory containing authored Markdown.                                                                                     |
+| `base`                                   | `"/"`            | Deployment path prefix, with leading/trailing slashes.                                                                      |
+| `navigation`                             | Automatic        | Discovered pages, co-located directory metadata and optional nested editorial groups.                                       |
+| `navigationTitles`                       | `{}`             | Shorter labels for existing page/directory routes.                                                                          |
+| `shortcuts`                              | `[]`             | Header links selecting published routes or generated identities.                                                            |
+| `entryPoints`                            | `[]`             | Named guide selections for `stato-site.json` and `llms.txt`.                                                                |
+| `site.release`                           | Unset            | Optional release/preview label with the npm package and release version.                                                    |
+| `aliases`                                | `{}`             | Old portable routes mapped to published canonical routes or stable references.                                              |
+| `components`                             | Unset            | Module defining project Markdown components.                                                                                |
+| `diagramRenderer`                        | Unset            | Build-only module that renders one fenced language as SVG.                                                                  |
+| `markdownOutput`                         | `true`           | Publish a processed Markdown file for each page and a site-wide `llms.txt` index.                                           |
+| `search`                                 | `true`           | Generate local search and reserve `/search/`.                                                                               |
+| `enhanceContent`                         | `true`           | Enable progressive copy, tab, theme and explorer interactions where used.                                                   |
+| `themePicker`                            | `false`          | Show System, Light and Dark choices. Requires `enhanceContent`.                                                             |
+| `styles`                                 | `[]`             | Native CSS files appended after the default theme, in order.                                                                |
+| `references`                             | Unset            | Module selecting Schemas, HttpApi, RPC, experimental CLI commands or local OpenAPI files.                                   |
+| `schemaExplorer`                         | Unset            | Explicit browser-safe original Schema registrations.                                                                        |
+| `httpApiExplorer`                        | Unset            | Explicit browser-safe HttpApi client registrations and targets.                                                             |
+| `typescriptReferences`                   | `[]`             | Selected `.ts` files with titles, routes and optional page metadata.                                                        |
+| `verification`                           | Unset            | Marked-example sources and a type, runtime or combined build gate.                                                          |
+| `schemaReferences`                       | Unset            | Legacy alias for `references`; when both are set they must select the same file.                                            |
 
 Use only the options you need. [Navigation](./reading.md), [customization](./customization.md), [Effect references](./effect-references.md) and [verification](./verified-examples.md) provide complete examples. The generated [StatoConfig reference](/reference/config/) comes from the same Schema used for runtime validation.
 
 ## Set the social preview image
 
-In a checkout build, set `site.url` to your public HTTP(S) origin. Set `site.socialImage` to an absolute HTTP(S) image URL or a path such as `/cards/default.png` within `public/`. For a site at `https://docs.example.com` with `base: "/manual/"`, that path becomes `https://docs.example.com/manual/cards/default.png`.
+Set `site.url` to your public HTTP(S) origin. Set `site.socialImage` to an absolute HTTP(S) image URL or a path such as `/cards/default.png` within `public/`. For a site at `https://docs.example.com` with `base: "/manual/"`, that path becomes `https://docs.example.com/manual/cards/default.png`.
 
 Override the default by adding `socialImage` to a guide's frontmatter or to a generated reference selection. The published page title and description supply the card text. Without an image, the page still supplies text metadata and uses the summary card. Without `site.url`, Stato omits the social tags. Drafts omit them as well. A route alias shares the canonical page's metadata. [Open Graph protocol](https://ogp.me/)
 
 ## Mount guides from local packages
 
-In a checkout build, add `contentMounts` to your existing `stato.config.ts` to publish Markdown from explicit local directories. For example, from a `docs/` app beside `packages/`, add this field to the site configuration:
+Add `contentMounts` to your existing `stato.config.ts` to publish Markdown from explicit local directories. For example, from a `docs/` app beside `packages/`, add this field to the site configuration:
 
 ```ts
 contentMounts: [
@@ -109,7 +118,7 @@ The standard `contentDir` can still supply site-level guides. If mounts supply a
 
 ### Validate metadata for a package
 
-In a checkout build, import `Schema` from your compatible `effect` dependency in `stato.config.ts` and add a decoder to a mount. For example, add `metadataSchema: Schema.Struct({ owner: Schema.Trim.check(Schema.isNonEmpty()) })` to the Alpha mount above. In a guide under that mount, add this frontmatter:
+Import `Schema` from your compatible `effect` dependency in `stato.config.ts` and add a decoder to a mount. For example, add `metadataSchema: Schema.Struct({ owner: Schema.Trim.check(Schema.isNonEmpty()) })` to the Alpha mount above. In a guide under that mount, add this frontmatter:
 
 ```markdown
 ---

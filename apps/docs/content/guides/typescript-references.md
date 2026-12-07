@@ -10,7 +10,7 @@ Use a TypeScript reference when readers need to know what they can import and ho
 Start in a [Stato project](./getting-started.md). Install the parser, its TypeScript loader and the compiler it supports in the docs project:
 
 ```sh
-npm install -D @effect/docgen@4.2.0 tsx@4.23.15 typescript@5.9.3
+npm install -D --save-exact @effect/docgen@4.2.0 tsx@4.23.15 typescript@5.9.3
 ```
 
 Select an existing public source file, or create `src/loan.ts` with this example:

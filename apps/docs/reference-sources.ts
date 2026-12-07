@@ -1,5 +1,5 @@
 // Pin line links to the revision containing these definitions and selections.
-const repository = "https://github.com/Mumma6/stato/blob/b8590ad8ee3333aa076cbc48151b98de0f2a2b20"
+const repository = "https://github.com/Mumma6/stato/blob/d42c95d69ab85336ec92b700dd1270ef679b393d"
 
 const sourceLink = (file: string, lines = "") => {
   return { label: file, url: `${repository}/${file}${lines}` }
@@ -18,5 +18,5 @@ export const effectReferenceSources = (
 
 export const greetingReferenceSources = {
   definition: sourceLink("apps/docs/fixtures/greeting.ts"),
-  selection: sourceLink("apps/docs/stato.config.ts", "#L46-L52"),
+  selection: sourceLink("apps/docs/stato.config.ts", "#L47-L54"),
 }

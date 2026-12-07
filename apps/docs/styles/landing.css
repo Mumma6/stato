@@ -40,7 +40,7 @@
   color: var(--stato-muted);
   text-decoration: none;
 }
-.stato-landing-guide + .stato-search-link {
+.stato-landing-guide + .stato-search-control {
   margin-inline-start: 0;
 }
 .stato-header .stato-search-link {
@@ -316,7 +316,7 @@
   .stato-landing-guide {
     display: none;
   }
-  .stato-landing-guide + .stato-search-link {
+  .stato-landing-guide + .stato-search-control {
     margin-inline-start: auto;
   }
   .stato-landing-article > .stato-prose > div > :is(h2, h2 + p, h2 + p + p) {

@@ -33,7 +33,7 @@ pnpm dev
 :::
 ::::
 
-To reproduce a starter, replace `@latest` with the release you want, for example `npx stato-docs@0.1.7 init my-docs`. The starter pins the CLI version you ran. The footer on Stato’s official documentation identifies its release or main-branch preview.
+To reproduce a starter, replace `@latest` with the release you want, for example `npx stato-docs@0.1.8 init my-docs`. The starter pins the CLI version you ran. The footer on Stato’s official documentation identifies its release or main-branch preview.
 
 Open the local address printed in the terminal. You should see **Welcome**, with **Writing pages** in the navigation. Keep the terminal running while you edit.
 

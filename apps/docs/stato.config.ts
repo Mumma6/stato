@@ -7,6 +7,8 @@ export default {
   site: {
     title: "Stato",
     url: "https://stato-docs.moarte6.workers.dev",
+    socialImage:
+      "https://raw.githubusercontent.com/Mumma6/stato/d42c95d69ab85336ec92b700dd1270ef679b393d/apps/docs/media/stato-landing.jpg",
     logo: "/stato-mark.svg",
     release: release
       ? { channel: "release", package: "stato-docs", version: release }
@@ -36,6 +38,7 @@ export default {
     { title: "Resolve links and preserve URLs", target: "/guides/writing/" },
     { title: "Troubleshooting", target: "/guides/troubleshooting/" },
   ],
+  declarationCatalog: { package: "stato-docs", ...(release ? { release } : {}) },
   themePicker: true,
   contentDir: "content",
   styles: ["styles/landing.css"],

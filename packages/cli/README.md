@@ -14,7 +14,11 @@ It uses native `effect/cli`. `ProjectInitializer` owns safe file creation; `Site
 | `stato preview [--root <path>] [--port <number>]` | Serve an existing build; default port 4173.                                |
 | `stato check [--root <path>] [--json]`            | Check published content and selected JSON examples without writing output. |
 | `stato check-urls <baseline> [--current <file>]`  | Compare a previous URL and fragment inventory with the new build.          |
-| `stato inspect-migration <content> [--json]`      | Inspect Fumadocs content and propose navigation metadata.                  |
+| `stato inspect-migration <content> [--json]`      | Inspect Fumadocs or Starlight sources and propose routes and navigation.   |
+| `stato check-contracts <baseline>`                | Compare saved declarations, HTTP contracts and affected guides.            |
+| `stato compose-editions <output>`                 | Combine independently built editions.                                      |
+| `stato update-editions <output>`                  | Add built editions to an existing local catalog.                           |
+| `stato discover <manifest>`                       | Read entry points or search a published edition.                           |
 | `stato --help`                                    | Show native command help; each command also accepts `--help`.              |
 
 Install the CLI in an existing project with `npm install -D stato-docs`, then run `npm exec -- stato --help`. To create a site from scratch, follow [Getting started](https://stato-docs.moarte6.workers.dev/guides/getting-started/). In the Stato checkout, `pnpm stato` runs the built workspace CLI.
@@ -28,6 +32,10 @@ Install the CLI in an existing project with `npm install -D stato-docs`, then ru
 Choose a new destination whose parent exists. Run your package manager in the generated directory to install dependencies. Init leaves Git setup to you.
 
 Servers bind to localhost, fail on occupied ports and close on interruption. The CLI supplies the Vite plugin and ignores a separate `vite.config.ts`. Expected content/index failures use native CLI diagnostics with a nonzero exit status; their original cause remains available programmatically.
+
+Each TypeScript workspace limits its pack to current JavaScript and declarations. The pack hook writes the list from `src/`, so a previously built module that moved between packages stays out of the archive.
+
+The registry archive gets its own [npm README](npm/README.md). When changing onboarding, check its commands against the root README and Getting started, then inspect `package/README.md` in the assembled tarball.
 
 ## Prepare a local bundle
 

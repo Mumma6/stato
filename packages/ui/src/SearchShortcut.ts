@@ -42,7 +42,7 @@ export const enableSearchShortcut = (container: Document) => {
   }
 
   link.setAttribute("aria-keyshortcuts", "Control+K Meta+K")
-  link.querySelector("kbd")?.removeAttribute("hidden")
+  link.parentElement?.querySelector("kbd.stato-search-shortcut")?.removeAttribute("hidden")
   container.addEventListener("keydown", (event) => {
     if (!isSearchShortcut(event)) {
       return

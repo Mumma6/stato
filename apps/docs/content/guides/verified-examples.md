@@ -62,7 +62,7 @@ Effect.runSync(Effect.provide(message, testPrefix)) // => "Hello, documentation!
 Install [Stato](./getting-started.md), then add the compatible test tools and compiler:
 
 ```sh
-npm install -D @effect/doctest@4.2.0 vitest@5.1.1 vite@8.3.8 typescript@5.9.3
+npm install -D --save-exact @effect/doctest@4.2.0 vitest@5.1.1 vite@8.3.8 typescript@5.9.3
 ```
 
 The starter uses TypeScript 7 for ordinary configuration checks. Marked examples need the TypeScript 5.9.3 compiler API in the documentation project for the type-checking step.
@@ -149,7 +149,7 @@ Set `mode: "type"` and give Stato the marked sources and your `tsconfig` to type
 For type-only verification, install the two direct development dependencies below. Keep your existing application build and test commands.
 
 ```sh
-npm install -D @effect/doctest@4.2.0 typescript@5.9.3
+npm install -D --save-exact @effect/doctest@4.2.0 typescript@5.9.3
 ```
 
 ```ts

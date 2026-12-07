@@ -11,7 +11,7 @@ Stato reads Schema structure through Effect's official representation API. Field
 Open a terminal in your Stato site directory. If the project does not already declare the supported Effect version, install it:
 
 ```sh
-npm install -D effect@4.2.0
+npm install -D --save-exact effect@4.2.0
 ```
 
 If you already have a Schema, use its existing module in the next step. To follow this example in a fresh site, create the `definitions/` directory and save this file as `definitions/person.ts`:

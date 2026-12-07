@@ -10,7 +10,7 @@ export default {
   rpcs: [
     {
       name: "UsersRpc",
-      referenceSources: effectReferenceSources("apps/docs/fixtures/user-rpc.ts", 6, 11),
+      referenceSources: effectReferenceSources("apps/docs/fixtures/user-rpc.ts", 6, 12),
       title: "Users RPC",
       route: "/reference/users-rpc/",
       description: "Payloads, results and errors for user lookups and the user event stream.",
@@ -23,7 +23,7 @@ export default {
   apis: [
     {
       name: "UsersApi",
-      referenceSources: effectReferenceSources("apps/docs/fixtures/user-api.ts", 15, 23),
+      referenceSources: effectReferenceSources("apps/docs/fixtures/user-api.ts", 15, 25),
       title: "Users API",
       route: "/reference/users-api/",
       description: "Request fields, status codes and responses for creating and looking up users.",
@@ -35,7 +35,7 @@ export default {
   schemas: [
     {
       name: "Invite",
-      referenceSources: effectReferenceSources("apps/docs/fixtures/invite.ts", 3, 34),
+      referenceSources: effectReferenceSources("apps/docs/fixtures/invite.ts", 3, 37),
       title: "Invite",
       description: "Name and role accepted by the invitation form.",
       route: "/reference/invite/",
@@ -45,7 +45,7 @@ export default {
 
     {
       name: "ReaderSettings",
-      referenceSources: effectReferenceSources("apps/docs/fixtures/user-rpc.ts", 24, 43),
+      referenceSources: effectReferenceSources("apps/docs/fixtures/user-rpc.ts", 24, 47),
       title: "Reader settings",
       route: "/reference/reader-settings/",
       schema: ReaderSettings,
@@ -54,7 +54,7 @@ export default {
     },
     {
       name: "User",
-      referenceSources: effectReferenceSources("apps/docs/fixtures/user-schema.ts", 4, 51),
+      referenceSources: effectReferenceSources("apps/docs/fixtures/user-schema.ts", 4, 56),
       title: "User",
       route: "/reference/user/",
       schema: User,
@@ -63,7 +63,7 @@ export default {
     },
     {
       name: "CreateUser",
-      referenceSources: effectReferenceSources("apps/docs/fixtures/user-schema.ts", 9, 59),
+      referenceSources: effectReferenceSources("apps/docs/fixtures/user-schema.ts", 9, 65),
       title: "CreateUser",
       route: "/reference/create-user/",
       schema: CreateUser,
@@ -72,7 +72,7 @@ export default {
     },
     {
       name: "UserNotFound",
-      referenceSources: effectReferenceSources("apps/docs/fixtures/user-api.ts", 8, 67),
+      referenceSources: effectReferenceSources("apps/docs/fixtures/user-api.ts", 8, 74),
       title: "UserNotFound",
       description: "The declared error returned when a user lookup fails.",
       route: "/reference/user-not-found/",
@@ -82,7 +82,7 @@ export default {
     },
     {
       name: "StatoConfig",
-      referenceSources: effectReferenceSources("packages/core/src/Config.ts", 46, 76),
+      referenceSources: effectReferenceSources("packages/core/src/Config.ts", 87, 84),
       title: "StatoConfig",
       route: "/reference/config/",
       description:
@@ -93,7 +93,7 @@ export default {
     },
     {
       name: "PageMetadata",
-      referenceSources: effectReferenceSources("packages/core/src/PageMetadata.ts", 5, 86),
+      referenceSources: effectReferenceSources("packages/core/src/PageMetadata.ts", 23, 95),
       title: "PageMetadata",
       route: "/reference/page-metadata/",
       description:

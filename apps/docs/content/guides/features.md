@@ -37,6 +37,13 @@ Reference generation does not start handlers, transports or production Layers. E
 
 Start with the [Effect integration overview](./effect-references.md) for installation and shared configuration.
 
+## Work with packages and releases
+
+- Bring a local OpenAPI 3.1.0 JSON contract from another stack and [publish its operations](./http-api.md#publish-a-local-openapi-contract).
+- Select an Effect 4.2.0 command tree to [generate an experimental CLI reference](./cli.md#generate-a-reference-for-your-own-effect-cli).
+- [Compare two builds](./change-an-api-contract.md#keep-the-evidence-for-each-release) to find changed HTTP contracts and the guides and checked examples that use them.
+- [Publish multiple editions](./publishing.md#compose-independently-built-editions) so readers can find the instructions for their installed release or language.
+
 ## What needs JavaScript
 
 Reading, navigation, tables of contents, section links, related pages, highlighted code and static references need no JavaScript. All tab panels remain readable without it. Light/dark styling follows the system through CSS.
@@ -45,6 +52,6 @@ Search filtering, theme selection, code-copy buttons, tab switching and interact
 
 ## Content and reference limits
 
-Each site reads Markdown from one local content directory. Nest directories and editorial sections in the [navigation tree](./reading.md#choose-groups-and-reading-order). Source-backed code includes whole local files up to 256 KiB. Use the supported [frontmatter fields](./writing.md#frontmatter-fields) and [content components](./components.md) for page metadata and richer content.
+A site reads Markdown from its content directory and any [package directories you mount](./configuration.md#mount-guides-from-local-packages). Nest directories and editorial sections in the [navigation tree](./reading.md#choose-groups-and-reading-order). A code fence can show a whole local file or a [named region](./components.md#show-a-named-region) within the 256 KiB source-file limit. Use the supported [frontmatter fields](./writing.md#frontmatter-fields) and [content components](./components.md) for page metadata and richer content.
 
 Schemas describe both encoded and decoded representations, and JSON Schema conversion can approximate Effect-specific behavior. Read each reference's representation limits. Interactive checks and requests run trusted code selected by the author; they are not an arbitrary-code sandbox.

@@ -19,6 +19,12 @@ order: 1
 - [Choose site options](./configuration.md) and [customize the theme](./customization.md).
 - [Build and publish](./publishing.md), [look up a CLI command](./cli.md) or [troubleshoot a failed build](./troubleshooting.md).
 
+## Maintain a manual across releases
+
+- [Mount guides from local packages](./configuration.md#mount-guides-from-local-packages) so teams can edit documentation beside their code.
+- [Review a contract change](./change-an-api-contract.md) and see which published examples need attention.
+- [Keep older releases available](./publishing.md#compose-independently-built-editions) and [connect translated guides](./reading.md#switch-languages-within-a-release).
+
 ## Document your Effect app
 
 Follow [Document an Effect API](./document-an-effect-api.md) to connect your own contracts. To look up the definitions this site uses, see [where the examples come from](./effect-references.md#where-the-examples-on-this-site-come-from).

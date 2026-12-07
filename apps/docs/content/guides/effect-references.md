@@ -55,7 +55,7 @@ Most of the Effect contracts on this site are examples kept in the docs workspac
 A Markdown site needs no Effect imports. Stato includes Schema, HttpApi and RPC reference generation. If you want to publish Effect definitions and your project does not already declare the [compatible Effect version](./compatibility.md), add it:
 
 ```sh
-npm install -D effect@4.2.0
+npm install -D --save-exact effect@4.2.0
 ```
 
 If you type-check your docs project, add `references.ts`, your definition files and any browser registration modules to your [tsconfig include list](./configuration.md#check-configuration-with-typescript). Install the optional tools only if you [publish TypeScript references](./typescript-references.md) or [verify marked TypeScript examples](./verified-examples.md).
@@ -79,7 +79,7 @@ In Markdown, use `[Invite](@ref/schema:Invite)` to link to the page or `::Schema
 
 ## Publish a Schema declaration catalog
 
-In a checkout build, add `declarationCatalog` to an existing configuration
+Open the [UserNotFound reference](@ref/schema:UserNotFound) on this site. Under **Used by**, follow the operation or RPC method that declares the error. To publish the same links in your own manual, add `declarationCatalog` to an existing configuration
 that selects Schema references:
 
 ```ts

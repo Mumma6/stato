@@ -23,7 +23,7 @@ Search is enabled by default in consumer sites. Vite generates the search page a
 
 ## Scope
 
-The engine also indexes field declarations, operation identifiers and page symbols. A matching declaration can link directly to the field or operation. A close spelling can produce a suggestion when ordinary results are empty. The engine scans an in-memory corpus. It uses the published document index and runs without DOM, filesystem or network access.
+The engine also indexes field declarations, operation identifiers and page symbols. A matching declaration can link directly to the field or operation. A close spelling can produce a suggestion when ordinary results are empty. The pure matcher ranks entries in memory. A production search page fetches a manifest and the relevant shards from the static build. The search reader accepts a replaceable JSON loader, so the browser and the CLI can query the same index.
 
 ## Work on this package
 

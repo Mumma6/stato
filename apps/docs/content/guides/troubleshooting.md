@@ -23,18 +23,18 @@ Run `npm run build` to validate configuration, pages and links. If you have enab
 
 If the search page opens but typing does not filter results, run `npm ls stato-docs` from your project. Sites built with `0.1.0` provide the page directory without interactive filtering. Install `stato-docs@0.1.1` or later and rebuild the site to enable interactive filtering.
 
-| Symptom                                          | Next action                                                                                                                                           |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Missing/invalid frontmatter                      | Add a nonempty `title`; use only supported flat fields and explicit Boolean/number values.                                                            |
-| Unknown configuration field                      | Check spelling in `stato.config.ts`, including nested keys. See the [complete option table](./configuration.md#available-options).                    |
-| Two files claim the same route                   | Keep either `guide.md` or `guide/index.md`, or rename one. Both map to `/guide/`.                                                                     |
-| A local page, asset or anchor cannot be resolved | Check the source path/route, case and current heading ID. Put downloads/images in `public/`.                                                          |
-| A published page links to a draft                | Publish the target, remove the link, or make the referring page a draft. Production cannot expose unpublished targets.                                |
-| No published documentation pages remain          | Set `draft: false` on at least one page/reference. Use dev to preview an all-draft project.                                                           |
-| A navigation selection is missing or repeated    | Select existing published pages once, by canonical route or stable reference. Check nested sections and directory metadata for a duplicate selection. |
-| `/search/` is reserved                           | Rename that content page or set `search: false` before supplying your own.                                                                            |
-| A code-source fence fails                        | Keep its body empty, use exactly `source="project/relative/file"`, and select a regular file inside the project up to 256 KiB.                        |
-| A public asset collides with output              | Rename it. Public HTML and `stato.css` cannot replace generated files; API JSON and configured sitemap paths are also reserved.                       |
+| Symptom                                          | Next action                                                                                                                                                                     |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Missing/invalid frontmatter                      | Add a nonempty `title`; use only supported flat fields and explicit Boolean/number values.                                                                                      |
+| Unknown configuration field                      | Check spelling in `stato.config.ts`, including nested keys. See the [complete option table](./configuration.md#available-options).                                              |
+| Two files claim the same route                   | Keep either `guide.md` or `guide/index.md`, or rename one. Both map to `/guide/`.                                                                                               |
+| A local page, asset or anchor cannot be resolved | Check the source path/route, case and current heading ID. Put downloads/images in `public/`.                                                                                    |
+| A published page links to a draft                | Publish the target, remove the link, or make the referring page a draft. Production cannot expose unpublished targets.                                                          |
+| No published documentation pages remain          | Set `draft: false` on at least one page/reference. Use dev to preview an all-draft project.                                                                                     |
+| A navigation selection is missing or repeated    | Select existing published pages once, by canonical route or stable reference. Check nested sections and directory metadata for a duplicate selection.                           |
+| `/search/` is reserved                           | Rename that content page or set `search: false` before supplying your own.                                                                                                      |
+| A code-source fence fails                        | Leave the fence body empty. Check the project-relative `source` path and the 256 KiB file limit. For a [named region](./components.md#show-a-named-region), check both markers. |
+| A public asset collides with output              | Rename it. Public HTML and `stato.css` cannot replace generated files; API JSON and configured sitemap paths are also reserved.                                                 |
 
 ## Effect references and interactions
 

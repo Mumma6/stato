@@ -13,6 +13,7 @@ it.effect("adopts routed search state with the native server and hydration runti
       SearchPage,
       {
         siteTitle: "Documentation",
+        identity: { release: { channel: "release", package: "stato-docs", version: "1.0.0" } },
         home: "/",
         base: "/",
         route: yield* Router.currentRoute(SearchRoute),
@@ -21,6 +22,7 @@ it.effect("adopts routed search state with the native server and hydration runti
       { static: true },
     )
 
+    expect(result.container.querySelector("footer a")?.textContent).toBe("stato-docs v1.0.0")
     expect(result.adopted).toContain("/SearchPage")
     expect(result.container.querySelector("input")?.value).toBe("Schema & errors")
     expect(result.container.querySelector('[role="status"]')?.textContent).toBe("0 results")

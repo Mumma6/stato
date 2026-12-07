@@ -56,6 +56,7 @@
     }
   },
   "scripts": {
+    "prepack": "node ../../scripts/prepare-package.mjs",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"

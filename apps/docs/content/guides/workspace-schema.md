@@ -38,13 +38,4 @@ If Vite cannot resolve the package, check that its built export exists and run t
 
 ## Give product manuals separate navigation
 
-After you have mounted packages or grouped guides, set `navigationSections` in the site configuration to choose which existing top-level navigation trees get their own sidebars. Each section has an `id`, a reader-facing `title` and a canonical `root` such as `/sdk/`. Choose a published top-level page or a directory with a published landing page. Use directory navigation metadata to order and title the pages it contains. The deployment base is separate from the root selector.
-
-```ts
-navigationSections: [
-  { id: "sdk", title: "SDK", root: "/sdk/" },
-  { id: "operations", title: "Operations", root: "/operations/" },
-],
-```
-
-Open a guide directly under one of the selected trees and check the highlighted section link, sidebar, breadcrumbs and Previous and Next links. The last guide in a section has no Next link into another product. Link across sections explicitly in Markdown or use the header's section links. Unassigned pages keep the shared navigation and header shortcuts. Adding a section does not change guide URLs or create an edition. A page keeps one placement in the navigation tree.
+If your workspace publishes several manuals, [give each manual its own sidebar](./reading.md#give-product-manuals-separate-navigation). Each team can keep its guides beside its code and link to guides in another section.

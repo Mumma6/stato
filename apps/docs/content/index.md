@@ -1,11 +1,11 @@
 ---
 title: Documentation that understands Effect
-description: Write your guides in Markdown. Generate references from the Effect code you already maintain. Publish them together as one documentation site.
+description: Publish a static documentation site from Markdown for any project. If you use Effect, generate technical references from the definitions your application already uses.
 layout: landing
 order: 0
 ---
 
-[Get started](./guides/getting-started.md) [Explore the docs](./guides/index.md)
+[Create a site](./guides/getting-started.md) [Try a contract change](./guides/change-an-api-contract.md)
 
 :::Callout{title="Effect code"}
 
@@ -19,12 +19,12 @@ order: 0
 
 ## A place for your guides {#write-preview-publish}
 
-Start with a Markdown file. Stato takes care of navigation, search and a static site you can publish anywhere. Your project can use any stack.
+Add a Markdown file, give it a title and link it to the next guide. Readers can find the page in navigation and search, or open its Markdown version from their editor.
 
 [Write your first guide](./guides/getting-started.md)
 
 ## A reference that follows your code {#keep-references-tied-to-your-code}
 
-Explain an idea in your own words. Leave the field names, request formats and responses to Effect. Stato reads your definitions each time you build.
+Change a field in your Effect Schema and rebuild. Readers see the new rule in the reference and in every guide that embeds it.
 
 [See how Effect references work](./guides/effect-references.md)

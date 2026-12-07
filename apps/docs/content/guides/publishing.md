@@ -147,7 +147,7 @@ Verify HTTP redirects separately on the host if you configure them.
 
 Build each edition with its own toolchain and a permanent `base`. Keep the complete output folder and its [edition descriptor](./compatibility.md#build-an-independently-versioned-manual). For example, build v1 for `/manual/v1/` and v2 for `/manual/v2/`.
 
-In a checkout build, run the following command from a directory containing those two build folders. Use an output folder that does not exist yet.
+Run the following command from a directory containing those two build folders. Use an output folder that does not exist yet.
 
 ```sh
 stato compose-editions combined \

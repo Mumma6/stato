@@ -50,7 +50,7 @@ On the next build, a change to the query appears in the operation reference and 
 | [Application settings](https://stato-docs.moarte6.workers.dev/guides/configuration-references/) | A field reference built from the Schema your configuration retains.       |
 | [A TypeScript library](https://stato-docs.moarte6.workers.dev/guides/typescript-references/)    | Exported signatures and examples drawn from your public modules.          |
 
-To catch a stale example before it reaches your readers, opt a guide into build-time checks. [Verify examples](https://stato-docs.moarte6.workers.dev/guides/verified-examples/)
+To see what happens when code and docs disagree, raise the minimum name length in the [library example](examples/effect-http-api/). The build identifies the JSON request that still sends a two-character name. Fix the request and rebuild to publish the updated guide, field reference and OpenAPI contract. [Try the contract change](https://stato-docs.moarte6.workers.dev/guides/change-an-api-contract/)
 
 ## Packages and compatibility
 

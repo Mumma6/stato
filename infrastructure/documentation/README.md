@@ -30,6 +30,8 @@ The command builds the site and shows the changes to the production Worker. Appl
 pnpm --filter @stato/documentation-infrastructure run deploy
 ```
 
+For a release, set `STATO_DOCS_RELEASE` to the verified npm version when running the build and deployment commands. Open `/stato-site.json` and check that `release.channel` is `release` and `release.version` matches npm. Omitting the variable produces the main-branch preview label.
+
 Run the same route checks on the returned URL after deployment. Keep Alchemy's local `.alchemy/` state and use the same production configuration and Cloudflare profile for subsequent deployments.
 
 Alchemy and its Cloudflare provider are pinned to the same v2 beta in the pnpm catalog. [Alchemy static assets](https://alchemy.run/cloudflare/compute/workers/#serve-static-assets) · [Local state](https://alchemy.run/state-store/#local-state)

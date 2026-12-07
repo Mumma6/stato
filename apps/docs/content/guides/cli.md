@@ -8,16 +8,20 @@ order: 9
 
 After [installing Stato](./getting-started.md), use the starter's scripts or call the local executable with `npm exec -- stato`.
 
-| Command                             | What it does                                         | Default                      |
-| ----------------------------------- | ---------------------------------------------------- | ---------------------------- |
-| `stato init`                        | Create a starter in a new directory.                 | Requires a path              |
-| `stato dev`                         | Serve the site and reload after valid edits.         | Port 5173                    |
-| `stato build`                       | Check content and generate static files.             | `dist/`                      |
-| `stato preview`                     | Serve the existing build.                            | Port 4173                    |
-| `stato check`                       | Validate published content without writing a build.  | Add `--json` for diagnostics |
-| `stato inspect-migration <content>` | Inventory Fumadocs pages and navigation.             | Read-only                    |
-| `stato check-urls <baseline>`       | Compare saved URLs and fragments with the new build. | Reads `dist/stato-urls.json` |
-| `stato --help`                      | Show commands and options.                           | Command overview             |
+| Command                             | What it does                                               | Default                        |
+| ----------------------------------- | ---------------------------------------------------------- | ------------------------------ |
+| `stato init <directory>`            | Create a starter in a new directory.                       | Requires a path                |
+| `stato dev`                         | Serve the site and reload after valid edits.               | Port 5173                      |
+| `stato build`                       | Check content and generate static files.                   | `dist/`                        |
+| `stato preview`                     | Serve the existing build.                                  | Port 4173                      |
+| `stato check`                       | Validate published content without writing a build.        | Add `--json` for diagnostics   |
+| `stato inspect-migration <content>` | Inventory Fumadocs content or a Starlight project.         | Read-only                      |
+| `stato check-urls <baseline>`       | Compare saved URLs and fragments with the new build.       | Reads `dist/stato-urls.json`   |
+| `stato check-contracts <baseline>`  | Compare saved contracts and report affected documentation. | JSON report                    |
+| `stato compose-editions <output>`   | Combine built editions in a new directory.                 | Requires at least two editions |
+| `stato update-editions <output>`    | Add built editions to an existing catalog.                 | Keeps the current default base |
+| `stato discover <manifest>`         | Read a site or edition catalog and optionally search it.   | JSON, up to 30 results         |
+| `stato --help`                      | Show commands and options.                                 | Command overview               |
 
 Pass `--help` after a command to see its options. For example, `npm exec -- stato dev --help` lists the development flags.
 
@@ -28,6 +32,8 @@ Run `npm exec -- stato init docs` to create a starter in `docs/` from a project 
 Run `npm exec -- stato check` to validate production configuration, links, assets and [Schema-checked JSON examples](./verified-examples.md#check-a-json-example-against-a-schema) without replacing `dist/`. Both check and build run the marked TypeScript example gate when configured. Use `--json` for CI diagnostics. Use `--root` to select another project. Use dev for automatic reload. Preview serves the last successful build.
 
 `npx stato inspect-migration old-content --public public --json` inventories Fumadocs content and metadata. `npx stato check-urls previous.json --current dist/stato-urls.json --json` checks saved public addresses. See the [migration walkthrough](./migrate.md) for inputs and exit behavior.
+
+See [publishing multiple editions](./publishing.md#compose-independently-built-editions) for composition and updates, or [find documentation for an installed release](./reading.md#find-documentation-for-an-installed-release) to query an existing manual.
 
 ## Select a root or port
 
@@ -48,7 +54,7 @@ These commands load the selected root's `stato.config.ts`. They ignore a separat
 If your site needs a custom Vite configuration, install Stato and the compatible Vite version:
 
 ```sh
-npm install -D stato-docs vite@8.3.8
+npm install -D --save-exact stato-docs vite@8.3.8
 ```
 
 Create `vite.config.ts`:
