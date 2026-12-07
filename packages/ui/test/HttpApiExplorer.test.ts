@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest"
+import { englishEnhancementMessages } from "@stato/core"
 import { Effect, Ref, Schema } from "effect"
 import { FetchHttpClient } from "effect/http"
 import { HttpApi, HttpApiClient, HttpApiEndpoint, HttpApiGroup } from "effect/http-api"
@@ -85,13 +86,20 @@ it.effect("cancels a pending command and allows a new submission", () => {
         )
       },
     }
-    const play = yield* HtmlPlay.make(makeHttpApiExplorer(pending), { title: "users.create" })
+    const play = yield* HtmlPlay.make(
+      makeHttpApiExplorer(pending, {
+        ...englishEnhancementMessages,
+        cancelRequest: "Avbryt anrop",
+        requestCancelled: "Anropet avbröts.",
+      }),
+      { title: "users.create" },
+    )
     yield* play.click(HtmlLocator.role("button", { name: "Try this endpoint" }))
     yield* play.type(HtmlLocator.label("name"), "Alice")
     yield* play.click(HtmlLocator.role("button", { name: "Send request" }))
-    yield* play.click(HtmlLocator.role("button", { name: "Cancel request" }))
+    yield* play.click(HtmlLocator.role("button", { name: "Avbryt anrop" }))
     assert.isTrue(yield* Ref.get(cancelled))
-    yield* play.expect(HtmlLocator.role("status")).toHaveText("Request cancelled.")
+    yield* play.expect(HtmlLocator.role("status")).toHaveText("Anropet avbröts.")
     yield* play.click(HtmlLocator.role("button", { name: "Send request" }))
     yield* play
       .expect(HtmlLocator.role("status"))

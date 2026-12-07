@@ -1,10 +1,10 @@
+import { Array, HashMap, Option, Order, Schema } from "effect"
 import {
   type DeclarationCatalog,
   type DeclarationKey,
   declarationRowKey,
   HttpDeclarationEdge,
-} from "@stato/core/declaration-catalog"
-import { Array, HashMap, Option, Order, Schema } from "effect"
+} from "./DeclarationCatalog.js"
 import { wireArtifacts } from "./HttpWireArtifact.js"
 import {
   atPointer,
@@ -195,7 +195,10 @@ const compareSlot = (
   ) {
     return [reason("A unique evidence pointer is required for each slot.", a, b)]
   }
-  if (a.origin !== "generated" || b.origin !== "generated") {
+  if (
+    (a.origin !== "generated" && a.origin !== "imported") ||
+    (b.origin !== "generated" && b.origin !== "imported")
+  ) {
     return [reason("OpenAPI callback or override provenance requires review.", a, b)]
   }
 

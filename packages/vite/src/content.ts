@@ -3,6 +3,7 @@ import {
   type Document,
   decodePageMetadata,
   GuideKey,
+  GuideRevisionFields,
   PageLayout,
   PageMetadata,
   routeFromPath,
@@ -36,6 +37,7 @@ export interface Page {
 }
 
 const Frontmatter = Schema.Struct({
+  ...GuideRevisionFields,
   title: Schema.Trim.check(Schema.isNonEmpty()),
   description: Schema.optionalKey(Schema.String),
   socialImage: PageMetadata.fields.socialImage,
@@ -112,6 +114,16 @@ export const parsePage = Effect.fn("stato.parsePage")(function* (
       return new ContentError({ source, detail: cause.message })
     }),
   )
+
+  if (
+    guideKey === undefined &&
+    (metadata.sourceRevision !== undefined || metadata.translatedFromLocale !== undefined)
+  ) {
+    return yield* new ContentError({
+      source,
+      detail: "Guide revision evidence requires a guideKey.",
+    })
+  }
 
   const validatedMetadata =
     metadataSchema === undefined

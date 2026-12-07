@@ -22,4 +22,12 @@ export class HttpApiRequestResult extends Schema.Class<HttpApiRequestResult>(
   body: Schema.String,
   message: Schema.String,
   successful: Schema.Boolean,
+  messageKey: Schema.optionalKey(
+    Schema.Literals([
+      "requestCompleted",
+      "requestFailed",
+      "requestUnavailable",
+      "responseTooLarge",
+    ]),
+  ),
 }) {}

@@ -97,7 +97,14 @@ const RpcMethodFact = Schema.Struct({
 const OpenApiEvidence = Schema.Struct({
   kind: Schema.Literal("declared"),
   basis: Schema.Literal("openapi"),
-  origin: Schema.Literals(["generated", "override", "transform", "override-and-transform"]),
+  origin: Schema.Literals([
+    "generated",
+    "override",
+    "transform",
+    "override-and-transform",
+    "imported",
+  ]),
+  sourceFile: Schema.optionalKey(SourcePath),
   location: Schema.Struct({
     kind: Schema.Literal("artifact"),
     path: Schema.String.check(Schema.isPattern(/^\/(?:[A-Za-z0-9_-]+\/)*openapi\.json$/u)),
@@ -151,12 +158,59 @@ const SchemaLimitation = Schema.Struct({
   reason: NonEmpty,
 })
 
+const CliFallback = Schema.Literals(["default", "dynamic", "configuration", "prompt"])
+const CliParameter = {
+  input: NonEmpty,
+  required: Schema.Boolean,
+  fallback: Schema.Array(CliFallback),
+  repeat: Schema.optionalKey(
+    Schema.Struct({
+      min: Schema.optionalKey(Schema.Number),
+      max: Schema.optionalKey(Schema.Number),
+    }),
+  ),
+}
+
+export const CliDeclarationFact = Schema.Union([
+  Schema.Struct({
+    kind: Schema.Literal("cli-command"),
+    command: Schema.Array(NonEmpty),
+    alias: Schema.optionalKey(NonEmpty),
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("cli-flag"),
+    ...CliParameter,
+    scope: Schema.Literals(["local", "inherited", "global"]),
+    owner: Schema.Array(NonEmpty),
+    occurrence: Schema.Array(NonEmpty),
+    aliases: Schema.Array(NonEmpty),
+    optionalValue: Schema.Boolean,
+  }),
+  Schema.Struct({
+    kind: Schema.Literal("cli-argument"),
+    ...CliParameter,
+    name: NonEmpty,
+    position: FenceNumber,
+  }),
+])
+
+export type CliDeclarationFact = typeof CliDeclarationFact.Type
+
+const CliEvidence = Schema.Struct({
+  kind: Schema.Literal("declared"),
+  basis: Schema.Literal("effect-cli"),
+  location: Schema.optionalKey(Schema.Struct({ kind: Schema.Literal("source"), path: SourcePath })),
+})
+
 export const DeclarationKey = Schema.Struct({
   package: NonEmpty,
-  kind: Schema.Literals(["schema", "http-api", "rpc", "guide"]),
+  kind: Schema.Literals(["schema", "http-api", "rpc", "guide", "cli"]),
   name: NonEmpty,
   path: Schema.Array(
-    Schema.Struct({ kind: Schema.Literals(["field", "operation", "method"]), key: Schema.String }),
+    Schema.Struct({
+      kind: Schema.Literals(["field", "operation", "method", "command", "flag", "argument"]),
+      key: Schema.String,
+    }),
   ),
   side: Schema.Literals(["encoded", "type", "none"]),
 })
@@ -186,6 +240,7 @@ export const DeclarationRecord = Schema.Struct({
       RpcSourceEvidence,
       OpenRpcEvidence,
       GuideEvidence,
+      CliEvidence,
     ]),
   ).check(Schema.isMinLength(1)),
   facts: Schema.Array(
@@ -197,6 +252,7 @@ export const DeclarationRecord = Schema.Struct({
       HttpLimitation,
       RpcMethodFact,
       GuideExample,
+      CliDeclarationFact,
       ProgramExampleCheck,
       ProgramExampleCoverage,
     ]),

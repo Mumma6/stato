@@ -11,6 +11,18 @@ export const escapeMarkup = (value: string): string => {
     .replace(/'/g, "&#39;")
 }
 
+export const documentLanguage = (locale = "en") => {
+  const language = new Intl.Locale(locale)
+  const info: unknown =
+    "getTextInfo" in language && typeof language.getTextInfo === "function"
+      ? language.getTextInfo()
+      : undefined
+  const rtl =
+    typeof info === "object" && info !== null && "direction" in info && info.direction === "rtl"
+
+  return `lang="${escapeMarkup(locale)}" dir="${rtl ? "rtl" : "ltr"}"`
+}
+
 export const canonicalUrl = (origin: string, base: string, route: string): string => {
   return new URL(`${base}${route.slice(1)}`, origin).href
 }

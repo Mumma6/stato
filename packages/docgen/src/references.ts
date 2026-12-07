@@ -1,10 +1,14 @@
 import { Schema } from "effect"
+import { CliDefinition } from "./CliDefinition.js"
 import { HttpApiDefinition } from "./http-api.js"
 import { SchemaDefinition } from "./index.js"
+import { OpenApiDefinition } from "./OpenApiDefinition.js"
 import { RpcDefinition } from "./RpcDefinition.js"
 
 /** One definition-only entry preserves shared declarations across native adapters. */
 export const References = Schema.Struct({
+  openApis: Schema.optionalKey(Schema.Array(OpenApiDefinition)),
+  clis: Schema.optionalKey(Schema.Array(CliDefinition)),
   schemas: Schema.optionalKey(Schema.Array(SchemaDefinition)),
   rpcs: Schema.optionalKey(Schema.Array(RpcDefinition)),
   apis: Schema.optionalKey(Schema.Array(HttpApiDefinition)),
@@ -14,10 +18,12 @@ export const References = Schema.Struct({
       return (
         selection.schemas !== undefined ||
         selection.apis !== undefined ||
-        selection.rpcs !== undefined
+        selection.rpcs !== undefined ||
+        selection.clis !== undefined ||
+        selection.openApis !== undefined
       )
     },
-    { expected: "a reference module exporting schemas, apis or rpcs" },
+    { expected: "a reference module exporting schemas, apis, rpcs, clis or openApis" },
   ),
 )
 
@@ -36,3 +42,7 @@ export type References = Omit<DecodedReferences, "schemas"> & {
     }
   >
 }
+
+export { type CliReading, generateCliReference } from "./CliReference.js"
+
+export { generateExternalOpenApi } from "./ExternalOpenApi.js"

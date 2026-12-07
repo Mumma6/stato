@@ -6,7 +6,7 @@ export const normalize = (text: string): string => {
 }
 
 export const correctableWord = (word: string): boolean => {
-  return /^\p{L}[\p{L}_]{3,63}$/u.test(word)
+  return /^\p{L}[\p{L}\p{N}_.]{3,63}$/u.test(word)
 }
 
 /** A single insertion, deletion, substitution or adjacent transposition. */
@@ -74,10 +74,18 @@ export const closeMatchFor = (
       return undefined
     }
 
-    const words = label.match(/[\p{L}\p{N}_]+/gu) ?? []
+    const tokens = label.match(/[\p{L}\p{N}_]+(?:\.[\p{L}\p{N}_]+)*/gu) ?? []
+    const words = tokens.flatMap((token) => {
+      return token.includes(".") && !typo.includes(".") ? token.split(".") : [token]
+    })
     const word = words.find((word) => {
       const normalized = normalize(word)
-      return correctableWord(normalized) && oneEditApart(typo, normalized)
+      return (
+        correctableWord(normalized) &&
+        (typo.match(/\p{N}+/gu) ?? []).join(".") ===
+          (normalized.match(/\p{N}+/gu) ?? []).join(".") &&
+        oneEditApart(typo, normalized)
+      )
     })
 
     if (word === undefined) {
@@ -87,10 +95,25 @@ export const closeMatchFor = (
     return { title, url, excerpt, matchedTerm: word, score: priority }
   }
 
-  const pageMatch = match(entry.title, page, entry.title, entry.url, entry.description, 60)
+  const pageMatch = Array.reduce(
+    entry.symbols ?? [],
+    match(entry.title, page, entry.title, entry.url, entry.description, 60),
+    (best, symbol) => {
+      return (
+        match(
+          symbol,
+          `${page} ${normalize(symbol)}`,
+          entry.title,
+          entry.url,
+          entry.description,
+          95,
+        ) ?? best
+      )
+    },
+  )
 
   return Array.reduce(entry.headings, pageMatch, (best, heading) => {
-    const context = `${page} ${normalize(heading.title)}`
+    const context = `${page} ${normalize(heading.title)} ${normalize(heading.text ?? "")}`
     const title = `${entry.title} › ${heading.title}`
     const headingMatch = match(heading.title, context, title, heading.url, entry.description, 50)
     const section = headingMatch && (!best || headingMatch.score > best.score) ? headingMatch : best

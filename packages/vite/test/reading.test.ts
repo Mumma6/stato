@@ -63,7 +63,22 @@ it.effect(
         home.document.querySelector('meta[name="description"]')?.getAttribute("content"),
         'Hello "reader" & friends',
       )
-      assert.include(page("search/index.html"), "Installation")
+      const search = page("search/index.html")
+      assert.include(search, "/docs/_stato-search/v1/")
+      assert.notInclude(search, "Installation")
+      const shards = snapshot.resources.filter(({ fileName }) => {
+        return fileName.startsWith("_stato-search/") && /shard-[0-9]+\.json$/u.test(fileName)
+      })
+      assert.isTrue(
+        shards.some(({ content }) => {
+          return content.includes("Installation")
+        }),
+      )
+      assert.isFalse(
+        shards.some(({ content }) => {
+          return content.includes("Private material")
+        }),
+      )
       assert.notInclude(page("search/index.html"), "Private material")
 
       const sitemap = Option.getOrThrow(
@@ -90,6 +105,27 @@ it.effect(
   },
 )
 
+it.effect("loads the shortcut without depending on Markdown output or embedded content", () => {
+  return Effect.gen(function* () {
+    const { root, fileSystem } = yield* fixture("stato-search-shortcut-")
+    yield* fileSystem.makeDirectory(join(root, "content"))
+    yield* fileSystem.writeFileString(
+      join(root, "content/index.md"),
+      "---\ntitle: Plain guide\n---\n\nRead the guide.\n",
+    )
+    yield* fileSystem.writeFileString(
+      join(root, "stato.config.ts"),
+      'export default {site:{title:"Manual"},markdownOutput:false}',
+    )
+    const compiled = yield* compileSite(root)
+    const page = compiled.assets.find(({ fileName }) => {
+      return fileName === "index.html"
+    })
+    assert.include(page?.html ?? "", "data-stato-search-shortcut")
+    assert.include(page?.html ?? "", "__STATO_CONTENT_CLIENT__")
+  }).pipe(Effect.provide(testLayer))
+})
+
 it.effect("reserves generated routes, validates site origins and supports disabling search", () => {
   return Effect.gen(function* () {
     const { root, fileSystem } = yield* fixture("stato-reading-config-")
@@ -112,6 +148,11 @@ it.effect("reserves generated routes, validates site origins and supports disabl
     const snapshot = yield* compileSite(root)
 
     assert.strictEqual(snapshot.assets.length, 1)
+    assert.isFalse(
+      snapshot.resources.some(({ fileName }) => {
+        return fileName.startsWith("_stato-search/")
+      }),
+    )
     assert.notInclude(snapshot.assets[0]?.html ?? "", "Search documentation")
     assert.include(
       snapshot.resources.find((resource) => {
@@ -206,6 +247,22 @@ it.effect(
 
       assert.include(yield* readSearch, 'src="/docs/@id/virtual:stato-search"')
 
+      const originalSearch = yield* readSearch
+      const originalDirectory = /"directory":"(\/docs\/_stato-search\/v1\/[a-f0-9]{64}\/)"/u.exec(
+        originalSearch,
+      )?.[1]
+      assert.isDefined(originalDirectory)
+      const getShard = (directory: string | undefined) => {
+        return Effect.tryPromise(async () => {
+          const response = await fetch(`${origin}${directory}shard-0.json`)
+
+          assert.equal(response.status, 200)
+
+          return response.text()
+        })
+      }
+      assert.include(yield* getShard(originalDirectory), "__STATO_SEARCH_CLIENT__")
+
       const shared = yield* Effect.tryPromise(() => {
         return fetch(`${origin}/docs/search?q=Original`)
       })
@@ -242,7 +299,16 @@ it.effect(
           )
           .toContain("Updated search entry")
       })
-      assert.notInclude(yield* readSearch, "Original search entry")
+      const updatedSearch = yield* readSearch
+      assert.notInclude(updatedSearch, "Original search entry")
+      const updatedDirectory = /"directory":"(\/docs\/_stato-search\/v1\/[a-f0-9]{64}\/)"/u.exec(
+        updatedSearch,
+      )?.[1]
+      assert.isDefined(updatedDirectory)
+      assert.notEqual(updatedDirectory, originalDirectory)
+      const updatedShard = yield* getShard(updatedDirectory)
+      assert.include(updatedShard, "New content")
+      assert.notInclude(updatedShard, "__STATO_SEARCH_CLIENT__")
     }).pipe(Effect.provide(testLayer))
   },
   20000,
@@ -370,6 +436,110 @@ it.effect(
       assert.include((yield* Effect.flip(compileSite(docs))).message, "baseUrl")
       yield* writeConfig(prefix, "../private")
       assert.include((yield* Effect.flip(compileSite(docs))).message, "repositoryPath")
+    }).pipe(Effect.provide(testLayer))
+  },
+  { timeout: 30000 },
+)
+
+it.effect(
+  "publishes reciprocal verified alternates and right-to-left document attributes",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* fixture("stato-language-head-")
+      const locales = ["en", "ar"] as const
+      const config = (locale: (typeof locales)[number]) => {
+        return {
+          site: { title: "Test manual", url: "https://example.com" },
+          base: `/manual/v2/${locale}/`,
+          edition: { package: "@test/manual", release: "2.0.0", locale, lifecycle: "supported" },
+          enhanceContent: false,
+          readerMessages:
+            locale === "ar" ? { locale, shell: { skipToContent: "انتقل إلى المحتوى" } } : undefined,
+        }
+      }
+      const projects = locales.map((locale) => {
+        return join(root, locale)
+      })
+      const discovery = projects.map((project) => {
+        return join(project, "discovery")
+      })
+      for (const locale of locales) {
+        const project = join(root, locale)
+        yield* fileSystem.makeDirectory(join(project, "content"), { recursive: true })
+        yield* fileSystem.writeFileString(
+          join(project, "stato.config.ts"),
+          `export default ${JSON.stringify(config(locale))}`,
+        )
+        const name = locale === "en" ? "start" : "bidaya"
+        yield* fileSystem.writeFileString(
+          join(project, "content", `${name}.md`),
+          `---\ntitle: ${name}\nguideKey: start\n---\n\n# Example\n\n\`\`\`ts\nconst value = 'x'\n\`\`\`\n`,
+        )
+        if (locale === "en") {
+          yield* fileSystem.writeFileString(
+            join(project, "content", "extra.md"),
+            "---\ntitle: Extra\nguideKey: extra\n---\n\nNo translation.\n",
+          )
+        }
+        yield* Effect.tryPromise(() => {
+          return build({
+            root: project,
+            configFile: false,
+            logLevel: "silent",
+            build: { outDir: "discovery" },
+            plugins: [stato()],
+          })
+        })
+        yield* fileSystem.writeFileString(
+          join(project, "stato.config.ts"),
+          `export default ${JSON.stringify({ ...config(locale), editionAlternates: discovery })}`,
+        )
+      }
+
+      for (const locale of locales) {
+        const project = join(root, locale)
+        const compiled = yield* compileSite(project)
+        const route = locale === "en" ? "start" : "bidaya"
+        const article = compiled.assets.find(({ fileName }) => {
+          return fileName === `${route}/index.html`
+        })
+        const { document } = yield* windowFor(article?.html ?? "")
+        assert.equal(document.documentElement.lang, locale)
+        assert.equal(document.documentElement.dir, locale === "ar" ? "rtl" : "ltr")
+        const head = document.head
+        assert.equal(
+          head.querySelector('link[rel="canonical"]')?.getAttribute("href"),
+          `https://example.com/manual/v2/${locale}/${route}/`,
+        )
+        expect(
+          Array.map(Array.fromIterable(head.querySelectorAll("link[hreflang]")), (link) => {
+            return [link.getAttribute("hreflang"), link.getAttribute("href")]
+          }),
+        ).toEqual([
+          ["ar", "https://example.com/manual/v2/ar/bidaya/"],
+          ["en", "https://example.com/manual/v2/en/start/"],
+        ])
+        assert.include(
+          compiled.notFoundHtml,
+          `<html lang="${locale}" dir="${locale === "ar" ? "rtl" : "ltr"}">`,
+        )
+        if (locale === "en") {
+          const extra = compiled.assets.find(({ fileName }) => {
+            return fileName === "extra/index.html"
+          })
+          assert.notInclude(extra?.html ?? "", "hreflang")
+        }
+      }
+
+      const english = join(root, "en")
+      yield* fileSystem.rename(
+        join(english, "content/start.md"),
+        join(english, "content/renamed.md"),
+      )
+      assert.include(
+        (yield* Effect.flip(compileSite(english))).message,
+        "Rebuild the discovery artifacts",
+      )
     }).pipe(Effect.provide(testLayer))
   },
   { timeout: 30000 },

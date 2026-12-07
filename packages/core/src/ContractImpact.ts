@@ -1,16 +1,16 @@
+import { Array, Effect, HashSet, Schema } from "effect"
+import { collectContractExamples, FailedContractCheck } from "./ContractExampleImpact.js"
+import { type ContractUse, publicationOrder, traceContractUses } from "./ContractImpactTrace.js"
 import {
   type DeclarationCatalog,
   type DeclarationKey,
   declarationRowKey,
-} from "@stato/core/declaration-catalog"
+} from "./DeclarationCatalog.js"
 import {
   compareDeclarationSnapshots,
   type DeclarationChange,
   decodeDeclarationSnapshot,
-} from "@stato/core/declaration-comparison"
-import { Array, Effect, HashSet, Schema } from "effect"
-import { collectContractExamples, FailedContractCheck } from "./ContractExampleImpact.js"
-import { type ContractUse, publicationOrder, traceContractUses } from "./ContractImpactTrace.js"
+} from "./DeclarationComparison.js"
 import { compareHttpWire } from "./HttpWireComparison.js"
 
 type Catalog = typeof DeclarationCatalog.Type
@@ -165,3 +165,6 @@ export const compareContractImpact = Effect.fn("stato.compareContractImpact")(fu
     unmatchedDiagnostics: examples.unmatched(),
   }
 })
+
+export { wireArtifactDigest } from "./HttpWireArtifact.js"
+export { compareHttpWire, type HttpWireFinding } from "./HttpWireComparison.js"

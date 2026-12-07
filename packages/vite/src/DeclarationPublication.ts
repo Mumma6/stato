@@ -12,6 +12,7 @@ import {
   makeDeclarationCatalog,
 } from "@stato/core/declaration-catalog"
 import { Array, Effect, HashMap, Option } from "effect"
+import { type CliDeclaration, cliCatalogFacts } from "./CliPublication.js"
 import type { GuideCodeExample } from "./CodeExampleEvidence.js"
 import { ContentError } from "./ContentError.js"
 import type { Page } from "./content.js"
@@ -41,6 +42,7 @@ export const publishDeclarationCatalog = Effect.fn("stato.publishDeclarationCata
   declarations: {
     readonly schema: ReadonlyArray<SchemaDeclaration>
     readonly http: ReadonlyArray<HttpDeclaration>
+    readonly cli: ReadonlyArray<CliDeclaration>
     readonly rpc: ReadonlyArray<RpcDeclaration>
     readonly examples: ReadonlyArray<GuideCodeExample>
     readonly programChecks: ReadonlyArray<VerifiedExample>
@@ -170,7 +172,8 @@ export const publishDeclarationCatalog = Effect.fn("stato.publishDeclarationCata
     basis: "effect-rpc",
     ...(location === undefined ? {} : { location }),
   })
-  const published = [...records, ...http.records, ...rpc.records]
+  const cli = cliCatalogFacts(options.package, index, base, declarations.cli, location?.path)
+  const published = [...records, ...http.records, ...rpc.records, ...cli]
   const guides = guideCatalogFacts(
     options.package,
     index,

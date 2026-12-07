@@ -5,6 +5,7 @@ import { incomingLinksFor } from "./DocumentRelations.js"
 import type { IndexOptions } from "./IndexOptions.js"
 import { resolveLink } from "./LinkResolution.js"
 import type { NavigationNode } from "./Navigation.js"
+import { resolveNavigationSections } from "./NavigationSections.js"
 import { resolvePageAliases } from "./PageAliases.js"
 
 export { allocateHeadings, anchorIdPattern, reservedPageAnchors } from "./Headings.js"
@@ -41,6 +42,7 @@ export interface DocumentIndex {
   readonly byId: HashMap.HashMap<string, Document>
   readonly byRoute: HashMap.HashMap<string, Document>
   readonly byReference: HashMap.HashMap<string, Document>
+  readonly sectionNavigation?: Omit<ReturnType<typeof resolveNavigationSections>, "diagnostics">
   readonly navigation: ReadonlyArray<NavigationNode>
   readonly entryPoints: ReadonlyArray<{ readonly title: string; readonly route: string }>
   readonly shortcuts: ReadonlyArray<{ readonly title: string; readonly route: string }>
@@ -200,8 +202,14 @@ export const buildDocumentIndex = Effect.fn("stato.buildDocumentIndex")(function
   })
   const navigation = configuredNavigationFor(documents, sorted, options)
 
+  const { diagnostics: sectionDiagnostics, ...sectionNavigation } = resolveNavigationSections(
+    navigation.entries,
+    options.navigationSections ?? [],
+    options.configurationSource ?? "stato.config.ts",
+  )
   const diagnostics = [
     ...aliases.diagnostics,
+    ...sectionDiagnostics,
     ...navigation.diagnostics,
     ...state.diagnostics,
     ...Array.flatMap(resolved, (entry) => {
@@ -228,6 +236,7 @@ export const buildDocumentIndex = Effect.fn("stato.buildDocumentIndex")(function
       }),
     ),
     navigation: navigation.entries,
+    ...(sectionNavigation.sections.length === 0 ? {} : { sectionNavigation }),
     shortcuts: navigation.shortcuts,
     entryPoints: navigation.entryPoints,
     byReference: HashMap.fromIterable(

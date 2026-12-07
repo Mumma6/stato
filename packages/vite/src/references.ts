@@ -1,8 +1,9 @@
 import * as path from "node:path"
 import { referenceIdentity } from "@stato/core"
 import { HttpApiBody, RpcBody, SchemaReferenceBody } from "@stato/ui"
-import { Array, Effect, HashMap, Schema } from "effect"
+import { Array, Effect, FileSystem, HashMap, Schema } from "effect"
 import { type ConfigEnv, loadConfigFromFile } from "vite"
+import { type CliDeclaration, cliPage } from "./CliPublication.js"
 import { ContentError } from "./content.js"
 import type { SchemaDeclaration } from "./DeclarationPublication.js"
 import type { HttpDeclaration } from "./HttpDeclarationPublication.js"
@@ -94,6 +95,53 @@ export const loadReferences = Effect.fn("stato.loadReferences")(function* (
       )
   })
 
+  const fileSystem = yield* FileSystem.FileSystem
+  const specPaths = Array.flatMap(selected.openApis ?? [], ({ source, files }) => {
+    return Array.map([source, ...(files ?? [])], (file) => {
+      return path.resolve(root, file)
+    })
+  })
+  const dependencies = [file, ...loaded.dependencies, ...specPaths]
+  yield* Effect.sync(() => {
+    return onDependencies(dependencies)
+  })
+  const openApis = yield* Effect.forEach(selected.openApis ?? [], (definition) => {
+    return Effect.gen(function* () {
+      const fail = (cause: { readonly message: string }) => {
+        return new ContentError({ source: definition.source, detail: cause.message })
+      }
+      const trustedRoot = yield* fileSystem.realPath(root).pipe(Effect.mapError(fail))
+      const read = Effect.fn("stato.readOpenApiFile")(function* (file: string) {
+        const failFile = (cause: { readonly message: string }) => {
+          return new ContentError({ source: file, detail: cause.message })
+        }
+        const canonical = yield* fileSystem
+          .realPath(path.resolve(root, file))
+          .pipe(Effect.mapError(failFile))
+        if (canonical !== path.resolve(trustedRoot, file)) {
+          return yield* new ContentError({
+            source: file,
+            detail: "Select a local OpenAPI file without symbolic links.",
+          })
+        }
+
+        return yield* fileSystem.readFileString(canonical).pipe(Effect.mapError(failFile))
+      })
+      const artifact = yield* read(definition.source)
+      const files = yield* Effect.forEach(definition.files ?? [], (file) => {
+        return read(file).pipe(
+          Effect.map((contents) => {
+            return [file, contents] as const
+          }),
+        )
+      })
+
+      return yield* selections
+        .generateExternalOpenApi(definition, artifact, includeCatalog, Object.fromEntries(files))
+        .pipe(Effect.mapError(fail))
+    })
+  })
+
   const rpcs = yield* Effect.forEach(selected.rpcs ?? [], (definition) => {
     return rpcAdapter
       .generateRpcReference(entry, definition, selected.schemas ?? [], includeCatalog)
@@ -104,13 +152,30 @@ export const loadReferences = Effect.fn("stato.loadReferences")(function* (
       )
   })
 
+  const clis = yield* Effect.forEach(selected.clis ?? [], (definition) => {
+    return selections.generateCliReference(definition).pipe(
+      Effect.mapError((cause) => {
+        return new ContentError({ source: file, detail: cause.message })
+      }),
+      Effect.flatMap((generated) => {
+        return cliPage(entry, generated)
+      }),
+    )
+  })
+
   return {
+    cliDeclarations: Array.map(clis, ({ catalog }): CliDeclaration => {
+      return catalog
+    }),
     rpcDeclarations: Array.flatMap(rpcs, ({ catalog }): ReadonlyArray<RpcDeclaration> => {
       return catalog === undefined ? [] : [catalog]
     }),
-    httpDeclarations: Array.flatMap(apis, ({ catalog }): ReadonlyArray<HttpDeclaration> => {
-      return catalog === undefined ? [] : [catalog]
-    }),
+    httpDeclarations: Array.flatMap(
+      [...apis, ...openApis],
+      ({ catalog }): ReadonlyArray<HttpDeclaration> => {
+        return catalog === undefined ? [] : [catalog]
+      },
+    ),
     schemaDeclarations: Array.map(pages, ({ document, body, catalog }): SchemaDeclaration => {
       return {
         documentId: document.id,
@@ -129,13 +194,16 @@ export const loadReferences = Effect.fn("stato.loadReferences")(function* (
       }),
     ),
     pages: [
+      ...Array.map(clis, ({ document, body }) => {
+        return { document, body }
+      }),
       ...Array.map(pages, ({ document, body }) => {
         return { document, body }
       }),
       ...Array.map(rpcs, ({ document, content }) => {
         return { document, body: new RpcBody({ content }) }
       }),
-      ...Array.map(apis, ({ document, content }) => {
+      ...Array.map([...apis, ...openApis], ({ document, content }) => {
         return {
           document,
           body: new HttpApiBody({ content }),
@@ -143,13 +211,13 @@ export const loadReferences = Effect.fn("stato.loadReferences")(function* (
       }),
     ],
     resources: Array.map(
-      Array.filter([...apis, ...rpcs], (api) => {
+      Array.filter([...apis, ...openApis, ...rpcs], (api) => {
         return env.command === "serve" || !api.document.metadata.draft
       }),
       (api) => {
         return { ...api.resource, owner: api.document.route }
       },
     ),
-    dependencies: [file, ...loaded.dependencies],
+    dependencies,
   }
 })

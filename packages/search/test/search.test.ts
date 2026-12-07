@@ -229,3 +229,64 @@ it("ranks qualified names and call spellings while preserving exact declaration 
   )
   assert.strictEqual(searchDocuments(entries, "after a workflow")[0]?.url, "/usage/")
 })
+
+it("returns independent operation excerpts and prefers literal qualified identifiers over close matches", () => {
+  const api = {
+    id: "wire",
+    title: "Catalog API",
+    url: "/manual/catalog/",
+    description: "API overview",
+    text: "Rotate credentials safely. Rotate credentials during an outage.",
+    headings: [
+      {
+        title: "POST /credentials",
+        url: "/manual/catalog/#post-credentials",
+        text: "Rotate credentials safely.",
+        declarations: [{ name: "Sdk.call3", detail: "Creates a rotation." }],
+      },
+      {
+        title: "DELETE /credentials",
+        url: "/manual/catalog/#delete-credentials",
+        text: "Rotate credentials during an outage.",
+      },
+    ],
+  }
+  const prose = {
+    id: "guide",
+    title: "Calling the SDK",
+    url: "/manual/guide/",
+    description: "",
+    text: "Invoke Sdk.call3 from a worker. Use rotation profile 32.",
+    headings: [],
+  }
+  const results = searchDocuments([api, prose], "rotate credentials")
+  assert.deepEqual(
+    results.map(({ url, excerpt }) => {
+      return [url, excerpt]
+    }),
+    [
+      ["/manual/catalog/#delete-credentials", "Rotate credentials during an outage."],
+      ["/manual/catalog/#post-credentials", "Rotate credentials safely."],
+    ],
+  )
+  assert.equal(
+    searchDocuments([api, prose], "Sdk.call3")[0]?.url,
+    "/manual/catalog/#post-credentials",
+  )
+  assert.deepEqual(
+    searchDocuments([api, prose], "Sdk.cal3").map(({ url, matchedTerm }) => {
+      return [url, matchedTerm]
+    }),
+    [["/manual/catalog/#post-credentials", "Sdk.call3"]],
+  )
+  assert.isEmpty(searchDocuments([api, prose], "Sdk.cal4"))
+  assert.isEmpty(searchDocuments([{ ...prose, text: "Invoke Sdk.call32." }], "Sdk.call3"))
+  assert.isEmpty(searchDocuments([prose], "rotation profile 3"))
+  const literal = { ...prose, title: "Sdk.cal3" }
+  assert.deepEqual(
+    searchDocuments([api, literal], "Sdk.cal3").map(({ url, matchedTerm }) => {
+      return [url, matchedTerm]
+    }),
+    [["/manual/guide/", undefined]],
+  )
+})

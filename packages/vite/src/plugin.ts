@@ -1,5 +1,6 @@
 import * as path from "node:path"
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem"
+import type { EditionOptions } from "@stato/core"
 import { Array, Deferred, Effect, Fiber, FileSystem, Layer, Option, Ref } from "effect"
 import type { Plugin, ResolvedConfig, UserConfig } from "vite"
 import {
@@ -10,6 +11,7 @@ import {
 import { loadSiteConfig, type StatoOptions } from "./config.js"
 import { ContentError, discoverFiles } from "./content.js"
 import { developmentSession } from "./DevelopmentSession.js"
+import { writeEditionArtifact } from "./EditionArtifact.js"
 import { notFoundMiddleware } from "./NotFoundMiddleware.js"
 import { searchClientSource } from "./SearchClient.js"
 import { searchClientIdentifier, searchClientPlaceholder } from "./SearchRendering.js"
@@ -25,6 +27,9 @@ export const stato = (options: StatoOptions = {}): Plugin => {
 
   const stopDevelopment = Ref.makeUnsafe<Effect.Effect<void>>(Effect.void)
   const httpApiExplorer = Ref.makeUnsafe<string | undefined>(undefined)
+  const edition = Ref.makeUnsafe<
+    { readonly scope: EditionOptions; readonly base: string } | undefined
+  >(undefined)
   const explorer = Ref.makeUnsafe<string | undefined>(undefined)
 
   return {
@@ -128,6 +133,14 @@ export const stato = (options: StatoOptions = {}): Plugin => {
           }
 
           return Effect.sync(() => {
+            Effect.runSync(
+              Ref.set(
+                edition,
+                snapshot.edition === undefined
+                  ? undefined
+                  : { scope: snapshot.edition, base: snapshot.base },
+              ),
+            )
             Array.forEach(Object.entries(bundle), ([name, output]) => {
               if (output.type === "chunk" && output.facadeModuleId === "\0stato-static") {
                 delete bundle[name]
@@ -164,6 +177,23 @@ export const stato = (options: StatoOptions = {}): Plugin => {
         Effect.provide(compilerLayer),
         Effect.runPromise,
       )
+    },
+    writeBundle: {
+      order: "post",
+      sequential: true,
+      handler(output) {
+        const value = Ref.getUnsafe(edition)
+        if (value === undefined) {
+          return
+        }
+
+        const config = Option.getOrThrow(Ref.getUnsafe(resolved))
+        return writeEditionArtifact(
+          path.resolve(config.root, output.dir ?? config.build.outDir),
+          value.scope,
+          value.base,
+        ).pipe(Effect.provide(NodeFileSystem.layer), Effect.runPromise)
+      },
     },
     closeBundle: () => {
       return Effect.runPromise(Ref.getUnsafe(stopDevelopment))

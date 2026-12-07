@@ -1,3 +1,4 @@
+import { type EnhancementMessages, englishEnhancementMessages, readerMessage } from "@stato/core"
 import { Effect, Record, Result, Schema } from "effect"
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
@@ -26,7 +27,10 @@ class SendApiRequest extends Command.Service<SendApiRequest>()("stato/SendApiReq
   mode: "switch",
 }) {}
 
-export const makeHttpApiExplorer = (definition: HttpApiExplorerDefinition) => {
+export const makeHttpApiExplorer = (
+  definition: HttpApiExplorerDefinition,
+  labels: EnhancementMessages = englishEnhancementMessages,
+) => {
   const fields = Result.getOrElse(
     Result.try(() => {
       return schemaFormPlan(definition.input.schema)
@@ -102,23 +106,33 @@ export const makeHttpApiExplorer = (definition: HttpApiExplorerDefinition) => {
         },
         Cancelled: (context) => {
           return context
-            .evolve({ error: "Request cancelled.", result: null })
+            .evolve({ error: labels.requestCancelled, result: null })
             .run(Command.interrupt(SendApiRequest))
         },
         Completed: (context, { result }) => {
-          return context.evolve({ result, error: result.message })
+          return context.evolve({
+            result,
+            error: result.messageKey === undefined ? result.message : labels[result.messageKey],
+          })
         },
         Submitted: (context) => {
-          return Result.match(formInput(fields, context.model.values, context.model.included), {
-            onFailure: (error) => {
-              return context.evolve({ error: error.message, errorField: error.field, result: null })
+          return Result.match(
+            formInput(fields, context.model.values, context.model.included, labels),
+            {
+              onFailure: (error) => {
+                return context.evolve({
+                  error: error.message,
+                  errorField: error.field,
+                  result: null,
+                })
+              },
+              onSuccess: (input) => {
+                return context
+                  .evolve({ error: "", errorField: "", result: null })
+                  .run(SendApiRequest.make({ input }))
+              },
             },
-            onSuccess: (input) => {
-              return context
-                .evolve({ error: "", errorField: "", result: null })
-                .run(SendApiRequest.make({ input }))
-            },
-          })
+          )
         },
       },
       view: (html, model) => {
@@ -131,20 +145,18 @@ export const makeHttpApiExplorer = (definition: HttpApiExplorerDefinition) => {
               html.button
                 .attr("type", "button")
                 .on("click", Message.Opened())
-                .children("Try this endpoint"),
+                .children(labels.tryEndpoint),
             )
         }
 
         return html.div.class("stato-schema-explorer stato-http-explorer").children(
-          html.p.class("stato-reference-caption").children(`Try ${html.props.title}`),
-          html.p.children("Target: ", html.code(definition.target)),
           html.p
-            .class("stato-reference-note")
-            .children(
-              "Requests run only when you choose Send request. Use test values. Cookies and Authorization are omitted; redirects are refused. Timeout: 10 seconds. Response limit: 64 KiB.",
-            ),
+            .class("stato-reference-caption")
+            .children(readerMessage(labels.endpointTitle, "title", html.props.title)),
+          html.p.children(`${labels.target}: `, html.code(definition.target)),
+          html.p.class("stato-reference-note").children(labels.requestInstructions),
           fields.length === 0
-            ? html.p("This input cannot be edited by the current form renderer.")
+            ? html.p(labels.requestInputUnsupported)
             : Form(html, {
                 onEmit: () => {
                   return Message.Submitted()
@@ -152,6 +164,7 @@ export const makeHttpApiExplorer = (definition: HttpApiExplorerDefinition) => {
                 view: (parts) => {
                   return parts.root(html.form).children(
                     SchemaFormControls(html, {
+                      labels,
                       state: model,
                       busy,
                       change: (key, value) => {
@@ -165,17 +178,17 @@ export const makeHttpApiExplorer = (definition: HttpApiExplorerDefinition) => {
                       html.button
                         .attr("type", "submit")
                         .disabled(busy)
-                        .children(busy ? "Sending…" : "Send request"),
+                        .children(busy ? labels.sending : labels.sendRequest),
                       busy &&
                         html.button
                           .attr("type", "button")
                           .on("click", Message.Cancelled())
-                          .children("Cancel request"),
+                          .children(labels.cancelRequest),
                       html.button
                         .attr("type", "button")
                         .disabled(busy)
                         .on("click", Message.Reset())
-                        .children("Reset"),
+                        .children(labels.reset),
                     ),
                   )
                 },
@@ -186,11 +199,11 @@ export const makeHttpApiExplorer = (definition: HttpApiExplorerDefinition) => {
               .class("stato-http-result")
               .children(
                 html.p.children(
-                  model.result.status > 0 ? `HTTP ${model.result.status}` : "No HTTP response",
+                  model.result.status > 0 ? `HTTP ${model.result.status}` : labels.noResponse,
                 ),
                 model.result.body &&
                   html.pre
-                    .attrs({ role: "region", "aria-label": "Response body", tabindex: "0" })
+                    .attrs({ role: "region", "aria-label": labels.responseBody, tabindex: "0" })
                     .children(html.code(model.result.body)),
               ),
         )

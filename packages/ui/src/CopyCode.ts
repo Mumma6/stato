@@ -1,8 +1,9 @@
-import { Context, Data, Effect, Layer, Schema } from "effect"
+import { CopyMessages } from "@stato/core"
+import { Context, Data, Effect, Layer, Schema, Struct } from "effect"
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 
-import { copyFeedback, writeClipboard } from "./BrowserClipboard.js"
+import { copyFeedback, englishCopyMessages, writeClipboard } from "./BrowserClipboard.js"
 
 export class ClipboardFailure extends Data.TaggedError("ClipboardFailure")<{
   readonly cause: unknown
@@ -63,7 +64,10 @@ export class WriteClipboard extends Command.Service<WriteClipboard>()("stato/Wri
 
 export const CopyCode = Html.component({
   name: "CopyCode",
-  props: Schema.Struct({ value: Schema.String }),
+  props: Schema.Struct({
+    value: Schema.String,
+    labels: Schema.optionalKey(CopyMessages.mapFields(Struct.map(Schema.optionalKey))),
+  }),
   model: Schema.Struct({ status: Schema.Literals(["idle", "copied", "failed"]) }),
   message: CopyCodeMessage,
 })
@@ -85,17 +89,19 @@ export const CopyCode = Html.component({
       },
     },
     view: (html, model) => {
+      const labels = { ...englishCopyMessages, ...html.props.labels }
+      const feedback = copyFeedback(labels)[model.status]
       return html.div
         .class("stato-copy-control")
         .children(
           html.button
-            .attrs({ type: "button", "aria-label": "Copy code" })
+            .attrs({ type: "button", "aria-label": labels.copyCode })
             .disabled(html.isRunning(WriteClipboard))
             .on("click", CopyCodeMessage.RequestedCopy())
-            .children(copyFeedback[model.status].label),
+            .children(feedback.label),
           html.span
             .attrs({ role: "status", "aria-live": "polite" })
-            .children(copyFeedback[model.status].announcement),
+            .children(feedback.announcement),
         )
     },
   })

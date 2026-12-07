@@ -131,14 +131,23 @@ export const generateSchemaReference = Effect.fn("stato.generateSchemaReference"
           ...(definition.order === undefined ? {} : { order: definition.order }),
         },
         headings: Array.map(headings, (heading, index) => {
-          const fields = reference.sections[index]?.fields ?? []
+          const section = reference.sections[index]
+          const fields = section?.fields ?? []
 
           if (fields.length === 0) {
-            return heading
+            return section === undefined
+              ? heading
+              : {
+                  ...heading,
+                  searchText: [section.type, section.description, ...section.constraints].join(" "),
+                }
           }
 
           return {
             ...heading,
+            searchText: [section?.type, section?.description, ...(section?.constraints ?? [])].join(
+              " ",
+            ),
             declarations: Array.map(fields, (field) => {
               return {
                 name: field.name,

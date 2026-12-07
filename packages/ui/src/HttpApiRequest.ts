@@ -1,3 +1,4 @@
+import { englishEnhancementMessages } from "@stato/core"
 import { Array, Effect, Ref, Result, Schema, Scope, Stream } from "effect"
 import {
   FetchHttpClient,
@@ -17,7 +18,7 @@ export const runHttpApiRequest = <Input>(
   execute: (input: Input) => Effect.Effect<Schema.Json, unknown, HttpClient.HttpClient>,
 ) => {
   return Effect.gen(function* () {
-    const state = yield* Ref.make({ status: 0, body: "", message: "" })
+    const state = yield* Ref.make({ status: 0, body: "", tooLarge: false })
     const result = yield* Effect.gen(function* () {
       const input = yield* decode
       const original = yield* HttpClient.HttpClient
@@ -59,7 +60,7 @@ export const runHttpApiRequest = <Input>(
                 (accumulated, chunk) => {
                   if (accumulated.size + chunk.byteLength > responseLimit) {
                     return Ref.update(state, (state) => {
-                      return { ...state, message: "Response exceeds the 64 KiB limit." }
+                      return { ...state, tooLarge: true }
                     }).pipe(
                       Effect.andThen(
                         Effect.fail(
@@ -104,7 +105,7 @@ export const runHttpApiRequest = <Input>(
 
       yield* execute(input).pipe(Effect.provideService(HttpClient.HttpClient, client))
 
-      return "Request completed and response matched the contract."
+      return "requestCompleted" as const
     }).pipe(
       Effect.scoped,
       Effect.provide(FetchHttpClient.layer),
@@ -119,22 +120,29 @@ export const runHttpApiRequest = <Input>(
     )
     const response = yield* Ref.get(state)
 
+    const message = response.tooLarge
+      ? { messageKey: "responseTooLarge" as const }
+      : Result.match(result, {
+          onSuccess: (messageKey) => {
+            return { messageKey }
+          },
+          onFailure: (error) => {
+            return Schema.isSchemaError(error)
+              ? { detail: error.message }
+              : { messageKey: "requestFailed" as const }
+          },
+        })
+
     return new HttpApiRequestResult({
       status: response.status,
       body: response.body,
       successful: Result.isSuccess(result),
-      message:
-        response.message ||
-        Result.match(result, {
-          onSuccess: (message) => {
-            return message
-          },
-          onFailure: (error) => {
-            return Schema.isSchemaError(error)
-              ? error.message
-              : "Request failed, timed out, or did not match the contract. Check the target and CORS settings."
-          },
-        }),
+      ...(message.messageKey === undefined
+        ? { message: message.detail }
+        : {
+            message: englishEnhancementMessages[message.messageKey],
+            messageKey: message.messageKey,
+          }),
     })
   }).pipe(
     Effect.catchCause(() => {
@@ -143,7 +151,8 @@ export const runHttpApiRequest = <Input>(
           status: 0,
           body: "",
           successful: false,
-          message: "The request could not complete. Check the browser-safe client definition.",
+          message: englishEnhancementMessages.requestUnavailable,
+          messageKey: "requestUnavailable",
         }),
       )
     }),

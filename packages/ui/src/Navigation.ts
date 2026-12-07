@@ -1,4 +1,10 @@
-import { Heading, NavigationNode, navigationContains } from "@stato/core"
+import {
+  englishReaderMessages,
+  Heading,
+  NavigationNode,
+  navigationContains,
+  ReaderMessages,
+} from "@stato/core"
 import { Array, Schema } from "effect"
 import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
@@ -11,6 +17,8 @@ export const Sidebar = Html.component({
     current: Schema.String,
     base: Schema.String,
     compact: Schema.optionalKey(Schema.Boolean),
+    directoryHref: Schema.optionalKey(Schema.String),
+    labels: Schema.optionalKey(ReaderMessages.fields.navigation),
   }),
   model: Schema.Struct({}),
   message: Schema.Never,
@@ -22,6 +30,7 @@ export const Sidebar = Html.component({
     return context.model
   },
   view: (html) => {
+    const labels = html.props.labels ?? englishReaderMessages.navigation
     const compact = html.props.compact ?? false
 
     const { entries, current, base } = html.props
@@ -59,9 +68,13 @@ export const Sidebar = Html.component({
     const navigation = html.nav
       .attrs({
         id: html.props.responsive ? "sidebar" : undefined,
-        "aria-label": "Documentation pages",
+        "aria-label": labels.pages,
       })
-      .children(links)
+      .children(
+        html.props.directoryHref &&
+          html.a.attr("href", html.props.directoryHref).children(labels.pages),
+        links,
+      )
 
     if (html.props.responsive) {
       return html.div
@@ -69,7 +82,7 @@ export const Sidebar = Html.component({
         .children(
           html.details
             .class("stato-sidebar-toggle")
-            .children(html.summary.attr("aria-controls", "sidebar").children("Browse docs")),
+            .children(html.summary.attr("aria-controls", "sidebar").children(labels.browse)),
           navigation,
         )
     }
@@ -77,7 +90,7 @@ export const Sidebar = Html.component({
     if (compact) {
       return html.details
         .class("stato-sidebar stato-sidebar-compact")
-        .children(html.summary("Browse docs"), navigation)
+        .children(html.summary(labels.browse), navigation)
     }
 
     return html.div.attrs({ class: "stato-sidebar", id: "sidebar" }).children(navigation)
@@ -89,6 +102,7 @@ export const TableOfContents = Html.component({
   props: Schema.Struct({
     headings: Schema.Array(Heading),
     compact: Schema.optionalKey(Schema.Boolean),
+    labels: Schema.optionalKey(ReaderMessages.fields.navigation),
   }),
   model: Schema.Struct({}),
   message: Schema.Never,
@@ -100,6 +114,7 @@ export const TableOfContents = Html.component({
     return context.model
   },
   view: (html) => {
+    const labels = html.props.labels ?? englishReaderMessages.navigation
     const links = html.ul(
       Array.map(html.props.headings, (heading) => {
         return html.li
@@ -114,13 +129,13 @@ export const TableOfContents = Html.component({
       return html.details
         .class("stato-toc-inline")
         .children(
-          html.summary("On this page"),
-          html.nav.attr("aria-label", "On this page").children(links),
+          html.summary(labels.onThisPage),
+          html.nav.attr("aria-label", labels.onThisPage).children(links),
         )
     }
 
     return html.nav
-      .attrs({ id: "toc", class: "stato-toc", "aria-label": "On this page" })
-      .children(html.p("On this page"), links)
+      .attrs({ id: "toc", class: "stato-toc", "aria-label": labels.onThisPage })
+      .children(html.p(labels.onThisPage), links)
   },
 })

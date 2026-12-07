@@ -55,6 +55,8 @@ export const ContentTabs = Html.component({
                   highlights: html.props.highlights,
                   embeddings: html.props.embeddings ?? [],
                   interactive: true,
+                  referenceLabels: html.props.referenceLabels,
+                  enhancementLabels: html.props.enhancementLabels,
                   componentKey: panel.title,
                 }),
               )

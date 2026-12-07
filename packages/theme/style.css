@@ -114,10 +114,14 @@ a:hover {
 .stato-shortcuts a:hover {
   color: var(--stato-text);
 }
+.stato-shortcuts a[aria-current="true"] {
+  color: var(--stato-accent);
+  font-weight: 700;
+}
 .stato-header-label {
   color: var(--stato-muted);
-  padding-left: var(--stato-space-6);
-  border-left: var(--stato-line);
+  padding-inline-start: var(--stato-space-6);
+  border-inline-start: var(--stato-line);
   font-size: 0.85rem;
 }
 .stato-main {
@@ -161,7 +165,7 @@ h1 {
   margin-block: var(--stato-space-4);
 }
 .stato-prose li {
-  padding-left: var(--stato-space-2);
+  padding-inline-start: var(--stato-space-2);
   margin-block: var(--stato-space-2);
 }
 code {
@@ -181,6 +185,12 @@ pre {
   overflow-x: auto;
   line-height: 1.8;
 }
+pre,
+code {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 pre code {
   border: 0;
   padding: 0;
@@ -188,7 +198,7 @@ pre code {
 }
 blockquote {
   margin: var(--stato-space-8) 0;
-  border-left: 2px solid var(--stato-accent);
+  border-inline-start: 2px solid var(--stato-accent);
   padding: var(--stato-space-1) var(--stato-space-6);
   color: var(--stato-muted);
 }
@@ -216,7 +226,7 @@ td {
   vertical-align: top;
   padding: var(--stato-space-3);
   border: var(--stato-line);
-  text-align: left;
+  text-align: start;
 }
 .stato-prose {
   overflow-wrap: anywhere;
@@ -237,7 +247,7 @@ td {
 .stato-skip {
   position: absolute;
   top: var(--stato-space-4);
-  left: var(--stato-space-4);
+  inset-inline-start: var(--stato-space-4);
   padding: var(--stato-space-2) var(--stato-space-4);
   background: var(--stato-bg);
   border: var(--stato-line);
@@ -306,6 +316,12 @@ button {
   padding-inline-start: var(--stato-space-3);
   border-inline-start: var(--stato-line);
 }
+.stato-navigation-directory .stato-sidebar {
+  position: static;
+  margin-block-start: var(--stato-space-4);
+  max-height: none;
+  overflow: visible;
+}
 .stato-sidebar summary,
 .stato-toc > p {
   font-weight: 650;
@@ -355,7 +371,8 @@ button {
   margin-block-start: var(--stato-space-1);
 }
 .stato-nav-section > details > ul {
-  margin: var(--stato-space-1) 0 var(--stato-space-2) var(--stato-space-3);
+  margin-block: var(--stato-space-1) var(--stato-space-2);
+  margin-inline-start: var(--stato-space-3);
   border-inline-start: var(--stato-line);
   padding-inline-start: var(--stato-space-2);
 }
@@ -398,7 +415,7 @@ button {
   font-weight: 650;
 }
 .stato-toc li[data-level="3"] {
-  padding-left: var(--stato-space-3);
+  padding-inline-start: var(--stato-space-3);
 }
 .stato-draft {
   border: var(--stato-line);
@@ -456,6 +473,9 @@ button {
   }
   .stato-sidebar:not(.stato-sidebar-compact, .stato-sidebar-responsive) {
     display: none;
+  }
+  .stato-navigation-directory .stato-sidebar:not(.stato-sidebar-responsive) {
+    display: block;
   }
   .stato-sidebar-compact,
   .stato-sidebar-responsive {
@@ -631,7 +651,7 @@ button {
   background: var(--stato-surface);
 }
 .stato-pagination a[rel="next"] {
-  text-align: right;
+  text-align: end;
   margin-inline-start: auto;
 }
 .stato-pagination span {
@@ -660,6 +680,33 @@ button {
 .stato-search [role="status"] {
   color: var(--stato-muted);
   font-size: var(--stato-small-size);
+}
+.stato-search-shortcut {
+  margin-inline-start: var(--stato-space-2);
+  font-size: 0.75em;
+  color: var(--stato-muted);
+}
+.stato-search-scope {
+  margin-block: var(--stato-space-4);
+}
+.stato-search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stato-space-3);
+}
+.stato-search-scope-field {
+  display: grid;
+  gap: var(--stato-space-1);
+}
+.stato-search-wider {
+  display: flex;
+  align-items: center;
+  gap: var(--stato-space-2);
+  margin-block: var(--stato-space-3);
+}
+.stato-search-scope-label {
+  color: var(--stato-muted);
+  font-size: 0.875rem;
 }
 .stato-search-results {
   list-style: none;
@@ -1002,8 +1049,8 @@ button {
   max-width: var(--stato-width);
 }
 .stato-not-found > .stato-header-label {
-  padding-left: 0;
-  border-left: 0;
+  padding-inline-start: 0;
+  border-inline-start: 0;
   margin: 0 0 var(--stato-space-6);
 }
 

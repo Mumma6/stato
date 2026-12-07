@@ -1,3 +1,4 @@
+import { type EnhancementMessages, englishEnhancementMessages, readerMessage } from "@stato/core"
 import { Array, Data, Option, Record, Result, Schema } from "effect"
 
 export class SchemaFormField extends Schema.Class<SchemaFormField>("SchemaFormField")({
@@ -38,6 +39,7 @@ export const formInput = (
   fields: ReadonlyArray<SchemaFormField>,
   values: Readonly<Record<string, string>>,
   included: Readonly<Record<string, boolean>>,
+  labels: EnhancementMessages = englishEnhancementMessages,
 ) => {
   const read = (
     field: SchemaFormField,
@@ -88,7 +90,11 @@ export const formInput = (
       Result.mapError(() => {
         return new FormInputError({
           field: key,
-          message: `${field.label}: enter ${field.kind === "number" ? "a JSON number" : "a valid JSON value"}.`,
+          message: readerMessage(
+            field.kind === "number" ? labels.numberRequired : labels.jsonRequired,
+            "field",
+            field.label,
+          ),
         })
       }),
     )
@@ -96,9 +102,7 @@ export const formInput = (
 
   return Option.match(Array.head(fields), {
     onNone: () => {
-      return Result.fail(
-        new FormInputError({ field: "", message: "This Schema cannot be edited." }),
-      )
+      return Result.fail(new FormInputError({ field: "", message: labels.formUnavailable }))
     },
     onSome: (root) => {
       return read(root).pipe(

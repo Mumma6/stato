@@ -4,20 +4,28 @@ import { isDeepStrictEqual } from "node:util"
 import {
   buildDocumentIndex,
   type DeclarationUses,
+  editionDescriptorFilename,
+  englishReaderMessages,
   inventoryFilename,
   isLegacyNavigation,
   urlInventoryFor,
 } from "@stato/core"
 import { declarationCatalogFilename } from "@stato/core/declaration-catalog"
+import { searchDirectory } from "@stato/search"
 import { Array, Effect, FileSystem, HashMap, HashSet, Option, Ref, type Schema } from "effect"
 import { loadCodeSources } from "./CodeSources.js"
 import { discoverMountedPages } from "./ContentMounts.js"
 import { loadSiteConfig, type StatoOptions } from "./config.js"
 import { ContentError, discoverFiles, discoverPages } from "./content.js"
+import {
+  declarationDiscoveryDirectory,
+  publishDeclarationDiscovery,
+} from "./DeclarationDiscovery.js"
 import { publishDeclarationCatalog } from "./DeclarationPublication.js"
 import { declarationReverseLinks } from "./DeclarationReverseLinks.js"
 import { diagramDirectory, renderDiagrams } from "./DiagramRenderer.js"
 import { loadDirectoryNavigation } from "./DirectoryNavigation.js"
+import { editionAlternates } from "./EditionAlternates.js"
 import { highlightPages } from "./Highlighting.js"
 import { attachHttpApiExplorers, loadHttpApiExplorers } from "./HttpApiExplorers.js"
 import { loadMarkdownComponents } from "./MarkdownComponents.js"
@@ -30,13 +38,16 @@ import {
   siteInformation,
   unpublishedMarkdown,
 } from "./markdown/publication.js"
+import { renderNavigationDirectory } from "./NavigationDirectory.js"
 import { renderNotFoundPage } from "./NotFoundRendering.js"
 import { aliasClient, pageAliasOutput } from "./PageAliasOutput.js"
 import { loadReferences } from "./references.js"
 import { prepareRendering, renderPreparedPage } from "./render.js"
 import { embedSchemaReferences, publishSchemaEmbeddings } from "./SchemaEmbeddings.js"
 import { loadSchemaExplorers } from "./SchemaExplorerSource.js"
+import { publishSearch } from "./SearchPublication.js"
 import { renderSearchPage } from "./SearchRendering.js"
+import { navigationDirectory } from "./SidebarProjection.js"
 import { themeResource } from "./ThemeResource.js"
 import { loadTypeScriptReference } from "./typescript.js"
 
@@ -121,6 +132,12 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     }),
     publicDir,
     fileURLToPath(import.meta.resolve("@stato/theme/style.css")),
+    ...Array.flatMap(config.editionAlternates ?? [], (directory) => {
+      return [
+        path.resolve(root, directory, editionDescriptorFilename),
+        path.resolve(root, directory, inventoryFilename),
+      ]
+    }),
     ...sourceDependencies,
     ...(config.diagramRenderer === undefined ? [] : [path.resolve(root, config.diagramRenderer)]),
     ...(config.components ? [path.resolve(root, config.components)] : []),
@@ -147,6 +164,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
           schemaDeclarations: [],
           httpDeclarations: [],
           rpcDeclarations: [],
+          cliDeclarations: [],
           schemas: HashMap.empty<string, Schema.Top>(),
         }
       : yield* loadReferences(
@@ -349,6 +367,16 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
         }),
       ]
     : []
+  if (
+    config.edition !== undefined &&
+    conflictingPublicationFile([editionDescriptorFilename], assets)
+  ) {
+    return yield* new ContentError({
+      source: publicDir,
+      detail: `${editionDescriptorFilename} is reserved for the edition descriptor.`,
+    })
+  }
+
   const conflict = conflictingPublicationFile(
     [
       "stato-site.json",
@@ -444,6 +472,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
         }),
       ),
       navigation: config.navigation,
+      navigationSections: config.navigationSections,
       directoryNavigation,
       shortcuts: config.shortcuts,
       entryPoints: config.entryPoints,
@@ -489,6 +518,7 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
             schema: generated.schemaDeclarations,
             http: generated.httpDeclarations,
             rpc: generated.rpcDeclarations,
+            cli: generated.cliDeclarations,
             examples: sources.examples,
             programChecks: verified?.examples ?? [],
             authored,
@@ -498,25 +528,71 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
           config.references,
         )
 
+  const discovery =
+    catalog === undefined ? undefined : publishDeclarationDiscovery(catalog.catalog, config.base)
+  if (discovery !== undefined) {
+    const reserved = (file: string) => {
+      return file.replace(/^\//u, "").toLowerCase().split("/")[0] === declarationDiscoveryDirectory
+    }
+    if (
+      assets.some(reserved) ||
+      index.documents.some(({ route }) => {
+        return reserved(route)
+      }) ||
+      Object.keys(index.aliases.pages).some(reserved)
+    ) {
+      return yield* new ContentError({
+        source: root,
+        detail: `${declarationDiscoveryDirectory} is reserved for declaration discovery.`,
+      })
+    }
+  }
+
   const reverseLinks =
     catalog === undefined
       ? HashMap.empty<string, DeclarationUses>()
       : declarationReverseLinks(catalog.catalog, index, config.base)
 
-  const search = config.search
-    ? [
-        {
-          fileName: "search/index.html",
-          html: yield* renderSearchPage(
-            index,
-            siteTitle,
-            config.base,
-            config.themePicker,
-            identity,
-          ),
-        },
-      ]
-    : []
+  if (config.search) {
+    const reservedSearch = (file: string) => {
+      return file.replace(/^\//u, "").toLowerCase().split("/")[0] === searchDirectory
+    }
+
+    if (
+      assets.some(reservedSearch) ||
+      index.documents.some(({ route }) => {
+        return reservedSearch(route)
+      }) ||
+      Object.keys(index.aliases.pages).some(reservedSearch)
+    ) {
+      return yield* new ContentError({
+        source: root,
+        detail: `${searchDirectory} is reserved for search artifacts.`,
+      })
+    }
+  }
+
+  const searchPublication = config.search
+    ? publishSearch(index, config.base, config.edition)
+    : undefined
+  const search =
+    searchPublication !== undefined
+      ? [
+          {
+            fileName: "search/index.html",
+            html: yield* renderSearchPage(
+              index,
+              searchPublication,
+              siteTitle,
+              config.base,
+              config.themePicker,
+              identity,
+              config.readerMessages,
+              config.edition,
+            ),
+          },
+        ]
+      : []
 
   const css = yield* fileSystem.readFileString(
     fileURLToPath(import.meta.resolve("@stato/theme/style.css")),
@@ -543,9 +619,24 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     }),
   )
 
+  const languageAlternates =
+    config.editionAlternates === undefined
+      ? undefined
+      : yield* editionAlternates(
+          root,
+          config.editionAlternates,
+          index,
+          origin,
+          config.base,
+          config.edition,
+        )
+
   const rendering = prepareRendering(index, {
+    ...(languageAlternates === undefined ? {} : { languageAlternates }),
     siteTitle,
     identity,
+    ...(config.edition === undefined ? {} : { edition: config.edition }),
+    ...(config.readerMessages === undefined ? {} : { readerMessages: config.readerMessages }),
     base: config.base,
     search: config.search,
     markdownOutput: config.markdownOutput,
@@ -554,6 +645,41 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
     ...(origin === undefined ? {} : { origin }),
     ...(socialImage === undefined ? {} : { socialImage }),
   })
+  const directory = rendering.hasNavigationDirectory
+    ? yield* Effect.gen(function* () {
+        const reserved = (file: string) => {
+          const relative = file.replace(/^\//, "")
+          return relative === navigationDirectory || relative.startsWith(`${navigationDirectory}/`)
+        }
+
+        if (
+          assets.some(reserved) ||
+          index.documents.some(({ route }) => {
+            return reserved(route)
+          }) ||
+          Object.keys(index.aliases.pages).some(reserved)
+        ) {
+          return yield* new ContentError({
+            source: root,
+            detail: `The /${navigationDirectory}/ route is reserved for browsing large manuals.`,
+          })
+        }
+
+        return [
+          {
+            fileName: `${navigationDirectory}/index.html`,
+            html: yield* renderNavigationDirectory(
+              index.navigation,
+              siteTitle,
+              config.base,
+              rendering.shared.home,
+              config.readerMessages,
+              config.edition?.locale,
+            ),
+          },
+        ]
+      })
+    : []
   const previous = cache ? yield* Ref.get(cache) : undefined
   const reusable =
     previous && isDeepStrictEqual(previous.shared, rendering.shared) ? previous.pages : undefined
@@ -595,7 +721,20 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       }
       const markdown = yield* Effect.try({
         try: () => {
-          return pageMarkdown(document, page.body, identity.afterArticle, input.declarationUses)
+          return pageMarkdown(
+            document,
+            page.body,
+            identity.afterArticle,
+            input.declarationUses,
+            input.editionHref === undefined
+              ? undefined
+              : {
+                  href: input.editionHref,
+                  label: (config.readerMessages ?? englishReaderMessages).shell.otherEditions,
+                },
+            config.readerMessages?.references,
+            config.readerMessages?.enhancements,
+          )
         },
         catch: (cause) => {
           return new ContentError({
@@ -631,7 +770,8 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
   )
 
   return {
-    assets: [...output, ...aliases.pages, ...search],
+    edition: config.edition,
+    assets: [...output, ...aliases.pages, ...search, ...directory],
     notFoundHtml: yield* renderNotFoundPage(
       index,
       config.site.title,
@@ -639,6 +779,8 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       config.themePicker,
       config.search,
       identity,
+      config.readerMessages,
+      config.edition?.locale,
     ),
     search: config.search,
     mountedResources: mountedAssets.resources,
@@ -651,9 +793,11 @@ export const compileWithCache = Effect.fn("stato.compileSite")(function* (
       {
         fileName: "stato-site.json",
         contentType: "application/json; charset=utf-8",
-        content: `${JSON.stringify(siteInformation(index, config.site, config.base, config.markdownOutput, catalog?.resource.fileName), null, 2)}\n`,
+        content: `${JSON.stringify(siteInformation(index, config.site, config.base, config.markdownOutput, catalog?.resource.fileName, discovery?.descriptor, development ? undefined : config.edition, searchPublication?.artifact), null, 2)}\n`,
       },
       ...(catalog === undefined ? [] : [catalog.resource]),
+      ...(discovery?.resources ?? []),
+      ...(searchPublication?.resources ?? []),
       ...verification,
       ...generated.resources,
       ...diagrams.resources,

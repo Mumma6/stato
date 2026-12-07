@@ -222,6 +222,27 @@ export const generateRpcReference = Effect.fn("stato.generateRpcReference")(func
       "No handlers, decoders, middleware or production Layers are executed. Imports and lazy schema constructors still run trusted definition code. Defects and interruption are protocol concerns, not a complete list of application errors.",
     ],
   })
+  const searchText = new Map(
+    Array.flatMap(reading, (method) => {
+      return [
+        [method.id, [method.summary, method.description].join(" ")] as const,
+        ...Array.map(method.contracts, (contract) => {
+          return [
+            contract.id,
+            Array.flatMap(contract.reading.sections, (section) => {
+              return [
+                section.type,
+                section.description,
+                ...Array.map(section.fields, (field) => {
+                  return `${field.name} ${field.type} ${field.description}`
+                }),
+              ]
+            }).join(" "),
+          ] as const
+        }),
+      ]
+    }),
+  )
   const document: Document = {
     id: `rpc:${provenance}`,
     reference: referenceIdentity("rpc", definition.name),
@@ -237,7 +258,9 @@ export const generateRpcReference = Effect.fn("stato.generateRpcReference")(func
       ...(definition.draft === undefined ? {} : { draft: definition.draft }),
       ...(definition.order === undefined ? {} : { order: definition.order }),
     },
-    headings,
+    headings: Array.map(headings, (heading) => {
+      return { ...heading, searchText: searchText.get(heading.id) ?? "" }
+    }),
     links: [
       { target: download, image: false },
       ...(definition.guide === undefined ? [] : [{ target: definition.guide, image: false }]),

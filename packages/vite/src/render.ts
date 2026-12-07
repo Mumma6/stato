@@ -2,9 +2,13 @@ import {
   type DeclarationUses,
   type Document,
   type DocumentIndex,
+  type EditionOptions,
+  guideIdentity,
   homePageFor,
   linkedFromFor,
   makePageNavigator,
+  navigationSectionFor,
+  type ReaderMessages,
   type SiteIdentity,
 } from "@stato/core"
 import { DocumentPage } from "@stato/ui"
@@ -12,13 +16,17 @@ import { Effect, Option } from "effect"
 import { HtmlServer } from "effect/ui/html"
 import { contentClientPlaceholder } from "./ContentClient.js"
 import { ContentError, type Page } from "./content.js"
-import { canonicalUrl, escapeMarkup, socialPreviewFor } from "./Metadata.js"
+import type { LanguageAlternate } from "./EditionAlternates.js"
+import { editionPageLink } from "./EditionPageLink.js"
+import { canonicalUrl, documentLanguage, escapeMarkup, socialPreviewFor } from "./Metadata.js"
+import { navigationDirectory, prepareSidebars } from "./SidebarProjection.js"
 import { themeScript } from "./ThemeResource.js"
 
 export type RenderablePage = Pick<Page, "document" | "body">
 
 interface SitePresentation {
   readonly siteTitle: string
+  readonly languageAlternates?: Readonly<Record<string, ReadonlyArray<LanguageAlternate>>>
   readonly identity?: SiteIdentity
   readonly origin?: string
   readonly socialImage?: string
@@ -27,15 +35,24 @@ interface SitePresentation {
   readonly search?: boolean
   readonly themePicker?: boolean
   readonly base: string
+  readonly edition?: EditionOptions
+  readonly readerMessages?: ReaderMessages
 }
 
 export const prepareRendering = (index: DocumentIndex, settings: SitePresentation) => {
   const navigation = makePageNavigator(index)
+  const sidebars = prepareSidebars(index)
   const home = Option.getOrUndefined(homePageFor(index))
   const shared = {
     ...settings,
     home: home ? `${settings.base}${home.route.slice(1)}` : settings.base,
-    sidebar: index.navigation,
+    ...(index.sectionNavigation === undefined
+      ? {}
+      : {
+          sections: index.sectionNavigation.sections.map(({ id, title, route }) => {
+            return { id, title, route }
+          }),
+        }),
     shortcuts: index.shortcuts,
     search: settings.search ?? false,
     themePicker: settings.themePicker ?? false,
@@ -43,6 +60,7 @@ export const prepareRendering = (index: DocumentIndex, settings: SitePresentatio
 
   return {
     shared,
+    hasNavigationDirectory: sidebars.hasDirectory,
     page: (
       document: Document,
       body: Page["body"],
@@ -50,14 +68,23 @@ export const prepareRendering = (index: DocumentIndex, settings: SitePresentatio
       markdown = settings.markdownOutput,
       declarationUses?: DeclarationUses,
     ) => {
+      const section = navigationSectionFor(index, document.route)
+      const { sidebar, bounded } = sidebars.forPage(document.route, section?.id)
+
       return {
         document,
+        sidebar,
+        ...(bounded ? { navigationDirectoryHref: `${settings.base}${navigationDirectory}/` } : {}),
+        ...(section === undefined ? {} : { activeSection: section.id }),
         body,
         hasAliases,
         ...(!document.metadata.draft && markdown
           ? { markdownHref: `${settings.base}${document.route.slice(1)}index.md` }
           : {}),
         navigation: navigation(document.route),
+        ...(settings.edition === undefined || document.metadata.draft
+          ? {}
+          : { editionHref: editionPageLink(settings.edition, document) }),
         ...(declarationUses === undefined ? {} : { declarationUses }),
         linkedFrom: linkedFromFor(index, document.route),
       }
@@ -110,11 +137,26 @@ export const renderPreparedPage = Effect.fn("stato.renderPreparedPage")(function
     ? `<link rel="alternate" type="text/markdown" href="${escapeMarkup(page.markdownHref)}">`
     : ""
 
+  const identity = guideIdentity(page.document)
+  const equivalents =
+    page.document.metadata.draft || identity === undefined
+      ? []
+      : (context.languageAlternates?.[identity] ?? [])
+  const languages =
+    equivalents.length < 2
+      ? ""
+      : equivalents
+          .map(({ locale, href }) => {
+            return `<link rel="alternate" hreflang="${escapeMarkup(locale)}" href="${escapeMarkup(href)}">`
+          })
+          .join("")
+
   const robots = page.document.metadata.draft ? '<meta name="robots" content="noindex">' : ""
 
   const enhancement =
     context.enhanceContent &&
     (page.markdownHref !== undefined ||
+      context.search ||
       rendered.html.includes(' data-stato-copy="') ||
       rendered.html.includes(' data-stato-tabs="') ||
       rendered.html.includes(' data-stato-explorer="') ||
@@ -122,7 +164,7 @@ export const renderPreparedPage = Effect.fn("stato.renderPreparedPage")(function
       ? `<script type="module" src="${contentClientPlaceholder}"></script>`
       : ""
 
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">${rendered.head}${descriptionMarkup}${canonical}${social}${alternate}${robots}${themeScript(context.base, context.themePicker ?? false)}<link rel="stylesheet" href="${context.base}stato.css"></head><body>${rendered.html}${enhancement}</body></html>`
+  return `<!doctype html><html ${documentLanguage(context.edition?.locale ?? context.readerMessages?.locale)}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">${rendered.head}${descriptionMarkup}${canonical}${social}${alternate}${languages}${robots}${themeScript(context.base, context.themePicker ?? false)}<link rel="stylesheet" href="${context.base}stato.css"></head><body>${rendered.html}${enhancement}</body></html>`
 })
 
 export const renderPage = (

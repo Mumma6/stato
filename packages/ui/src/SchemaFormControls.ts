@@ -1,3 +1,4 @@
+import { type EnhancementMessages, englishEnhancementMessages, readerMessage } from "@stato/core"
 import { Array, Option, Schema } from "effect"
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
@@ -17,16 +18,17 @@ export const SchemaFormControls = <Message>(
   html: Html.H<Message>,
   options: {
     readonly state: SchemaFormState
+    readonly labels?: EnhancementMessages
     readonly busy: boolean
     readonly change: (key: string, value: string) => Message
     readonly toggle: (key: string) => Message
   },
 ) => {
-  const { state } = options
+  const { state, labels = englishEnhancementMessages } = options
   const render = (field: SchemaFormField, parentDisabled = false): View.Content<Message> => {
     const key = fieldKey(field.path)
     const disabled = parentDisabled || options.busy || (field.optional && !state.included[key])
-    const label = field.path.length > 0 ? Array.join(field.path, ".") : "Value"
+    const label = field.path.length > 0 ? Array.join(field.path, ".") : labels.value
     const value =
       state.values[key] ?? (field.kind === "boolean" ? "false" : (field.choices[0] ?? ""))
     const optional =
@@ -37,14 +39,14 @@ export const SchemaFormControls = <Message>(
           .checked(state.included[key] ?? false)
           .disabled(parentDisabled || options.busy)
           .on("change", options.toggle(key)),
-        `Include ${label}`,
+        readerMessage(labels.includeField, "field", label),
       )
 
     if (field.kind === "object") {
       return html.div.children(
         optional,
         html.fieldset.disabled(disabled).children(
-          html.legend(field.path.length === 0 ? "Input" : label),
+          html.legend(field.path.length === 0 ? labels.input : label),
           field.description && html.p(field.description),
           Array.map(childFields(state.fields, field.path), (child) => {
             return render(child, disabled)

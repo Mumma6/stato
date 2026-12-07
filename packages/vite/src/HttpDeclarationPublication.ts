@@ -32,6 +32,7 @@ export interface HttpDeclaration {
   readonly name: string
   readonly download: string
   readonly origin: OpenApiEvidence["origin"]
+  readonly sourceFile?: string
   readonly sha256: string
   readonly operations: ReadonlyArray<HttpOperationDeclaration>
 }
@@ -45,7 +46,7 @@ export const httpCatalogFacts = (
 ) => {
   const pages = Array.flatMap(
     declarations,
-    ({ documentId, name, download, origin, sha256, operations }) => {
+    ({ documentId, name, download, origin, sha256, sourceFile, operations }) => {
       const document = Option.getOrUndefined(HashMap.get(index.byId, documentId))
       if (document === undefined || document.metadata.draft) {
         return []
@@ -58,6 +59,7 @@ export const httpCatalogFacts = (
           kind: "declared",
           basis: "openapi",
           origin,
+          ...(sourceFile === undefined ? {} : { sourceFile }),
           location: { kind: "artifact", path: `${base}${download.slice(1)}`, pointer, sha256 },
         }
       }

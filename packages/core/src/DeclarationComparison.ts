@@ -155,7 +155,14 @@ const different = (left: unknown, right: unknown) => {
 
 const contractFacts = (record: DeclarationRecord) => {
   return Array.filter(record.facts, ({ kind }) => {
-    return kind === "schema-field" || kind === "http-operation" || kind === "rpc-method"
+    return (
+      kind === "schema-field" ||
+      kind === "http-operation" ||
+      kind === "rpc-method" ||
+      kind === "cli-command" ||
+      kind === "cli-flag" ||
+      kind === "cli-argument"
+    )
   })
 }
 

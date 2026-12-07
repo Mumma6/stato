@@ -1,5 +1,5 @@
 import { assert } from "@effect/vitest"
-import { Effect } from "effect"
+import { Effect, Schema } from "effect"
 import { type Browser, chromium } from "playwright-core"
 
 const checkCopyOnlyPage = Effect.fn("test.checkCopyOnlyPage")(function* (
@@ -198,6 +198,17 @@ export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(functio
   const page = yield* Effect.tryPromise(() => {
     return browser.newPage()
   })
+  const siteManifest: unknown = yield* Effect.tryPromise(async () => {
+    const response = await page.request.get(`${base}stato-site.json`)
+
+    assert.isTrue(response.ok())
+
+    return response.json()
+  })
+  // Published archives predating sharded search returned one heading hit per page.
+  const sharded = Schema.is(Schema.Struct({ search: Schema.Struct({ directory: Schema.String }) }))(
+    siteManifest,
+  )
   yield* Effect.tryPromise(() => {
     return page.goto(`${base}search/`, { waitUntil: "networkidle" })
   })
@@ -221,15 +232,23 @@ export const checkReleaseBrowser = Effect.fn("test.checkReleaseBrowser")(functio
   yield* Effect.tryPromise(() => {
     return page
       .getByRole("status")
-      .filter({ hasText: /^1 result$/ })
+      .filter({ hasText: sharded ? /^2 results$/ : /^1 result$/ })
       .waitFor()
   })
   const results = page.locator("#search-results a")
-  assert.strictEqual(
-    yield* Effect.tryPromise(() => {
-      return results.count()
-    }),
-    1,
+  const fragments = yield* Effect.tryPromise(() => {
+    return results.evaluateAll((links) => {
+      return links
+        .map((link) => {
+          return new URL(link.getAttribute("href") ?? "", document.baseURI).hash
+        })
+        .sort()
+    })
+  })
+
+  assert.deepEqual(
+    fragments,
+    sharded ? ["#uniqueheadingtoken", "#uniqueheadingtoken-2"] : ["#uniqueheadingtoken"],
   )
   yield* Effect.tryPromise(() => {
     return page.getByRole("searchbox").fill("UniqueHedaingToken")

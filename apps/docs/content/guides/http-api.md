@@ -111,3 +111,28 @@ Browser modules and callbacks are trusted code. They can perform their own effec
 Open the generated [Users API](/reference/users-api/#post-users) to see a request body, the response schema and the OpenAPI download. In your own documentation, configure the explorer with a test endpoint reachable from the reader's browser.
 
 Operation details, links and OpenAPI downloads work without JavaScript or with `enhanceContent: false`. Configure a target when you want readers to send requests from the explorer.
+
+## Publish a local OpenAPI contract
+
+If your service already exports OpenAPI, save a self-contained OpenAPI 3.1.0 JSON file in your docs project, for example `contracts/books.json`. Give each operation a unique `operationId`. In the project directory, select the file in `references.ts`.
+
+```ts
+import type { References } from "stato-docs/references"
+
+export default {
+  openApis: [
+    {
+      name: "Books",
+      title: "Books API",
+      route: "/reference/books/",
+      source: "contracts/books.json",
+    },
+  ],
+} satisfies References
+```
+
+Set `references: "references.ts"` in `stato.config.ts` and run `stato build`. Open `/reference/books/` in preview and follow **Download OpenAPI JSON** to get the original file. Link to the reference from a guide with `@ref/openapi:Books`. Use the link on an operation heading to copy its stable fragment. The declaration catalog records the imported file as the source for the wire contract.
+
+The import accepts direct local component Schema references in a self-contained file. For a split contract, add `files: ["contracts/models/book.json", "contracts/models/common.json"]` alongside `source`. List each additional JSON file relative to the project root. A Schema `$ref` resolves its file path relative to the file containing the reference, so `contracts/books.json` can link to `./models/book.json#/$defs/Book`. Preview updates when a selected file changes.
+
+The download for a split contract bundles the selected Schema references into one JSON file for offline use. Recursive schemas retain their links. Bundled components record their original file and JSON Pointer in `x-stato-bundle-source`. Missing or unselected targets, symbolic links, network URLs, non-Schema references, Schema base changes with `$id` and unsupported OpenAPI dialects produce a build error. The reference works without JavaScript and describes published wire data. Native Effect decoders, application error semantics and typed request controls are unavailable for imported files.

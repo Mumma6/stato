@@ -42,6 +42,10 @@
       "types": "./dist/HttpApiExplorerDefinition.d.ts",
       "default": "./dist/HttpApiExplorerDefinition.js"
     },
+    "./search-shortcut": {
+      "types": "./dist/SearchShortcut.d.ts",
+      "default": "./dist/SearchShortcut.js"
+    },
     "./browser-clipboard": {
       "types": "./dist/BrowserClipboard.d.ts",
       "default": "./dist/BrowserClipboard.js"

@@ -1,6 +1,8 @@
 export { compileSite } from "./compile.js"
 export { ContentError, discoverPages, parsePage } from "./content.js"
 export type { DiagramInput, DiagramRenderer } from "./DiagramRenderer.js"
+export { composeEditions } from "./EditionComposition.js"
+export { updateEditions } from "./EditionUpdate.js"
 export { inspectMigration } from "./MigrationInventory.js"
 export { stato } from "./plugin.js"
 export { renderPage } from "./render.js"

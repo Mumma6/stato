@@ -1,4 +1,5 @@
 import type { Document } from "@stato/core"
+import { englishEnhancementMessages, englishReferenceMessages } from "@stato/core"
 import { codeLineAnnotations, type EmbeddedSchema } from "@stato/ui"
 import { Array, HashMap, Option, Result } from "effect"
 import type { Markdown } from "effect/ui/html"
@@ -10,6 +11,8 @@ export const authoredBlocks = (
   document: Document,
   body: Markdown.Document,
   embeddings: ReadonlyArray<EmbeddedSchema>,
+  labels = englishReferenceMessages,
+  enhancements = englishEnhancementMessages,
 ) => {
   const inline = (node: Markdown.Inline): PhrasingContent => {
     switch (node._tag) {
@@ -163,7 +166,7 @@ export const authoredBlocks = (
               destination(document, `@ref/${embedded.identity}`),
             ),
           ),
-          ...schemaBlocks(embedded.reference, embedded.document, true),
+          ...schemaBlocks(embedded.reference, embedded.document, true, false, labels),
         ]
       }
       case "Card":
@@ -179,17 +182,17 @@ export const authoredBlocks = (
               label(
                 attributes.title ??
                   (attributes.tone === "tip"
-                    ? "Tip"
+                    ? enhancements.calloutTip
                     : attributes.tone === "warning"
-                      ? "Warning"
-                      : "Note"),
+                      ? enhancements.calloutWarning
+                      : enhancements.calloutNote),
               ),
               ...blocks(node.blocks),
             ],
           },
         ]
       case "FileTree":
-        return [label(attributes.label ?? "File tree"), fileTree(node)]
+        return [label(attributes.label ?? enhancements.fileTree), fileTree(node)]
       case "Steps":
         return [
           {

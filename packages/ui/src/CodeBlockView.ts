@@ -1,3 +1,4 @@
+import type { CopyMessages } from "@stato/core"
 import { Array, HashMap, Option, Result } from "effect"
 import type { Html, Markdown } from "effect/ui/html"
 import { codeLineAnnotations } from "./CodeLineAnnotations.js"
@@ -10,6 +11,7 @@ export const CodeBlockView = <Message>(
   highlights: ReadonlyArray<CodeHighlight>,
   interactive: boolean,
   key: string,
+  copyLabels?: Partial<CopyMessages>,
 ) => {
   const language = Option.getOrElse(block.language, () => {
     return "text"
@@ -31,14 +33,18 @@ export const CodeBlockView = <Message>(
   const labels = { "+": "Added", "-": "Removed", "!": "Emphasized" }
 
   return html.div.class("stato-code-block").children(
-    html.div
-      .class("stato-code-header")
-      .children(
-        html.span(language),
-        interactive
-          ? CopyCode(html, { key, props: { value: copyValue } })
-          : html.div.attr("data-stato-copy", copyValue),
-      ),
+    html.div.class("stato-code-header").children(
+      html.span(language),
+      interactive
+        ? CopyCode(html, {
+            key,
+            props: {
+              value: copyValue,
+              ...(copyLabels === undefined ? {} : { labels: copyLabels }),
+            },
+          })
+        : html.div.attr("data-stato-copy", copyValue),
+    ),
     html.pre
       .attrs({
         tabindex: "0",

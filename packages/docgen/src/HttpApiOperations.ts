@@ -1,25 +1,30 @@
 import { Array, Option, Order, Predicate, Record } from "effect"
-import type { OpenApi } from "effect/http-api"
 import { operationPointer, pathItemPointer } from "./HttpApiCatalog.js"
 import { HttpApiReferenceError } from "./HttpApiDefinition.js"
+import {
+  standardMethods,
+  type WireOperation,
+  type WirePathItem,
+  type WireSpec,
+} from "./OpenApiReadingSpec.js"
 
-const methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"] as const
-
-export const httpApiOperations = (spec: OpenApi.OpenAPISpec, source: string) => {
+export const httpApiOperations = (spec: WireSpec, source: string) => {
   const operations: ReadonlyArray<{
     readonly method: string
     readonly path: string
-    readonly operation: OpenApi.OpenAPISpecOperation
+    readonly operation: WireOperation & {
+      readonly parameters: NonNullable<WireOperation["parameters"]>
+    }
     readonly pointer: string
     readonly parameterPointers: ReadonlyArray<string>
   }> = Array.flatMap(
     Array.sort(
       Record.toEntries(spec.paths),
-      Order.mapInput(Order.String, ([path]: readonly [string, OpenApi.OpenAPISpecPathItem]) => {
+      Order.mapInput(Order.String, ([path]: readonly [string, WirePathItem]) => {
         return path
       }),
     ),
-    ([path, item]: readonly [string, OpenApi.OpenAPISpecPathItem]) => {
+    ([path, item]: readonly [string, WirePathItem]) => {
       if (item.$ref) {
         throw new HttpApiReferenceError({
           source,
@@ -27,14 +32,10 @@ export const httpApiOperations = (spec: OpenApi.OpenAPISpec, source: string) => 
         })
       }
 
-      const additional: Readonly<Record<string, OpenApi.OpenAPISpecOperation | undefined>> =
+      const additional: Readonly<Record<string, WireOperation | undefined>> =
         item["x-oai-additionalOperations"] ?? {}
 
-      const project = (
-        method: string,
-        operation: OpenApi.OpenAPISpecOperation,
-        isAdditional = false,
-      ) => {
+      const project = (method: string, operation: WireOperation, isAdditional = false) => {
         const local = operation.parameters ?? []
         const inherited = item.parameters ?? []
 
@@ -73,7 +74,7 @@ export const httpApiOperations = (spec: OpenApi.OpenAPISpec, source: string) => 
           }),
           operation: {
             ...operation,
-            security: operation.security ?? spec.security,
+            security: operation.security ?? spec.security ?? [],
             parameters: Array.map(effective, ({ parameter }) => {
               return parameter
             }),
@@ -83,7 +84,7 @@ export const httpApiOperations = (spec: OpenApi.OpenAPISpec, source: string) => 
 
       return [
         ...Array.getSomes(
-          Array.map(methods, (method) => {
+          Array.map(standardMethods, (method) => {
             return Option.map(Option.fromUndefinedOr(item[method]), (operation) => {
               return project(method.toUpperCase(), operation)
             })

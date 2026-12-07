@@ -57,3 +57,16 @@ The wire rules cover equivalent HTTP slots with supported primitive types, fixed
 A selected request Schema can affect an operation that uses it and guides that link to the operation, link to the Schema or embed it. In the review, follow these recorded links back to the selected declaration. A guide that links to a contract without running a relevant example appears as uncovered.
 
 Keep the output of `stato check --json` when a candidate fails. A review against the last successful catalog can match the diagnostic to the guide's JSON file and field. Other checks from the older build are stale until the candidate runs them successfully. Fix the failed input, rebuild, and use the fresh catalog to confirm which checks passed.
+
+### Write a review summary in CI
+
+Download the previous release's saved documentation build into `artifacts/baseline`. Build the candidate in the current job and place its output in `artifacts/candidate`. Run the following command from the directory containing both artifact directories, using the same installed Stato CLI as the documentation build.
+
+```sh
+stato check-contracts artifacts/baseline \
+  --candidate artifacts/candidate \
+  --package @example/catalog \
+  --format markdown > contract-review.md
+```
+
+Upload the Markdown and retain the saved builds at the same relative paths so reviewers can follow links offline. If you have published the candidate to a preview, add `--preview-origin https://preview.example.com` to link candidate citations there. Stato keeps the nested deployment base from the build. The summary shows when a candidate or citation is unavailable. Use the same `--fail-on` settings as for JSON when CI should fail on findings.

@@ -1,11 +1,11 @@
+import { Array, HashMap, Option, Order } from "effect"
 import {
   type DeclarationCatalog,
   type DeclarationEdge,
   type DeclarationKey,
   type DeclarationRecord,
   declarationRowKey,
-} from "@stato/core/declaration-catalog"
-import { Array, HashMap, Option, Order } from "effect"
+} from "./DeclarationCatalog.js"
 
 type Catalog = typeof DeclarationCatalog.Type
 

@@ -11,6 +11,10 @@ export const contentClientSource = (explorer?: string, httpApiExplorer?: string)
     fileURLToPath(import.meta.resolve("@stato/ui/browser-clipboard")),
   )
 
+  const searchShortcut = JSON.stringify(
+    fileURLToPath(import.meta.resolve("@stato/ui/search-shortcut")),
+  )
+
   const registry = (file: string | undefined, selector: string) => {
     return file === undefined
       ? "undefined"
@@ -18,6 +22,8 @@ export const contentClientSource = (explorer?: string, httpApiExplorer?: string)
   }
 
   return `import { enableCopyControls, enableMarkdownCopy } from ${clipboard};
+import { enableSearchShortcut } from ${searchShortcut};
+enableSearchShortcut(document);
 enableMarkdownCopy(document);
 if (document.querySelector("[data-stato-tabs], [data-stato-explorer], [data-stato-http-api]")) {
   const { launchContentBrowser } = await import(${entry});

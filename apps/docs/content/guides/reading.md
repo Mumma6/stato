@@ -144,6 +144,23 @@ If your project already supplies `public/llms.txt` or its own Markdown at the sa
 
 For structured request bodies, status codes and response schemas, use the reference's [OpenAPI download](/reference/users-api/openapi.json).
 
+## Read a declaration and its relationships
+
+In a checkout build, set `declarationCatalog: { package: "@example/users", release: "1.0.0" }` in `stato.config.ts` and select the package's references. Build and preview the site. The preview's `stato-site.json` advertises `declarationDiscovery` when a package release is known. Each lookup reads that manifest and one static JSON file. The result gives a canonical HTML citation, declaration evidence and a bounded set of direct relationships. Once you have the manifest, you can reuse it for another lookup.
+
+For a project with an RPC group published as `Users` and a unary method named `FindUser`, download the [Python declaration reader](/examples/read-declaration.py). Run it from your download directory with Python 3 and the preview's manifest URL, including its deployment base:
+
+```sh
+python3 read-declaration.py http://localhost:4173/manual/stato-site.json \
+  @example/users 1.0.0 rpc Users --part method FindUser --side encoded
+```
+
+Open the citation in a browser to read the method in context. An `rpc-error` edge can cite the application's declared failure even when the OpenRPC artifact omits it. Its evidence records where that fact came from. A Schema field lookup also needs its side. Use `--side encoded --part field fieldName` for encoded input.
+
+Version 1 uses the exact package, release, kind, name, ordered path and side. Form the row string as compact UTF-8 JSON for `[package, kind, name, [[partKind, partKey], ...], side]`. Hash the compact UTF-8 JSON array `[release, rowString]` with SHA-256 and append `<lowercase hex>.json` to the advertised directory. Other clients can use the same lookup without Python. A host may cache the content-addressed directory as immutable and revalidate the manifest to discover a newer build.
+
+Each result is at most 12 KiB, with up to 16 direct incoming or outgoing edges. Read `coverage` for omitted edges or details available only in the full `declarationCatalog`. The catalog also covers selections without a known release. For an ambiguous name, identify the exact kind, path and side before lookup. A 404 means the exact key is absent from this scope or outside its discovery coverage. Compare the earlier and current release manifests and catalogs to tell whether a declaration was withdrawn. The static files do not infer runtime behavior.
+
 ## Sites without a root page
 
 The logo and links back from search or a missing-page view use a published root page when one exists. Otherwise they use the first page in navigation order. This also applies to sites made entirely from generated references. No additional home setting is needed. It does not create a new page or redirect at `/`; write `content/index.md` when you want an authored root page.
@@ -154,6 +171,102 @@ On narrower screens, open **On this page** above the article to jump to a headin
 
 Wide tables scroll within their own focusable region and keep option names intact. Focus a table or code block and use the arrow keys to scroll horizontally. The page itself keeps its normal reading width.
 
+## Search within long guides and references
+
+A query can return several sections from the same guide or reference. Each result shows the section or declaration name, a short excerpt from the matching section and a link into the article. Search for a qualified identifier such as `Sdk.call3` to give its declaration priority over a prose mention. If there are no literal matches, the search can offer labeled close matches for a single misspelling in a named section or identifier. Numeric identifier parts stay exact.
+
+The search page includes a browsable page list. JavaScript loads searchable text only after you enter a query. When the query narrows the possible matches, the browser fetches only the relevant index files. Broader queries and close-match recovery can fetch more files. If loading fails, use **Retry search** or follow a link in the page list. The page list works without JavaScript.
+
+Serve the complete build output under its configured base, including `_stato-search/`. Search artifacts use a build fingerprint in their paths and can be cached as immutable files. A fresh search page points to the files for its own build. Set `search: false` to omit both the search page and its index files.
+
+## Open search with the keyboard
+
+Press **Ctrl+K** or **Command+K** on an enhanced article to open its search page and focus the search field. Search stays in the current edition and starts with the article's section if it has one. Stato leaves the shortcut alone while you edit text, compose input, hold an additional modifier or use a control that already handled the key.
+
+Press **Escape** from the shortcut search or use the browser's **Back** command to return to the guide. The normal **Search** link also works on mobile and with JavaScript disabled.
+
+## Search one edition or search more broadly
+
+Each edition's search starts with its own classified records. Open **Search scope** to enter a mounted package name or a configured section ID. The page shows its current package, release and language. Identifiers keep their published spelling across languages, and matching results show their package, section, release and language when available.
+
+To compare releases or languages at the same origin, select **Search other editions**. Stato reads the composed edition catalog and searches the available indexes that match the filters you enter. For example, `?q=Sdk.call3&wider=1&locale=sv` searches the Swedish editions of the composed manual. You can also use `package`, `section` and `release` in the URL. Scope changes stay in browser history and can be bookmarked. A missing scope reports that no index matches, without showing results from a different scope.
+
+Build and compose each participating edition with search enabled. Older frozen editions can still appear in the edition directory. They participate in wider search only if their published artifact advertises a compatible search index.
+
+## Translate the reading controls
+
+In a checkout build, set `readerMessages` in `stato.config.ts` to translate the common navigation, search, missing-page text, reference labels and reader controls. The following example changes a few labels to Swedish.
+
+```ts
+import type { StatoConfig } from "stato-docs"
+
+export default {
+  site: { title: "Min handbok" },
+  readerMessages: {
+    locale: "sv",
+    shell: {
+      skipToContent: "Hoppa till innehållet",
+      siteHome: "Startsida för {site}",
+      search: "Sök",
+      searchDocumentation: "Sök i dokumentationen",
+    },
+    navigation: {
+      browse: "Bläddra i dokumentationen",
+      pages: "Dokumentationssidor",
+      onThisPage: "På den här sidan",
+    },
+    references: { fields: "Fält", required: "Obligatoriskt" },
+    enhancements: {
+      validateInput: "Kontrollera indata",
+      copy: { copyCode: "Kopiera kod" },
+    },
+    search: {
+      label: "Sök sidor",
+      noResults: "Inga matchande sidor.",
+      results: { one: "{count} träff", other: "{count} träffar" },
+    },
+    notFound: {
+      heading: "Sidan gick inte att hitta.",
+      back: "Tillbaka till dokumentationen",
+    },
+  },
+} satisfies StatoConfig
+```
+
+Open a guide, the search page and a missing URL in preview. The `shell`, `navigation`, `search` and `notFound` groups cover the public shell and landmarks, breadcrumbs and reading controls, search labels and result announcements, and 404 links and instructions. Omitted labels retain their English wording. Use the same value wherever a control shares one visible and accessible label.
+
+Use a canonical BCP 47 locale such as `sv` or `sv-SE`. Search counts use locale-aware number formatting and cardinal plurals. A custom result or close-match template supplies `one` and `other`, with optional `zero`, `two`, `few` and `many`. Exact zero uses `zero` when supplied. Missing categories use `other`. An untouched English count keeps English plural rules. Every supplied count template contains exactly one `{count}`. The `shell.siteHome`, `shell.docsFor`, `search.showingFirst` and `search.matched` templates require `{site}`, `{title}`, `{limit}` and `{term}` respectively. The build reports unknown keys, empty labels and invalid placeholders.
+
+Routes, heading IDs, authored titles and software identifiers stay the same. The message locale controls formatting in these controls. Translate the authored guides separately.
+
+Use `readerMessages.references` for generated reference headings and labels in HTML and published Markdown. Use `readerMessages.enhancements` for theme, tabs, clipboard feedback, Schema validation and HTTP request controls. Omitted labels fall back to English. Authored descriptions and titles, protocol data, identifiers and heading IDs retain their original values. Diagnostic details supplied by Effect or an imported contract keep their source wording.
+
+## Switch languages within a release
+
+In a checkout build, publish each language at its own base and set the same `edition.package` and `edition.release` for translations. Give equivalent guides the same `guideKey` in frontmatter. Their file names, titles and public paths can differ. Build each edition and run `stato compose-editions`. On a guide, open **Other documentation editions**, then choose the language under **Languages for** the release you are reading. The options work without JavaScript.
+
+If the language edition is missing for that release, the chooser says **Edition unavailable for this release**. If the edition exists without the matching guide key, it says **Translation unavailable**. Both offer a link back to the guide you came from in the same release. The version links above the language choices let you switch releases explicitly.
+
+To track translation freshness, set `sourceRevision` on the source guide to an opaque, nonempty revision ID without spaces. Record the reviewed ID as `translatedFromRevision` on the translated guide, alongside the source's `translatedFromLocale`. For example, an English guide could record `sourceRevision: install-2026-12-07`, while the Swedish guide records `translatedFromLocale: en` and `translatedFromRevision: install-2026-12-07`. Bump the source ID when a change requires translation review. The chooser flags the translation if the keyed source in the same release reports a different ID. Without both IDs it does not infer a stale translation.
+
 ## Identify the documentation build
 
 Read the `stato-site.json` alongside the [Markdown index](/llms.txt) for the release or preview label, deployment base and recommended entry points. The footer of the official site also shows the release and links to the matching package when built for a release. The [release workflow](https://github.com/Mumma6/stato/actions/workflows/publish-npm.yml) assembles the static docs and npm archive from the same commit.
+
+## Browse a large manual
+
+Open **Documentation pages** from the sidebar to browse the complete navigation tree. When the current sidebar scope has more than 96 pages and groups combined, the article sidebar shows the current path and nearby links. The directory preserves the full published navigation order, including sections outside the current sidebar scope. Its groups open with the keyboard and work with JavaScript disabled.
+
+## Find documentation for an installed release
+
+Use the `stato` CLI from the same package version that built the manual. Run these commands from a project with that CLI installed. Replace the illustrative host, package, documented release and locale with the values from the manual's edition catalog.
+
+```sh
+npx --no-install stato discover https://docs.example.com/stato-editions.json \
+  --edition-package @example/sdk --release 1.2.0 --locale en \
+  --query 'FindUser'
+```
+
+The command prints JSON with the edition, up to 30 task entry points, the scoped Markdown index and up to 30 search results. The result URLs include the same heading anchors and ranking as search in that edition. Follow each path relative to the manifest's origin. Use `--section` for one configured navigation section or `--package` for one content owner. Omit `--query` to read discovery metadata without loading search shards.
+
+For a standalone manual, give the URL of its `stato-site.json`, including its deployment base, and omit the edition selectors. A composed catalog reports a missing or legacy edition explicitly and returns a recovery link to the edition directory. An archived indexed edition keeps its original results and also provides that recovery link. If an edition was built with search or Markdown output disabled, the corresponding discovery capability reports `disabled` or omits the Markdown index.

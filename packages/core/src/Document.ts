@@ -7,6 +7,7 @@ export const Heading = Schema.Struct({
   id: Schema.String,
   aliases: Schema.optionalKey(Schema.Array(Schema.String)),
   text: Schema.String,
+  searchText: Schema.optionalKey(Schema.String),
   level: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 6 })),
   declarations: Schema.optionalKey(
     Schema.Array(

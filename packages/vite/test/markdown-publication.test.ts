@@ -1,7 +1,10 @@
+import { createHash } from "node:crypto"
 import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { assert, expect, it } from "@effect/vitest"
-import { Effect } from "effect"
+import { Effect, Array as EffectArray } from "effect"
 import { build, createServer } from "vite"
+import { readEditionArtifact } from "../src/EditionArtifact.js"
 import { compileSite, stato } from "../src/index.js"
 import { fixture, testLayer, windowFor } from "./fixtures.js"
 
@@ -185,7 +188,15 @@ it.effect(
       )
       assert.notInclude(yield* fileSystem.readFileString(join(docs, "dist/llms.txt")), "partial.md")
       const search = yield* fileSystem.readFileString(join(docs, "dist/search/index.html"))
-      assert.include(search, "InstructionsV1")
+      assert.notInclude(search, "InstructionsV1")
+      assert.isTrue(
+        snapshot.resources.some(({ fileName, content }) => {
+          return (
+            /_stato-search\/.*shard-[0-9]+\.json$/u.test(fileName) &&
+            content.includes("InstructionsV1")
+          )
+        }),
+      )
 
       yield* Effect.forEach(["a", "b/deep"], (consumer) => {
         return Effect.gen(function* () {
@@ -300,11 +311,26 @@ it.effect(
         partial.replace("InstructionsV1", "InstructionsV2"),
       )
       yield* Effect.forEach(
-        ["sdk/a/", "sdk/b/deep/", "sdk/a/index.md", "sdk/b/deep/index.md", "search/"],
+        ["sdk/a/", "sdk/b/deep/", "sdk/a/index.md", "sdk/b/deep/index.md"],
         (route) => {
           return waitFor(route, "InstructionsV2")
         },
       )
+      yield* Effect.tryPromise(() => {
+        return expect
+          .poll(
+            async () => {
+              const search = await read("search/")
+              const directory = /"directory":"\/manual\/(_stato-search\/v1\/[a-f0-9]{64}\/)"/u.exec(
+                search,
+              )?.[1]
+
+              return directory === undefined ? "" : read(`${directory}shard-0.json`)
+            },
+            { timeout: 10000 },
+          )
+          .toContain("InstructionsV2")
+      })
       assert.notInclude(
         yield* Effect.tryPromise(() => {
           return read("sdk/a/")
@@ -382,3 +408,285 @@ it.effect("adds static shell actions without changing guide links or adding scri
     assert.include((yield* Effect.flip(compileSite(root))).message, '["headerAction"]["url"]')
   }).pipe(Effect.provide(testLayer))
 })
+
+it.effect(
+  "publishes bounded release-specific declaration discovery",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* fixture("stato-declaration-discovery-")
+      const write = (file: string, value: string) => {
+        return fileSystem.writeFileString(join(root, file), value)
+      }
+      const effect = fileURLToPath(import.meta.resolve("effect"))
+      const rpc = fileURLToPath(import.meta.resolve("effect/rpc"))
+      yield* fileSystem.makeDirectory(join(root, "content"))
+      yield* write("package.json", '{"type":"module"}')
+      yield* write(
+        "stato.config.ts",
+        'export default {site:{title:"Manual"},base:"/manual/v1/",search:false,enhanceContent:false,references:"references.ts",declarationCatalog:{package:"@example/users",release:"1.0.0"}}',
+      )
+      yield* write(
+        "references.ts",
+        `import {Schema} from ${JSON.stringify(effect)};
+import {Rpc,RpcGroup} from ${JSON.stringify(rpc)};
+const Missing=Schema.TaggedError()("UserNotFound",{message:Schema.String});
+const Group=RpcGroup.make(Rpc.make("FindUser",{payload:{id:Schema.String},success:Schema.String,error:Missing}));
+export default {schemas:[{name:"Missing",schema:Missing}],
+rpcs:[{name:"Users",title:"Users RPC",route:"/rpc/",group:Group,version:"1.0"}]};`,
+      )
+      yield* Effect.forEach(
+        EffectArray.makeBy(20, (index) => {
+          return index
+        }),
+        (index) => {
+          return write(
+            `content/guide-${index}.md`,
+            `---\ntitle: Guide ${index}\nguideKey: guide-${index}\n---\n[Error](@ref/schema:Missing)`,
+          )
+        },
+        { discard: true },
+      )
+      yield* write(
+        "content/long.md",
+        `---\ntitle: Long\nguideKey: long\ndescription: ${"x".repeat(12 * 1024)}\n---\nGuide`,
+      )
+      yield* write(
+        "content/draft.md",
+        "---\ntitle: Draft\nguideKey: draft\ndraft: true\n---\nWorking draft",
+      )
+      const snapshot = yield* compileSite(root)
+      const resource = (fileName: string, source = snapshot) => {
+        return source.resources.find((entry) => {
+          return entry.fileName === fileName
+        })?.content
+      }
+      const parse = (fileName: string, source = snapshot) => {
+        const content = resource(fileName, source)
+        assert.isString(content)
+        return JSON.parse(typeof content === "string" ? content : "")
+      }
+      const { declarationDiscovery: discovery } = parse("stato-site.json")
+      expect(discovery).toMatchObject({
+        version: 1,
+        packages: [{ name: "@example/users", release: "1.0.0" }],
+        maximumBytes: 12288,
+        maximumEdges: 16,
+        omittedRecords: 0,
+      })
+      assert.match(discovery.directory, /^\/manual\/v1\/stato-facts\/v1\/[a-f0-9]{64}\/$/u)
+      const fileFor = (
+        kind: string,
+        name: string,
+        parts: ReadonlyArray<readonly [string, string]>,
+        side: string,
+        release = "1.0.0",
+      ) => {
+        const key = JSON.stringify(["@example/users", kind, name, parts, side])
+        const id = createHash("sha256")
+          .update(JSON.stringify([release, key]))
+          .digest("hex")
+
+        return `${discovery.directory.slice("/manual/v1/".length)}${id}.json`
+      }
+      const method = fileFor("rpc", "Users", [["method", "FindUser"]], "encoded")
+      const found = parse(method)
+      expect(found).toMatchObject({
+        release: "1.0.0",
+        citation: { route: "/manual/v1/rpc/", fragment: "finduser" },
+        coverage: { record: "included", omittedEdges: 0 },
+        edges: expect.arrayContaining([
+          expect.objectContaining({
+            role: "rpc-error",
+            structuralType: expect.stringContaining("UserNotFound"),
+            citation: { route: "/manual/v1/rpc/", fragment: "finduser-error" },
+          }),
+        ]),
+      })
+      const wire = parse("rpc/openrpc.json")
+      assert.isUndefined(wire.methods[0].errors)
+      const html =
+        snapshot.assets.find(({ fileName }) => {
+          return fileName === "rpc/index.html"
+        })?.html ?? ""
+      assert.isNotNull((yield* windowFor(html)).document.getElementById("finduser-error"))
+
+      const popular = parse(fileFor("schema", "Missing", [], "encoded"))
+      assert.lengthOf(popular.edges, 16)
+      const oversized = parse(fileFor("guide", "long", [], "none"))
+      expect(oversized).toMatchObject({
+        citation: { route: "/manual/v1/long/" },
+        record: null,
+        coverage: { record: "catalog-only" },
+      })
+      assert.isUndefined(resource(fileFor("guide", "draft", [], "none")))
+      assert.isAbove(popular.coverage.omittedEdges, 0)
+      assert.isBelow(Buffer.byteLength(JSON.stringify(found)), Buffer.byteLength(html))
+      assert.isUndefined(resource(fileFor("rpc", "Users", [["method", "Unknown"]], "encoded")))
+      assert.isUndefined(
+        resource(fileFor("rpc", "Users", [["method", "FindUser"]], "encoded", "2.0.0")),
+      )
+      assert.deepEqual(resource(method, yield* compileSite(root)), resource(method))
+
+      yield* fileSystem.makeDirectory(join(root, "public"))
+      yield* write("public/stato-facts", "reserved")
+      assert.include(
+        (yield* Effect.flip(compileSite(root))).message,
+        "reserved for declaration discovery",
+      )
+    }).pipe(Effect.provide(testLayer))
+  },
+  { timeout: 30_000 },
+)
+
+it.effect(
+  "seals independent editions and verifies them without loading source",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* fixture("stato-editions-")
+      const createEdition = Effect.fnUntraced(function* (version: string, route: string) {
+        const project = join(root, version)
+        const dist = join(project, "dist")
+        const base = `/manual/v${version.split(".")[0]}/`
+        yield* fileSystem.makeDirectory(join(project, "content"), { recursive: true })
+        yield* fileSystem.makeDirectory(join(project, "public"))
+        yield* fileSystem.writeFileString(
+          join(project, "public/readme.txt"),
+          `raw asset ${version}\n`,
+        )
+        yield* fileSystem.writeFileString(
+          join(project, "content", `${route}.md`),
+          "---\ntitle: Start\nguideKey: start\n---\n\n## Install\n\nInstall the package.",
+        )
+        const effect = fileURLToPath(import.meta.resolve("effect"))
+        yield* fileSystem.writeFileString(
+          join(project, "references.ts"),
+          `import {Schema} from ${JSON.stringify(effect)};
+          export default {schemas:[{name:"Settings",schema:Schema.Struct({count:Schema.Number})}]};`,
+        )
+        const config = `export default {
+        site: { title: "Edition" }, base: ${JSON.stringify(base)}, search: false, references:"references.ts",
+        edition: { package: "@example/lib", release: ${JSON.stringify(version)}, locale: "en", lifecycle: "supported" }
+      }`
+        yield* fileSystem.writeFileString(join(project, "stato.config.ts"), config)
+        yield* Effect.tryPromise(() => {
+          return build({ root: project, configFile: false, logLevel: "silent", plugins: [stato()] })
+        })
+        const artifact = yield* readEditionArtifact(dist)
+        assert.equal(artifact.version, 1)
+        assert.equal(artifact.coverage, "indexed")
+        assert.equal(artifact.edition.release, version)
+        assert.equal(artifact.base, base)
+        assert.deepEqual(artifact.producer, { name: "@stato/vite", version: "0.0.0" })
+        const publicFile = artifact.files.find(({ path }) => {
+          return path === "readme.txt"
+        })
+        expect(publicFile).toEqual({
+          path: "readme.txt",
+          bytes: Buffer.byteLength(`raw asset ${version}\n`),
+          sha256: createHash("sha256").update(`raw asset ${version}\n`).digest("hex"),
+        })
+        const site = JSON.parse(yield* fileSystem.readFileString(join(dist, "stato-site.json")))
+        assert.equal(site.editionDescriptor, `${base}stato-edition.json`)
+        assert.deepEqual(site.edition, artifact.edition)
+        assert.equal(site.markdownIndex, `${base}llms.txt`)
+        const index = yield* fileSystem.readFileString(join(dist, "llms.txt"))
+        assert.include(index, `${base}${route}/index.md`)
+        const catalog = JSON.parse(
+          yield* fileSystem.readFileString(join(dist, "stato-declarations.json")),
+        )
+        expect(catalog.records).toContainEqual(
+          expect.objectContaining({
+            key: { package: "@example/lib", name: "start", kind: "guide", path: [], side: "none" },
+            citation: { route: `${base}${route}/` },
+          }),
+        )
+
+        expect(catalog.records).toContainEqual(
+          expect.objectContaining({
+            key: {
+              package: "@example/lib",
+              name: "Settings",
+              kind: "schema",
+              path: [{ kind: "field", key: "count" }],
+              side: "encoded",
+            },
+            citation: { route: `${base}reference/settings/`, fragment: "field-count" },
+          }),
+        )
+        yield* fileSystem.writeFileString(
+          join(project, "references.ts"),
+          'throw new Error("An artifact reader must never evaluate references.")',
+        )
+        yield* fileSystem.writeFileString(
+          join(project, "stato.config.ts"),
+          'throw new Error("An artifact reader must never evaluate this file.")',
+        )
+        yield* readEditionArtifact(dist)
+        return { artifact, dist, project, config }
+      })
+      const older = yield* createEdition("1.0.0", "start")
+      const newer = yield* createEdition("2.0.0", "get-started")
+
+      const descriptorFile = join(older.dist, "stato-edition.json")
+      yield* fileSystem.writeFileString(
+        descriptorFile,
+        JSON.stringify({ ...older.artifact, version: 99 }),
+      )
+      assert.include((yield* Effect.flip(readEditionArtifact(older.dist))).message, "99")
+      yield* fileSystem.writeFileString(
+        descriptorFile,
+        JSON.stringify({
+          ...older.artifact,
+          files: [...older.artifact.files, ...older.artifact.files.slice(0, 1)],
+        }),
+      )
+      assert.include(
+        (yield* Effect.flip(readEditionArtifact(older.dist))).message,
+        "unique artifact paths",
+      )
+      yield* fileSystem.writeFileString(descriptorFile, JSON.stringify(older.artifact))
+      yield* fileSystem.remove(join(older.dist, "stato.css"))
+      assert.include((yield* Effect.flip(readEditionArtifact(older.dist))).message, "stato.css")
+
+      yield* fileSystem.writeFileString(
+        join(newer.project, "stato.config.ts"),
+        newer.config.replace("site: {", 'declarationCatalog: {package: "other"}, site: {'),
+      )
+      assert.include(
+        (yield* Effect.flip(compileSite(newer.project))).message,
+        "the same package and release",
+      )
+
+      const legacy = join(root, "legacy")
+      const oldHtml = "<!doctype html><title>Old manual</title>"
+      yield* fileSystem.makeDirectory(legacy)
+      yield* fileSystem.writeFileString(join(legacy, "index.html"), oldHtml)
+      yield* fileSystem.writeFileString(
+        join(legacy, "stato-edition.json"),
+        JSON.stringify({
+          format: "stato-edition",
+          version: 1,
+          coverage: "legacy",
+          base: "/manual/legacy/",
+          edition: {
+            package: "@example/lib",
+            release: "0.8.0",
+            locale: "en",
+            lifecycle: "archived",
+          },
+          producer: { name: "old static generator", version: "0.8.0" },
+          landing: "index.html",
+          files: [
+            {
+              path: "index.html",
+              bytes: Buffer.byteLength(oldHtml),
+              sha256: createHash("sha256").update(oldHtml).digest("hex"),
+            },
+          ],
+        }),
+      )
+      assert.equal((yield* readEditionArtifact(legacy)).coverage, "legacy")
+    }).pipe(Effect.provide(testLayer))
+  },
+  { timeout: 30_000 },
+)

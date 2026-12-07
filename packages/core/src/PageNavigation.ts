@@ -1,6 +1,6 @@
 import { Array, HashMap, Option, Schema } from "effect"
 import type { DocumentIndex } from "./DocumentIndex.js"
-import { navigationPlacements, routeAncestors } from "./Navigation.js"
+import { type NavigationNode, navigationPlacements, routeAncestors } from "./Navigation.js"
 
 export class PageLink extends Schema.Class<PageLink>("PageLink")({
   title: Schema.String,
@@ -19,8 +19,12 @@ export class PageNavigation extends Schema.Class<PageNavigation>("PageNavigation
 }) {}
 
 /** Reading order and placed breadcrumbs follow the same tree as the sidebar. */
-export const makePageNavigator = (index: DocumentIndex) => {
-  const placements = navigationPlacements(index.navigation)
+const scopedNavigator = (
+  index: DocumentIndex,
+  navigation: ReadonlyArray<NavigationNode>,
+  includeSiteHome: boolean,
+) => {
+  const placements = navigationPlacements(navigation)
   const selected = Array.filter(placements, (entry) => {
     return entry.route !== undefined
   })
@@ -58,7 +62,7 @@ export const makePageNavigator = (index: DocumentIndex) => {
     const position = Option.getOrUndefined(HashMap.get(positions, route))
     const entry = position === undefined ? undefined : selected[position]
     const homeBreadcrumb =
-      homeTitle === undefined || route === "/"
+      !includeSiteHome || homeTitle === undefined || route === "/"
         ? []
         : [new Breadcrumb({ title: homeTitle, route: "/" })]
     const hierarchy =
@@ -97,6 +101,33 @@ export const makePageNavigator = (index: DocumentIndex) => {
       ...(previous === undefined ? {} : { previous }),
       ...(next === undefined ? {} : { next }),
     })
+  }
+}
+
+export const makePageNavigator = (index: DocumentIndex) => {
+  const scoped = index.sectionNavigation
+  const shared = scopedNavigator(index, scoped?.shared ?? index.navigation, true)
+
+  if (scoped === undefined) {
+    return shared
+  }
+
+  const navigators = HashMap.fromIterable(
+    Array.map(scoped.sections, ({ id, tree }) => {
+      return [id, scopedNavigator(index, [tree], false)] as const
+    }),
+  )
+
+  return (route: string) => {
+    const section = Option.getOrUndefined(HashMap.get(scoped.owners, route))
+    const navigate =
+      section === undefined
+        ? shared
+        : Option.getOrElse(HashMap.get(navigators, section.id), () => {
+            return shared
+          })
+
+    return navigate(route)
   }
 }
 

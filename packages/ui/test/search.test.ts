@@ -6,6 +6,8 @@ import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
 import { Locator, TestHost } from "effect/ui/testing"
 import { SearchPage, SearchRoute } from "../src/index.js"
 
+import { isSearchShortcut, searchReturnAddress } from "../src/SearchShortcut.js"
+
 it.effect("filters search through the actual input and announces empty and matching states", () => {
   return Effect.gen(function* () {
     const scene = yield* HtmlPlay.make(SearchPage, {
@@ -43,8 +45,34 @@ it.effect("filters search through the actual input and announces empty and match
 
     const router = yield* Router.Router
 
-    expect(router.location().url).toContain("q=schema")
+    yield* router.push(
+      SearchRoute.Search({
+        search: {
+          q: "schema",
+          package: "@test/sdk",
+          section: "sdk",
+          release: "2.0",
+          locale: "sv",
+          wider: "1",
+        },
+      }),
+    )
     yield* scene.type(HtmlLocator.role("searchbox", { name: "Search pages" }), "unknown")
+    const scoped = new URL(router.location().url, "https://example.test")
+    expect(Object.fromEntries(scoped.searchParams)).toEqual({
+      q: "unknown",
+      package: "@test/sdk",
+      section: "sdk",
+      release: "2.0",
+      locale: "sv",
+      wider: "1",
+    })
+    yield* router.back
+    expect(router.location().url).toContain("q=schema")
+    expect(router.location().url).not.toContain("section=")
+    yield* router.forward
+    expect(router.location().url).toContain("section=sdk")
+
     yield* scene.expect(HtmlLocator.role("status")).toHaveText("0 results")
     yield* scene.expect(Locator.text("No matching pages. Try a different word.")).toExist()
     yield* scene.type(HtmlLocator.role("searchbox", { name: "Search pages" }), "")
@@ -90,4 +118,37 @@ it.effect("reads encoded queries and follows browser-style back and forward navi
     ),
     Effect.provide(TestHost.layer()),
   )
+})
+
+it("accepts only the local guide as a shortcut return address", () => {
+  const search = new URL("https://example.test/manual/v2/search/?section=sdk")
+  search.searchParams.set("from", "/manual/v2/sdk/#rotate")
+  expect(searchReturnAddress(search, "/manual/v2/")?.href).toBe(
+    "https://example.test/manual/v2/sdk/#rotate",
+  )
+
+  for (const address of [
+    "//elsewhere.test/manual/v2/sdk/",
+    "/manual/v1/sdk/",
+    "/manual/v2/search/?q=sdk",
+    "/manual/v2/../v1/sdk/",
+    "/\\elsewhere.test/manual/v2/sdk/",
+  ]) {
+    search.searchParams.set("from", address)
+
+    expect(searchReturnAddress(search, "/manual/v2/")).toBeUndefined()
+  }
+  expect(
+    isSearchShortcut({
+      key: "k",
+      ctrlKey: true,
+      metaKey: false,
+      altKey: false,
+      shiftKey: false,
+      repeat: false,
+      defaultPrevented: false,
+      isComposing: false,
+      target: null,
+    }),
+  ).toBe(true)
 })

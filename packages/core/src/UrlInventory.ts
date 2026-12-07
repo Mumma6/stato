@@ -1,6 +1,7 @@
 import { Array, HashMap, HashSet, Option, Order, Schema } from "effect"
 import { type Document, guideIdentity } from "./Document.js"
 import type { DocumentIndex } from "./DocumentIndex.js"
+import { GuideRevisionFields } from "./PageMetadata.js"
 import { layoutAnchorsFor } from "./PublicAnchors.js"
 
 const Address = Schema.String.check(Schema.isPattern(/^\/(?:[A-Za-z0-9_-]+\/)*$/))
@@ -11,6 +12,7 @@ const InventoryAnchor = Schema.Struct({
   aliases: Schema.Array(Schema.String),
 })
 const InventoryPage = Schema.Struct({
+  ...GuideRevisionFields,
   route: Address,
   identity: Schema.String,
   title: Schema.String,
@@ -82,6 +84,15 @@ export const urlInventoryFor = (
               ? document.source
               : `mounted:${encodeURIComponent(document.mount.package)}:${encodeURIComponent(document.mount.route)}:${document.mount.sourcePath}`),
           title: document.metadata.title,
+          ...(document.metadata.sourceRevision === undefined
+            ? {}
+            : { sourceRevision: document.metadata.sourceRevision }),
+          ...(document.metadata.translatedFromLocale === undefined
+            ? {}
+            : { translatedFromLocale: document.metadata.translatedFromLocale }),
+          ...(document.metadata.translatedFromRevision === undefined
+            ? {}
+            : { translatedFromRevision: document.metadata.translatedFromRevision }),
           aliases: Array.sort(
             Array.map(routes[document.route] ?? [], ([route]) => {
               return route

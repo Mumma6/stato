@@ -1,4 +1,5 @@
-import type { Document } from "@stato/core"
+import type { Document, EnhancementMessages, ReferenceMessages } from "@stato/core"
+import { englishEnhancementMessages, readerMessage } from "@stato/core"
 import { Array, Data, Option } from "effect"
 import { type Html, Markdown } from "effect/ui/html"
 import type { StaticDiagram } from "./body.js"
@@ -19,10 +20,13 @@ export const MarkdownContent = <M>(
     readonly diagrams?: ReadonlyArray<StaticDiagram>
     readonly interactive?: boolean
     readonly componentKey?: string
+    readonly referenceLabels?: ReferenceMessages | undefined
+    readonly enhancementLabels?: EnhancementMessages | undefined
     readonly embeddings?: ReadonlyArray<EmbeddedSchema>
   },
 ) => {
   const document = props.document
+  const enhancements = props.enhancementLabels ?? englishEnhancementMessages
 
   const headings = new WeakMap(Array.zip(headingNodes(props.body.blocks), document.headings))
 
@@ -33,6 +37,8 @@ export const MarkdownContent = <M>(
       document,
       props.highlights ?? [],
       props.embeddings ?? [],
+      props.referenceLabels,
+      props.enhancementLabels,
     ),
     views: {
       CodeBlock: (html, block, occurrence) => {
@@ -62,8 +68,11 @@ export const MarkdownContent = <M>(
               .children(html.img.attrs({ src: url, alt, loading: "lazy" })),
             html.figcaption(
               html.a
-                .attrs({ href: url, "aria-label": `Open full-size diagram: ${alt}` })
-                .children("Open full-size diagram"),
+                .attrs({
+                  href: url,
+                  "aria-label": readerMessage(enhancements.openNamedDiagram, "title", alt),
+                })
+                .children(enhancements.openDiagram),
             ),
           )
         }
@@ -74,6 +83,7 @@ export const MarkdownContent = <M>(
           props.highlights ?? [],
           props.interactive ?? false,
           `${props.componentKey ?? document.id}:code:${occurrence}`,
+          props.enhancementLabels?.copy,
         )
       },
       Table: (html, table, headerRow, bodyRows) => {
@@ -81,7 +91,7 @@ export const MarkdownContent = <M>(
           .attrs({
             class: "stato-table-scroll",
             role: "region",
-            "aria-label": "Documentation table",
+            "aria-label": enhancements.documentationTable,
             tabindex: "0",
           })
           .children(Markdown.defaultViews.Table(html, table, headerRow, bodyRows))
@@ -100,7 +110,7 @@ export const MarkdownContent = <M>(
               return html.span.attrs({ id, "aria-hidden": "true" }).children()
             }),
             content,
-            SectionLink(html, heading),
+            SectionLink(html, heading, props.enhancementLabels),
           )
       },
       Link: (html, node, content) => {

@@ -5,6 +5,8 @@ import {
   buildDocumentIndex,
   compareUrlInventories,
   type Document,
+  editionDeclarationTarget,
+  editionPageAt,
   migrationPreviewFor,
   PreviewOrigin,
   UrlBaseline,
@@ -418,3 +420,66 @@ it.effect(
     })
   },
 )
+
+it("resolves archived aliases and gives a removed declaration an explicit parent", () => {
+  const inventory = {
+    version: 1,
+    base: "/manual/v1/",
+    pages: [
+      {
+        route: "/start/",
+        identity: "guide:site:start",
+        title: "Start",
+        aliases: ["/earlier/"],
+        anchors: [{ id: "install", label: "Install", kind: "heading", aliases: ["setup"] }],
+      },
+    ],
+  } as const satisfies UrlInventory
+  const resolved = editionPageAt(inventory, "/manual/v1/earlier/", "setup")
+  assert.equal(resolved?.page.identity, "guide:site:start")
+  assert.equal(resolved?.route, "/manual/v1/start/")
+  assert.equal(resolved?.anchor?.id, "install")
+  assert.isUndefined(editionPageAt(inventory, "/manual/v2/start/"))
+
+  const key = {
+    package: "@example/sdk",
+    kind: "schema",
+    name: "Settings",
+    path: [{ kind: "field", key: "removed" }],
+    side: "encoded",
+  } as const
+  const landing = { route: "/manual/v2/" }
+  const parent = { route: "/manual/v2/reference/settings/" }
+  const found = editionDeclarationTarget(
+    key,
+    ({ path }) => {
+      return path.length === 0 ? parent : undefined
+    },
+    undefined,
+    landing,
+  )
+  assert.deepEqual(found, { kind: "parent", citation: parent })
+  assert.deepEqual(
+    editionDeclarationTarget(
+      key,
+      () => {
+        return undefined
+      },
+      undefined,
+      landing,
+    ),
+    { kind: "unavailable", citation: landing },
+  )
+  const citation = { ...parent, fragment: "field-removed" }
+  assert.deepEqual(
+    editionDeclarationTarget(
+      key,
+      () => {
+        return citation
+      },
+      parent,
+      landing,
+    ),
+    { kind: "exact", citation },
+  )
+})

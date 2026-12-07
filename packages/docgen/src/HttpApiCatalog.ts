@@ -3,6 +3,7 @@ import { Array, Context, Option, Predicate, Record } from "effect"
 import type { HttpApi } from "effect/http-api"
 import { OpenApi } from "effect/http-api"
 import { json } from "./HttpApiWire.js"
+import type { WireOperation } from "./OpenApiReadingSpec.js"
 
 const pointerSegment = (text: string) => {
   return text.replaceAll("~", "~0").replaceAll("/", "~1")
@@ -56,7 +57,7 @@ export interface WireSlot {
 }
 
 export const wireSlots = (
-  operation: OpenApi.OpenAPISpecOperation,
+  operation: WireOperation,
   pointer: string,
   parameterPointers: ReadonlyArray<string>,
   selectedSchema: (identifier: string) => string | undefined,
@@ -81,14 +82,14 @@ export const wireSlots = (
   }
 
   return [
-    ...Array.map(operation.parameters, (parameter, index): WireSlot => {
+    ...Array.map(operation.parameters ?? [], (parameter, index): WireSlot => {
       return {
         role: "http-request",
         direction: "input",
         slot: ["parameter", parameter.in, parameter.name],
         pointer: parameterPointers[index] ?? pointer,
         wire: json(parameter.schema),
-        required: parameter.required,
+        required: parameter.required ?? false,
         ...targetFor(parameter.schema),
       }
     }),

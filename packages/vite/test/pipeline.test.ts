@@ -64,6 +64,7 @@ it.effect("discovers nested Markdown, builds static pages and rejects route coll
     expect(html).toMatch(/<script type="module" src="\/assets\/[^"]+"/)
     expect(Array.sort(yield* fileSystem.readDirectory(join(root, "dist")), Order.String)).toEqual([
       "404.html",
+      "_stato-search",
       "assets",
       "guide",
       "index.html",

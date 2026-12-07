@@ -3,7 +3,11 @@ import { Array, Match, pipe } from "effect"
 import type { Markdown } from "effect/ui/html"
 
 interface Facts {
-  readonly headings: ReadonlyArray<{ readonly text: string; readonly level: number }>
+  readonly headings: ReadonlyArray<{
+    readonly text: string
+    readonly level: number
+    readonly start: number
+  }>
   readonly links: ReadonlyArray<{ readonly target: string; readonly image: boolean }>
   readonly text: string
 }
@@ -13,10 +17,17 @@ const textFacts = (text: string): Facts => {
 }
 
 const combine = (parts: ReadonlyArray<Facts>, separator: string): Facts => {
+  const [, headings] = Array.mapAccum(parts, 0, (offset, part) => {
+    return [
+      offset + part.text.length + separator.length,
+      Array.map(part.headings, (heading) => {
+        return { ...heading, start: heading.start + offset }
+      }),
+    ] as const
+  })
+
   return {
-    headings: Array.flatMap(parts, (part) => {
-      return part.headings
-    }),
+    headings: Array.flatten(headings),
     links: Array.flatMap(parts, (part) => {
       return part.links
     }),
@@ -79,7 +90,7 @@ const blocks = (nodes: ReadonlyArray<Markdown.Block>): Facts => {
           Heading: (node): Facts => {
             const content = inlines(node.content)
 
-            return { ...content, headings: [{ text: content.text, level: node.level }] }
+            return { ...content, headings: [{ text: content.text, level: node.level, start: 0 }] }
           },
           Paragraph: (node) => {
             return inlines(node.content)
@@ -106,9 +117,14 @@ const blocks = (nodes: ReadonlyArray<Markdown.Block>): Facts => {
                 ? node.attributes.name
                 : node.attributes.title
 
+            const prefix = `${label ?? ""} `
+
             return {
               ...content,
-              text: `${label ?? ""} ${content.text}`,
+              headings: Array.map(content.headings, (heading) => {
+                return { ...heading, start: heading.start + prefix.length }
+              }),
+              text: prefix + content.text,
               links: [
                 ...content.links,
                 ...(node.name === "Card" && node.attributes.href !== undefined
@@ -154,7 +170,23 @@ export const markdownFacts = (
 ) => {
   const facts = blocks(body.blocks)
 
-  return { ...facts, headings: allocateHeadings(facts.headings, pins, reserved) }
+  const headings = allocateHeadings(
+    Array.map(facts.headings, ({ text, level }) => {
+      return { text, level }
+    }),
+    pins,
+    reserved,
+  )
+
+  return {
+    ...facts,
+    headings: Array.map(headings, (heading, index) => {
+      const start = (facts.headings[index]?.start ?? 0) + heading.text.length
+      const end = facts.headings[index + 1]?.start ?? facts.text.length
+
+      return { ...heading, searchText: facts.text.slice(start, end).trim() }
+    }),
+  }
 }
 
 /** Retain upstream node identity when associating allocated anchors with the rendered body. */

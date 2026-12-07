@@ -6,6 +6,13 @@ import type {
   ReferenceContent,
   RpcContent,
 } from "@stato/core"
+import {
+  englishReferenceMessages,
+  type ReferenceMessages,
+  readerMessage,
+  rpcContractLabel,
+  schemaSectionLabel,
+} from "@stato/core"
 import type { BlockContent, PhrasingContent } from "mdast"
 import { bullets, code, destination, heading, line, link, paragraph, text } from "./nodes.js"
 
@@ -27,6 +34,7 @@ export const schemaBlocks = (
   document: Document,
   embedded = false,
   rpc = false,
+  labels = englishReferenceMessages,
 ): BlockContent[] => {
   const targets = (items: ReadonlyArray<string>) => {
     return rpc
@@ -43,15 +51,11 @@ export const schemaBlocks = (
         )
   }
   return [
-    paragraph(
-      reading.side === "encoded" ? "Encoded representation" : "Decoded type representation",
-    ),
-    paragraph(
-      "A required field must be present when its containing object is supplied. The decoder applies the Schema’s full validation rules at runtime.",
-    ),
-    ...reading.sections.flatMap((section): BlockContent[] => {
+    paragraph(reading.side === "encoded" ? labels.encoded : labels.decoded),
+    paragraph(labels.requiredExplanation),
+    ...reading.sections.flatMap((section, index): BlockContent[] => {
       return [
-        heading(embedded ? 4 : 2, section.title),
+        heading(embedded ? 4 : 2, schemaSectionLabel(section.title, index, labels)),
         code(section.type),
         ...prose(section.description),
         ...bullets(section.constraints),
@@ -60,7 +64,7 @@ export const schemaBlocks = (
           return [
             line(
               { type: "inlineCode", value: field.name },
-              text(field.required ? " · Required" : " · Optional"),
+              text(` · ${field.required ? labels.required : labels.optional}`),
             ),
             code(field.type),
             ...prose(field.description),
@@ -72,7 +76,7 @@ export const schemaBlocks = (
     }),
     ...bullets(reading.limitations),
     ...(!rpc && reading.guide
-      ? links(document, [{ label: "Read the guide", target: reading.guide }])
+      ? links(document, [{ label: labels.readGuide, target: reading.guide }])
       : []),
   ]
 }
@@ -80,6 +84,7 @@ export const schemaBlocks = (
 const wire = (
   document: Document,
   value: { readonly schema: string; readonly reading?: HttpApiWireReading },
+  labels: ReferenceMessages,
 ): BlockContent[] => {
   const typeLabel = (type: HttpApiWireReading): PhrasingContent => {
     return type.target ? link(type.label, destination(document, type.target)) : text(type.label)
@@ -91,7 +96,7 @@ const wire = (
       return [
         line(
           { type: "inlineCode", value: field.name },
-          text(field.required ? " · Required · " : " · Optional · "),
+          text(` · ${field.required ? labels.required : labels.optional} · `),
           typeLabel(field.type),
         ),
         ...prose(field.description),
@@ -101,69 +106,80 @@ const wire = (
   ]
 }
 
-const media = (document: Document, entries: HttpApiOperation["request"]) => {
+const media = (
+  document: Document,
+  entries: HttpApiOperation["request"],
+  labels: ReferenceMessages,
+) => {
   return entries.flatMap((entry) => {
-    return [paragraph(entry.contentType), ...wire(document, entry)]
+    return [paragraph(entry.contentType), ...wire(document, entry, labels)]
   })
 }
 
-export const httpBlocks = (content: HttpApiContent, document: Document): BlockContent[] => {
+export const httpBlocks = (
+  content: HttpApiContent,
+  document: Document,
+  labels = englishReferenceMessages,
+): BlockContent[] => {
   return [
-    paragraph(`Effect HttpApi · OpenAPI 3.1 · Version ${content.version}`),
+    paragraph(
+      `${content.imported ? labels.importedContract : "Effect HttpApi"} · OpenAPI 3.1 · ${readerMessage(labels.version, "version", content.version)}`,
+    ),
     ...prose(content.description),
     ...links(document, [
-      { label: "Download OpenAPI JSON", target: content.download },
-      ...(content.guide ? [{ label: "Read the guide", target: content.guide }] : []),
+      { label: labels.downloadOpenApi, target: content.download },
+      ...(content.guide ? [{ label: labels.readGuide, target: content.guide }] : []),
     ]),
     ...content.operations.flatMap((op): BlockContent[] => {
       return [
         heading(2, `${op.method} ${op.path}`),
         ...prose(op.summary),
         paragraph([...op.groups, op.operationId].join(" · ")),
-        ...prose(op.deprecated ? "Deprecated operation" : ""),
+        ...prose(op.deprecated ? labels.deprecatedOperation : ""),
         ...prose(op.description),
         ...op.parameters.flatMap((param) => {
           return [
             line(
               { type: "inlineCode", value: param.name },
-              text(` · ${param.location} · ${param.required ? "Required" : "Optional"}`),
+              text(` · ${param.location} · ${param.required ? labels.required : labels.optional}`),
             ),
             ...prose(param.description),
-            ...wire(document, param),
+            ...wire(document, param, labels),
           ]
         }),
         ...(op.request.length
           ? [
-              heading(3, `Request body · ${op.requestRequired ? "Required" : "Optional"}`),
-              ...media(document, op.request),
+              heading(
+                3,
+                `${labels.requestBody} · ${op.requestRequired ? labels.required : labels.optional}`,
+              ),
+              ...media(document, op.request, labels),
             ]
           : []),
-        heading(3, "Responses"),
+        heading(3, labels.responses),
         ...op.responses.flatMap((response) => {
           return [
             paragraph(`${response.status} ${response.description}`),
             ...(response.content.length
-              ? media(document, response.content)
-              : [paragraph("No response body declared.")]),
+              ? media(document, response.content, labels)
+              : [paragraph(labels.noResponseBody)]),
             ...(response.headers !== "{}"
-              ? [paragraph("Response headers"), code(response.headers, "json")]
+              ? [paragraph(labels.responseHeaders), code(response.headers, "json")]
               : []),
           ]
         }),
-        heading(3, "Authentication"),
-        op.security === "[]"
-          ? paragraph("No authentication requirement declared.")
-          : code(op.security, "json"),
+        heading(3, labels.authentication),
+        op.security === "[]" ? paragraph(labels.noAuthentication) : code(op.security, "json"),
         ...links(document, op.links),
       ]
     }),
     ...(content.securitySchemes !== "{}"
-      ? [heading(2, "Declared security schemes"), code(content.securitySchemes, "json")]
+      ? [heading(2, labels.declaredSchemes), code(content.securitySchemes, "json")]
       : []),
     ...content.schemas.flatMap((schema) => {
       return [
-        heading(2, `${schema.name} schema`),
-        ...wire(document, schema),
+        heading(2, readerMessage(labels.schemaTitle, "name", schema.name)),
+        ...wire(document, schema, labels),
         ...links(document, schema.links),
       ]
     }),
@@ -171,28 +187,34 @@ export const httpBlocks = (content: HttpApiContent, document: Document): BlockCo
   ]
 }
 
-export const rpcBlocks = (content: RpcContent, document: Document): BlockContent[] => {
+export const rpcBlocks = (
+  content: RpcContent,
+  document: Document,
+  labels = englishReferenceMessages,
+): BlockContent[] => {
   return [
-    paragraph(`Effect RPC · OpenRPC 1.3.2 · Version ${content.version}`),
+    paragraph(
+      `Effect RPC · OpenRPC 1.3.2 · ${readerMessage(labels.version, "version", content.version)}`,
+    ),
     ...links(document, [
-      { label: "Download OpenRPC JSON", target: content.download },
-      ...(content.guide ? [{ label: "Read the guide", target: content.guide }] : []),
+      { label: labels.downloadOpenRpc, target: content.download },
+      ...(content.guide ? [{ label: labels.readGuide, target: content.guide }] : []),
     ]),
     ...content.methods.flatMap((method): BlockContent[] => {
       return [
         heading(2, method.name),
-        ...prose(method.deprecated ? "Deprecated" : ""),
+        ...prose(method.deprecated ? labels.deprecated : ""),
         ...prose(method.summary),
         ...prose(method.description),
-        paragraph(`Parameters: ${method.parameterStructure}`),
+        paragraph(`${labels.parameters}: ${method.parameterStructure}`),
         ...links(document, method.links),
         ...method.contracts.flatMap((contract) => {
           return [
-            heading(3, contract.label),
-            ...schemaBlocks(contract.reading, document, true, true),
+            heading(3, rpcContractLabel(contract.label, labels)),
+            ...schemaBlocks(contract.reading, document, true, true, labels),
           ]
         }),
-        paragraph("Canonical JSON contract"),
+        paragraph(labels.canonicalJson),
         code(method.wire, "json"),
       ]
     }),

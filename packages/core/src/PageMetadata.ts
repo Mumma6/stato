@@ -1,4 +1,5 @@
 import { Data, Effect, Schema } from "effect"
+import { CanonicalLocale } from "./Edition.js"
 
 import { ExternalHttpUrl } from "./ExternalHttpUrl.js"
 
@@ -11,14 +12,30 @@ export const SocialImage = Schema.Union([
 
 export const PageLayout = Schema.Literal("landing")
 
+const Revision = Schema.Trim.check(Schema.isNonEmpty(), Schema.isPattern(/^[^\s\p{Cc}]+$/u))
+
+export const GuideRevisionFields = {
+  sourceRevision: Schema.optionalKey(Revision),
+  translatedFromLocale: Schema.optionalKey(CanonicalLocale),
+  translatedFromRevision: Schema.optionalKey(Revision),
+}
+
 export const PageMetadata = Schema.Struct({
+  ...GuideRevisionFields,
   title: Schema.Trim.check(Schema.isNonEmpty()),
   description: Schema.optionalKey(Schema.String),
   socialImage: Schema.optionalKey(SocialImage),
   draft: Schema.optionalKey(Schema.Boolean),
   order: Schema.optionalKey(Schema.Finite),
   layout: Schema.optionalKey(PageLayout),
-})
+}).check(
+  Schema.makeFilter(({ translatedFromLocale, translatedFromRevision }) => {
+    return (
+      (translatedFromLocale === undefined) === (translatedFromRevision === undefined) ||
+      "Supply translatedFromLocale and translatedFromRevision together."
+    )
+  }),
+)
 
 export type PageMetadata = typeof PageMetadata.Type
 

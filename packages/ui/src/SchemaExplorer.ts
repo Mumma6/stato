@@ -1,3 +1,4 @@
+import { type EnhancementMessages, englishEnhancementMessages, readerMessage } from "@stato/core"
 import { Array, Effect, Option, Record, Result, Schema, SchemaIssue } from "effect"
 import { Command, Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
@@ -26,7 +27,10 @@ export class ValidateSchemaInput extends Command.Service<ValidateSchemaInput>()(
 ) {}
 
 /** The generic form owns interaction; the browser-selected original Schema owns validation. */
-export const makeSchemaExplorerComponent = (definition: SchemaExplorerDefinition) => {
+export const makeSchemaExplorerComponent = (
+  definition: SchemaExplorerDefinition,
+  labels: EnhancementMessages = englishEnhancementMessages,
+) => {
   const validation = ValidateSchemaInput.toLayer(
     Effect.succeed(({ input }) => {
       return Effect.suspend(() => {
@@ -37,7 +41,7 @@ export const makeSchemaExplorerComponent = (definition: SchemaExplorerDefinition
           onSuccess: () => {
             return SchemaExplorerMessage.Validated({
               valid: true,
-              message: "Valid input.",
+              message: labels.schemaValid,
               path: [],
             })
           },
@@ -49,15 +53,18 @@ export const makeSchemaExplorerComponent = (definition: SchemaExplorerDefinition
               return String(typeof segment === "object" ? segment.key : segment)
             })
 
-            return SchemaExplorerMessage.Validated({ valid: false, message: error.message, path })
+            return SchemaExplorerMessage.Validated({
+              valid: false,
+              message: readerMessage(labels.schemaInvalid, "detail", error.message),
+              path,
+            })
           },
         }),
         Effect.catchCause(() => {
           return Effect.succeed(
             SchemaExplorerMessage.Validated({
               valid: false,
-              message:
-                "The validator could not complete. Check the browser-safe Schema definition.",
+              message: labels.validatorFailed,
               path: [],
             }),
           )
@@ -128,20 +135,23 @@ export const makeSchemaExplorerComponent = (definition: SchemaExplorerDefinition
           })
         },
         Submitted: (context) => {
-          return Result.match(formInput(fields, context.model.values, context.model.included), {
-            onFailure: (error) => {
-              return context.evolve({
-                status: "invalid",
-                error: error.message,
-                errorField: error.field,
-              })
+          return Result.match(
+            formInput(fields, context.model.values, context.model.included, labels),
+            {
+              onFailure: (error) => {
+                return context.evolve({
+                  status: "invalid",
+                  error: error.message,
+                  errorField: error.field,
+                })
+              },
+              onSuccess: (input) => {
+                return context
+                  .evolve({ status: "idle", error: "", errorField: "" })
+                  .run(ValidateSchemaInput.make({ input }))
+              },
             },
-            onSuccess: (input) => {
-              return context
-                .evolve({ status: "idle", error: "", errorField: "" })
-                .run(ValidateSchemaInput.make({ input }))
-            },
-          })
+          )
         },
         Validated: (context, { valid, message, path }) => {
           const field = Array.findLast(fields, (field) => {
@@ -174,11 +184,7 @@ export const makeSchemaExplorerComponent = (definition: SchemaExplorerDefinition
         const busy = html.isRunning(ValidateSchemaInput)
 
         if (fields.length === 0) {
-          return html.p
-            .class("stato-reference-note")
-            .children(
-              "This Schema cannot be edited by the current form renderer. Its static reference remains available.",
-            )
+          return html.p.class("stato-reference-note").children(labels.schemaUnsupported)
         }
 
         if (!model.opened) {
@@ -188,17 +194,15 @@ export const makeSchemaExplorerComponent = (definition: SchemaExplorerDefinition
               html.button
                 .attr("type", "button")
                 .on("click", SchemaExplorerMessage.Opened())
-                .children("Try this schema"),
+                .children(labels.trySchema),
             )
         }
 
         return html.div.class("stato-schema-explorer").children(
-          html.p.class("stato-reference-caption").children(`Test ${html.props.title}`),
           html.p
-            .class("stato-reference-note")
-            .children(
-              "Enter encoded input. Validation runs in this browser using the original Schema. Use test values.",
-            ),
+            .class("stato-reference-caption")
+            .children(readerMessage(labels.schemaTitle, "title", html.props.title)),
+          html.p.class("stato-reference-note").children(labels.schemaInstructions),
           Form(html, {
             onEmit: () => {
               return SchemaExplorerMessage.Submitted()
@@ -206,6 +210,7 @@ export const makeSchemaExplorerComponent = (definition: SchemaExplorerDefinition
             view: (parts) => {
               return parts.root(html.form).children(
                 SchemaFormControls(html, {
+                  labels,
                   state: model,
                   busy,
                   change: (key, value) => {
@@ -219,12 +224,12 @@ export const makeSchemaExplorerComponent = (definition: SchemaExplorerDefinition
                   html.button
                     .attr("type", "submit")
                     .disabled(busy)
-                    .children(busy ? "Validating…" : "Validate input"),
+                    .children(busy ? labels.validating : labels.validateInput),
                   html.button
                     .attr("type", "button")
                     .disabled(busy)
                     .on("click", SchemaExplorerMessage.Reset())
-                    .children("Reset"),
+                    .children(labels.reset),
                 ),
                 html.p
                   .attrs({ role: "status", "aria-live": "polite", "data-status": model.status })

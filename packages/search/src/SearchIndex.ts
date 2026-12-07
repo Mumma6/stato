@@ -5,6 +5,7 @@ export class SearchHeading extends Schema.Class<SearchHeading>("SearchHeading")(
   title: Schema.String,
   url: Schema.String,
   declarations: Heading.fields.declarations,
+  text: Heading.fields.searchText,
 }) {}
 
 export class SearchEntry extends Schema.Class<SearchEntry>("SearchEntry")({
@@ -35,6 +36,7 @@ export const createSearchIndex = (
       headings: Array.map(document.headings, (heading) => {
         return new SearchHeading({
           title: heading.text,
+          ...(heading.searchText === undefined ? {} : { text: heading.searchText }),
           ...(heading.declarations === undefined ? {} : { declarations: heading.declarations }),
           url: `${url}#${encodeURIComponent(heading.id)}`,
         })

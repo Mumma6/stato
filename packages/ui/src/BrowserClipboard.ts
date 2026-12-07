@@ -1,9 +1,51 @@
+import type { CopyMessages } from "@stato/core"
+
 /** Native clipboard boundary shared by static articles and Effect UI components. */
-export const copyFeedback = {
-  idle: { label: "Copy", announcement: "" },
-  copied: { label: "Copied", announcement: "Code copied." },
-  failed: { label: "Copy", announcement: "Copy failed. Select and copy the code manually." },
-} as const
+export const englishCopyMessages: CopyMessages = {
+  copy: "Copy",
+  copyCode: "Copy code",
+  copied: "Copied",
+  codeCopied: "Code copied.",
+  codeCopyFailed: "Copy failed. Select and copy the code manually.",
+  copyMarkdown: "Copy Markdown",
+  markdownCopied: "Markdown copied.",
+  markdownCopyFailed: "Copy failed. Open View Markdown to copy the text manually.",
+}
+
+export const copyFeedback = (labels: CopyMessages) => {
+  return {
+    idle: { label: labels.copy, announcement: "" },
+    copied: { label: labels.copied, announcement: labels.codeCopied },
+    failed: { label: labels.copy, announcement: labels.codeCopyFailed },
+  }
+}
+
+const readCopyMessages = (container: ParentNode): CopyMessages => {
+  const descriptor = container
+    .querySelector("[data-stato-enhancement-messages]")
+    ?.getAttribute("data-stato-enhancement-messages")
+
+  try {
+    const parsed: unknown = JSON.parse(descriptor ?? "{}")
+    const overrides: unknown =
+      parsed && typeof parsed === "object" && "copy" in parsed ? parsed.copy : undefined
+
+    if (overrides && typeof overrides === "object") {
+      const labels = { ...englishCopyMessages }
+      for (const key of Object.keys(englishCopyMessages) as Array<keyof CopyMessages>) {
+        const value: unknown = Object.getOwnPropertyDescriptor(overrides, key)?.value
+        if (typeof value === "string" && value.trim() !== "") {
+          labels[key] = value
+        }
+      }
+      return labels
+    }
+  } catch {
+    return englishCopyMessages
+  }
+
+  return englishCopyMessages
+}
 
 export const writeClipboard = (value: string): Promise<void> => {
   if (!navigator.clipboard) {
@@ -15,6 +57,9 @@ export const writeClipboard = (value: string): Promise<void> => {
 
 /** A plain code fence needs one native button. The readable source is already in the document. */
 export const enableCopyControls = (container: ParentNode) => {
+  const labels = readCopyMessages(container)
+  const feedback = copyFeedback(labels)
+
   container.querySelectorAll<HTMLElement>("[data-stato-copy]").forEach((host) => {
     if (host.firstElementChild !== null) {
       return
@@ -26,13 +71,13 @@ export const enableCopyControls = (container: ParentNode) => {
 
     control.className = "stato-copy-control"
     button.type = "button"
-    button.setAttribute("aria-label", "Copy code")
+    button.setAttribute("aria-label", labels.copyCode)
     status.setAttribute("role", "status")
     status.setAttribute("aria-live", "polite")
 
-    const show = (state: keyof typeof copyFeedback) => {
-      button.textContent = copyFeedback[state].label
-      status.textContent = copyFeedback[state].announcement
+    const show = (state: keyof typeof feedback) => {
+      button.textContent = feedback[state].label
+      status.textContent = feedback[state].announcement
     }
 
     show("idle")
@@ -57,6 +102,8 @@ export const enableCopyControls = (container: ParentNode) => {
 
 /** Leave the Markdown link usable when scripts or clipboard access are unavailable. */
 export const enableMarkdownCopy = (container: ParentNode) => {
+  const labels = readCopyMessages(container)
+
   container.querySelectorAll<HTMLElement>("[data-stato-copy-markdown]").forEach((host) => {
     const link = host.querySelector<HTMLAnchorElement>('a[type="text/markdown"]')
 
@@ -70,7 +117,7 @@ export const enableMarkdownCopy = (container: ParentNode) => {
 
     control.className = "stato-copy-control"
     button.type = "button"
-    button.textContent = "Copy Markdown"
+    button.textContent = labels.copyMarkdown
     status.setAttribute("role", "status")
 
     button.addEventListener("click", async () => {
@@ -108,9 +155,9 @@ export const enableMarkdownCopy = (container: ParentNode) => {
           await writeClipboard(await markdown)
         }
 
-        status.textContent = "Markdown copied."
+        status.textContent = labels.markdownCopied
       } catch {
-        status.textContent = "Copy failed. Open View Markdown to copy the text manually."
+        status.textContent = labels.markdownCopyFailed
       } finally {
         button.disabled = false
       }

@@ -37,6 +37,7 @@
   },
   "dependencies": {
     "@stato/core": "workspace:*",
+    "@stato/search": "workspace:*",
     "@stato/vite": "workspace:*",
     "effect": "catalog:",
     "@effect/platform-node": "catalog:",

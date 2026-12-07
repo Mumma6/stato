@@ -1,11 +1,11 @@
+import { Array, HashSet, Option, Schema } from "effect"
+import { publicationOrder } from "./ContractImpactTrace.js"
 import {
   type DeclarationCatalog,
   type DeclarationRecord,
   declarationRowKey,
   GuideDeclarationEdge,
-} from "@stato/core/declaration-catalog"
-import { Array, HashSet, Option, Schema } from "effect"
-import { publicationOrder } from "./ContractImpactTrace.js"
+} from "./DeclarationCatalog.js"
 
 type Catalog = typeof DeclarationCatalog.Type
 const Diagnostic = Schema.Struct({

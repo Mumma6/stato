@@ -1,4 +1,5 @@
 import type { HttpApiWireReading } from "@stato/core"
+import { englishReferenceMessages, type ReferenceMessages, readerMessage } from "@stato/core"
 import { Array } from "effect"
 import type { Html } from "effect/ui/html"
 
@@ -7,6 +8,7 @@ export const HttpApiWireView = <M>(
   schema: { readonly schema: string; readonly reading?: HttpApiWireReading },
   label: string,
   href: (target: string) => string | undefined,
+  labels: ReferenceMessages = englishReferenceMessages,
 ) => {
   const raw = html.pre
     .attrs({ tabindex: "0", role: "group", "aria-label": label })
@@ -30,7 +32,7 @@ export const HttpApiWireView = <M>(
           return html.div.children(
             html.dt.children(html.code(field.name)),
             html.dd.children(
-              html.span.children(field.required ? "Required" : "Optional"),
+              html.span.children(field.required ? labels.required : labels.optional),
               " · ",
               typeLabel(field.type),
               field.description && html.p(field.description),
@@ -38,6 +40,6 @@ export const HttpApiWireView = <M>(
           )
         }),
       ),
-    html.details.children(html.summary(`View JSON · ${label}`), raw),
+    html.details.children(html.summary(readerMessage(labels.viewWireJson, "name", label)), raw),
   )
 }

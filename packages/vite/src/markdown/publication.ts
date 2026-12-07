@@ -3,14 +3,21 @@ import {
   type Document,
   type DocumentIndex,
   declarationCoverageNote,
+  type EditionOptions,
+  editionDescriptorFilename,
+  englishEnhancementMessages,
+  englishReferenceMessages,
   inventoryFilename,
   type StatoConfig,
 } from "@stato/core"
+
+import type { SearchArtifact } from "@stato/search"
 import type { PageBody } from "@stato/ui"
 import { Array, HashMap, HashSet, Match, Option } from "effect"
 import type { List, RootContent } from "mdast"
 import { gfmToMarkdown } from "mdast-util-gfm"
 import { toMarkdown } from "mdast-util-to-markdown"
+import type { publishDeclarationDiscovery } from "../DeclarationDiscovery.js"
 import { authoredBlocks } from "./authored.js"
 import { heading, line, link, paragraph, text } from "./nodes.js"
 import { httpBlocks, rpcBlocks, schemaBlocks } from "./references.js"
@@ -28,20 +35,23 @@ export const pageMarkdown = (
   body: PageBody,
   afterArticle?: StatoConfig["site"]["afterArticle"],
   declarationUses?: DeclarationUses,
+  editionLink?: { readonly label: string; readonly href: string },
+  labels = englishReferenceMessages,
+  enhancements = englishEnhancementMessages,
 ) => {
   const content = Match.value(body).pipe(
     Match.tagsExhaustive({
       MarkdownBody: (body) => {
-        return authoredBlocks(document, body.document, body.embeddings ?? [])
+        return authoredBlocks(document, body.document, body.embeddings ?? [], labels, enhancements)
       },
       SchemaReferenceBody: (body) => {
-        return schemaBlocks(body.reference, document)
+        return schemaBlocks(body.reference, document, false, false, labels)
       },
       HttpApiBody: (body) => {
-        return httpBlocks(body.content, document)
+        return httpBlocks(body.content, document, labels)
       },
       RpcBody: (body) => {
-        return rpcBlocks(body.content, document)
+        return rpcBlocks(body.content, document, labels)
       },
     }),
   )
@@ -52,15 +62,22 @@ export const pageMarkdown = (
     ...(document.metadata.description ? [paragraph(document.metadata.description)] : []),
     ...(sources
       ? [
-          line(text("Definition: "), link(sources.definition.label, sources.definition.url)),
-          line(text("Selected in: "), link(sources.selection.label, sources.selection.url)),
+          line(
+            text(`${labels.definition}: `),
+            link(sources.definition.label, sources.definition.url),
+          ),
+          line(
+            text(`${labels.selectedIn}: `),
+            link(sources.selection.label, sources.selection.url),
+          ),
         ]
       : []),
     ...content,
+    ...(editionLink === undefined ? [] : [line(link(editionLink.label, editionLink.href))]),
     ...(declarationUses === undefined
       ? []
       : [
-          heading(2, "Used by"),
+          heading(2, labels.usedBy),
           paragraph(declarationCoverageNote(declarationUses.unresolved)),
           ...Array.flatMap(
             declarationUses.groups,
@@ -197,6 +214,9 @@ export const siteInformation = (
   base: string,
   markdown: boolean,
   declarationCatalog?: string,
+  declarationDiscovery?: NonNullable<ReturnType<typeof publishDeclarationDiscovery>>["descriptor"],
+  edition?: EditionOptions,
+  search?: SearchArtifact,
 ) => {
   return {
     version: 1,
@@ -208,6 +228,11 @@ export const siteInformation = (
     ...(declarationCatalog === undefined
       ? {}
       : { declarationCatalog: `${base}${declarationCatalog}` }),
+    ...(declarationDiscovery === undefined ? {} : { declarationDiscovery }),
+    ...(search === undefined ? {} : { search }),
+    ...(edition === undefined
+      ? {}
+      : { edition, editionDescriptor: `${base}${editionDescriptorFilename}` }),
     entryPoints: Array.flatMap(index.entryPoints, ({ title, route }) => {
       const document = Option.getOrUndefined(HashMap.get(index.byRoute, route))
 

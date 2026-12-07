@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest"
+import { englishEnhancementMessages } from "@stato/core"
 import { Effect, Ref, Schema } from "effect"
 import { TestClock } from "effect/testing"
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing"
@@ -21,23 +22,30 @@ it.effect(
         enabled: Schema.Boolean,
         details: Schema.optionalKey(Schema.Struct({ city: Schema.String })),
       })
-      const play = yield* HtmlPlay.make(makeSchemaExplorerComponent(schemaExplorer(schema)), {
-        title: "Create user",
-      })
+      const play = yield* HtmlPlay.make(
+        makeSchemaExplorerComponent(schemaExplorer(schema), {
+          ...englishEnhancementMessages,
+          validateInput: "Kontrollera",
+          schemaValid: "Giltig indata.",
+        }),
+        {
+          title: "Create user",
+        },
+      )
       assert.strictEqual(predicate.mock.calls.length, 0)
       yield* play.click(HtmlLocator.role("button", { name: "Try this schema" }))
       assert.strictEqual(predicate.mock.calls.length, 0)
       yield* play.expect(Locator.text("The display name.")).toExist()
       yield* play.type(HtmlLocator.label("name"), "a")
-      yield* play.click(HtmlLocator.role("button", { name: "Validate input" }))
+      yield* play.click(HtmlLocator.role("button", { name: "Kontrollera" }))
       yield* play.expect(HtmlLocator.role("status")).toHaveAttribute("data-status", "invalid")
       yield* play.expect(HtmlLocator.label("name")).toHaveAttribute("aria-invalid", "true")
       yield* play.type(HtmlLocator.label("name"), "Alice")
       yield* play.click(HtmlLocator.role("checkbox", { name: "enabled" }))
       yield* play.click(HtmlLocator.role("checkbox", { name: "Include details" }))
       yield* play.type(HtmlLocator.label("details.city"), "Stockholm")
-      yield* play.click(HtmlLocator.role("button", { name: "Validate input" }))
-      yield* play.expect(HtmlLocator.role("status")).toHaveText("Valid input.")
+      yield* play.click(HtmlLocator.role("button", { name: "Kontrollera" }))
+      yield* play.expect(HtmlLocator.role("status")).toHaveText("Giltig indata.")
       yield* play.click(HtmlLocator.role("button", { name: "Reset" }))
       yield* play.expect(HtmlLocator.label("name")).toHaveValue("")
     }).pipe(Effect.provide(TestHost.layer()))

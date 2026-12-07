@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url"
 import { assert, expect, it } from "@effect/vitest"
 import { Array, Effect, Option } from "effect"
 import { build, createServer, preview } from "vite"
+import { composeEditions } from "../src/EditionComposition.js"
 import { compileSite, stato } from "../src/index.js"
 import { fixture, testLayer, windowFor } from "./fixtures.js"
 
@@ -424,4 +425,284 @@ it.effect(
     }).pipe(Effect.provide(testLayer))
   },
   { timeout: 30000 },
+)
+
+it.effect(
+  "offers same-release language destinations and distinguishes translation gaps",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* fixture("stato-language-editions-")
+      const createEdition = Effect.fnUntraced(function* (
+        release: string,
+        locale: string,
+        pages: ReadonlyArray<readonly [string, string, string, string?]>,
+      ) {
+        const base = `/manual/v${release}/${locale}/`
+        const project = join(root, release, locale)
+        yield* fileSystem.makeDirectory(join(project, "content"), { recursive: true })
+        const config = {
+          site: { title: "Manual" },
+          base,
+          search: false,
+          enhanceContent: false,
+          edition: { package: "@test/manual", release, locale, lifecycle: "supported" },
+        }
+        yield* fileSystem.writeFileString(
+          join(project, "stato.config.ts"),
+          `export default ${JSON.stringify(config)}`,
+        )
+        yield* Effect.forEach(pages, ([route, title, guideKey, evidence]) => {
+          return fileSystem.writeFileString(
+            join(project, "content", `${route}.md`),
+            `---\ntitle: ${title}\nguideKey: ${guideKey}\n${evidence ?? ""}---\n\nGuide text.\n`,
+          )
+        })
+        yield* Effect.tryPromise(() => {
+          return build({ root: project, configFile: false, logLevel: "silent", plugins: [stato()] })
+        })
+        return join(project, "dist")
+      })
+
+      const v1 = yield* createEdition("1", "en", [["start", "Start", "start"]])
+      const v2 = yield* createEdition("2", "en", [
+        ["start", "Start", "start", "sourceRevision: start-2026-02\n"],
+        ["install", "Install", "install", "sourceRevision: install-2026-02\n"],
+        ["deploy", "Deploy", "deploy"],
+      ])
+      const sv = yield* createEdition("2", "sv", [
+        [
+          "kom-igang",
+          "Kom igång",
+          "start",
+          "translatedFromLocale: en\ntranslatedFromRevision: start-2026-02\n",
+        ],
+        [
+          "installera",
+          "Installera",
+          "install",
+          "translatedFromLocale: en\ntranslatedFromRevision: install-2026-01\n",
+        ],
+        ["publicera", "Publicera", "unrelated"],
+      ])
+      const output = join(root, "composed")
+      yield* composeEditions(output, [v1, v2, sv], "/manual/v2/en/")
+      const html = yield* fileSystem.readFileString(join(output, "editions/index.html"))
+      const { document } = yield* windowFor(html)
+      const destinations = Array.map(
+        Array.fromIterable(document.querySelectorAll("li[data-language-state]")),
+        (item) => {
+          return [
+            item.getAttribute("data-language-state"),
+            item.querySelector("a")?.getAttribute("href"),
+          ]
+        },
+      )
+      expect(destinations).toEqual(
+        expect.arrayContaining([
+          ["edition-unavailable", "/manual/v1/en/start/"],
+          ["translated", "/manual/v2/sv/kom-igang/"],
+          ["stale", "/manual/v2/sv/installera/"],
+          ["missing", "/manual/v2/en/deploy/"],
+          ["translated", "/manual/v2/en/start/"],
+          ["missing", "/manual/v2/sv/publicera/"],
+        ]),
+      )
+      assert.equal(destinations.length, 7)
+      for (const [state, href] of destinations) {
+        assert.isString(href)
+        const release = href?.split("/")[2]
+        assert.isTrue(state === "edition-unavailable" ? release === "v1" : release === "v2")
+        const file = join(output, href?.slice(1) ?? "", "index.html")
+        assert.isTrue(yield* fileSystem.exists(file))
+      }
+      const original = yield* fileSystem.readFileString(join(v1, "start/index.html"))
+      assert.equal(
+        yield* fileSystem.readFileString(join(output, "manual/v1/en/start/index.html")),
+        original,
+      )
+    }).pipe(Effect.provide(testLayer))
+  },
+  { timeout: 30000 },
+)
+
+it.effect(
+  "uses the selected mounted section for the sidebar, breadcrumbs and reading order",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* fixture("stato-section-navigation-")
+      const docs = join(root, "docs")
+      yield* fileSystem.makeDirectory(join(docs, "content"), { recursive: true })
+      const sections = [
+        { id: "sdk", title: "SDK", root: "/sdk/" },
+        { id: "ops", title: "Operations", root: "/ops/" },
+      ]
+      const config = {
+        site: { title: "Workspace manual" },
+        base: "/manual/v3/",
+        edition: { package: "@test/manual", release: "3.0.0", locale: "en", lifecycle: "current" },
+        search: false,
+        enhanceContent: false,
+        navigation: { directoryMetadata: "nav.json" },
+        shortcuts: [{ title: "About the manual", target: "/" }],
+        contentMounts: ["sdk", "ops"].map((id) => {
+          return { package: id, directory: `../${id}`, route: `/${id}/` }
+        }),
+        navigationSections: sections,
+      }
+      const configure = (options: object = config) => {
+        return fileSystem.writeFileString(
+          join(docs, "stato.config.ts"),
+          `export default ${JSON.stringify(options)}`,
+        )
+      }
+      yield* configure()
+      yield* fileSystem.writeFileString(
+        join(docs, "content/index.md"),
+        "---\ntitle: Manual introduction\n---\n\nRead the manual.\n",
+      )
+      for (const [id, label] of [
+        ["sdk", "SDK"],
+        ["ops", "Operations"],
+      ] as const) {
+        const guides = join(root, id)
+        yield* fileSystem.makeDirectory(guides)
+        yield* fileSystem.writeFileString(
+          join(guides, "nav.json"),
+          JSON.stringify({ title: label, collapsed: true, items: ["first", "last"] }),
+        )
+        for (const [file, title] of [
+          ["index", label],
+          ["first", `${label} first`],
+          ["last", `${label} last`],
+        ] as const) {
+          const link = id === "sdk" && file === "last" ? "\n[Operations overview](/ops/)" : ""
+          yield* fileSystem.writeFileString(
+            join(guides, `${file}.md`),
+            `---\ntitle: ${title}\n---\n${link}\n`,
+          )
+        }
+      }
+
+      const read = yield* compileSite(docs)
+      const page = (file: string) => {
+        return windowFor(
+          read.assets.find((asset) => {
+            return asset.fileName === file
+          })?.html ?? "",
+        )
+      }
+      const { document: sdk } = yield* page("sdk/last/index.html")
+      const { document: operations } = yield* page("ops/index.html")
+      const { document: introduction } = yield* page("index.html")
+      const scopes = 'nav[aria-label="Documentation sections"]'
+      const pages = 'nav[aria-label="Documentation pages"]'
+      assert.equal(sdk.querySelector(`${scopes} [aria-current="true"]`)?.textContent, "SDK")
+      assert.equal(
+        sdk.querySelector(`${scopes} a[href="/manual/v3/ops/"]`)?.textContent,
+        "Operations",
+      )
+      assert.equal(sdk.querySelector(`${pages} a[aria-current="page"]`)?.textContent, "SDK last")
+      assert.isNotNull(sdk.querySelector(`${pages} details[open]`))
+      assert.notInclude(sdk.querySelector(pages)?.textContent ?? "", "Operations")
+      assert.equal(
+        sdk.querySelector('nav[aria-label="Breadcrumbs"] a')?.getAttribute("href"),
+        "/manual/v3/sdk/",
+      )
+      assert.equal(
+        sdk.querySelector('a[rel="prev"]')?.getAttribute("href"),
+        "/manual/v3/sdk/first/",
+      )
+      assert.isNull(sdk.querySelector('a[rel="next"]'))
+      assert.isNotNull(sdk.querySelector('article a[href="/manual/v3/ops/"]'))
+      assert.equal(
+        operations.querySelector(`${scopes} [aria-current="true"]`)?.textContent,
+        "Operations",
+      )
+      assert.notInclude(operations.querySelector(pages)?.textContent ?? "", "SDK")
+      assert.equal(
+        operations.querySelector('a[rel="next"]')?.getAttribute("href"),
+        "/manual/v3/ops/first/",
+      )
+      assert.isNull(operations.querySelector('a[rel="prev"]'))
+      assert.isNull(introduction.querySelector(`${scopes} [aria-current]`))
+      assert.equal(
+        introduction.querySelector('nav[aria-label="Shortcuts"] a')?.getAttribute("href"),
+        "/manual/v3/",
+      )
+
+      yield* configure({
+        ...config,
+        navigationSections: [...sections, { id: "again", title: "Repeated root", root: "/sdk/" }],
+      })
+      assert.include((yield* Effect.flip(compileSite(docs))).message, "only one section")
+      yield* configure({
+        ...config,
+        navigation: { ...config.navigation, items: [{ directory: "sdk" }, { directory: "sdk" }] },
+      })
+      assert.include(
+        (yield* Effect.flip(compileSite(docs))).message,
+        "already selected in navigation",
+      )
+    }).pipe(Effect.provide(testLayer))
+  },
+  { timeout: 20000 },
+)
+
+it.effect(
+  "bounds the active sidebar and publishes the complete script-free navigation tree",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* fixture("stato-navigation-directory-")
+      yield* fileSystem.writeFileString(
+        join(root, "stato.config.ts"),
+        'export default {site:{title:"Manual"},base:"/manual/v3/",enhanceContent:false,search:false}',
+      )
+
+      for (const section of ["first", "middle", "last"]) {
+        const folder = join(root, "content", section)
+        yield* fileSystem.makeDirectory(folder, { recursive: true })
+        for (const page of Array.range(1, 34)) {
+          yield* fileSystem.writeFileString(
+            join(folder, `guide-${page}.md`),
+            `---\ntitle: ${section} guide ${page}\n---\n\n## Example\n\nShort guide.`,
+          )
+        }
+      }
+
+      const compiled = yield* compileSite(root)
+      const directory = compiled.assets.find(({ fileName }) => {
+        return fileName === "_stato-nav/index.html"
+      })
+      const article = compiled.assets.find(({ fileName }) => {
+        return fileName === "middle/guide-20/index.html"
+      })
+      assert.isDefined(directory)
+      assert.isDefined(article)
+
+      const { document } = yield* windowFor(article?.html ?? "")
+      const sidebar = document.querySelector("#sidebar")
+      assert.equal(sidebar?.querySelector("details[open] > summary")?.textContent, "middle")
+      assert.equal(
+        sidebar?.querySelector('a[aria-current="page"]')?.getAttribute("href"),
+        "/manual/v3/middle/guide-20/",
+      )
+      assert.isAtMost(sidebar?.querySelectorAll("a").length ?? 0, 13)
+      assert.isNotNull(sidebar?.querySelector('a[href="/manual/v3/_stato-nav/"]'))
+
+      const directoryWindow = yield* windowFor(directory?.html ?? "")
+      const links = directoryWindow.document.querySelectorAll("nav a")
+      assert.lengthOf(links, 102)
+      for (const section of ["first", "middle", "last"]) {
+        assert.isNotNull(
+          directoryWindow.document.querySelector(`a[href="/manual/v3/${section}/guide-34/"]`),
+        )
+      }
+      assert.isNull(directoryWindow.document.querySelector("script"))
+
+      yield* fileSystem.makeDirectory(join(root, "public/_stato-nav"), { recursive: true })
+      yield* fileSystem.writeFileString(join(root, "public/_stato-nav/existing.txt"), "existing")
+      assert.include((yield* Effect.flip(compileSite(root))).message, "reserved")
+    }).pipe(Effect.provide(testLayer))
+  },
+  { timeout: 20000 },
 )

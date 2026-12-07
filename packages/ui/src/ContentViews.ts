@@ -1,4 +1,5 @@
 import type { Document } from "@stato/core"
+import { englishEnhancementMessages, englishReferenceMessages } from "@stato/core"
 import { Array, Option, Schema } from "effect"
 import type { View } from "effect/ui"
 import { type Html, Markdown } from "effect/ui/html"
@@ -28,6 +29,8 @@ export const contentViews = <Message>(
   document: Document,
   highlights: ReadonlyArray<CodeHighlight>,
   embeddings: ReadonlyArray<EmbeddedSchema>,
+  labels = englishReferenceMessages,
+  enhancements = englishEnhancementMessages,
 ) => {
   const tabGroups = Array.filter(contentIslands(body.blocks), (island) => {
     return island.name === "Tabs"
@@ -60,6 +63,8 @@ export const contentViews = <Message>(
             document: embedded.document,
             reference: embedded.reference,
             embedded: true,
+            labels,
+            enhancements,
           }),
           attributes.explore === "true" &&
             html.div
@@ -70,7 +75,7 @@ export const contentViews = <Message>(
               .children(
                 html.p
                   .class("stato-reference-note")
-                  .children("Interactive validation requires JavaScript and content enhancement."),
+                  .children(enhancements.schemaInteractiveFallback),
               ),
         )
     },
@@ -84,7 +89,11 @@ export const contentViews = <Message>(
             .class("stato-callout-title")
             .children(
               attributes.title ??
-                (tone === "tip" ? "Tip" : tone === "warning" ? "Warning" : "Note"),
+                (tone === "tip"
+                  ? enhancements.calloutTip
+                  : tone === "warning"
+                    ? enhancements.calloutWarning
+                    : enhancements.calloutNote),
             ),
           content,
         )
@@ -103,7 +112,7 @@ export const contentViews = <Message>(
     FileTree: (html, attributes, content) => {
       return html.ul
         .class("stato-file-tree")
-        .attr("aria-label", attributes.label ?? "File tree")
+        .attr("aria-label", attributes.label ?? enhancements.fileTree)
         .children(content)
     },
     TreeDirectory: (html, attributes, content) => {
@@ -125,7 +134,7 @@ export const contentViews = <Message>(
       const node = Option.getOrThrow(Array.get(tabGroups, occurrence))
       const properties = {
         embeddings,
-        label: attributes.label ?? "Examples",
+        label: attributes.label ?? enhancements.tabs,
         highlights,
         panels: Array.map(
           Array.filter(node.blocks, (block) => {

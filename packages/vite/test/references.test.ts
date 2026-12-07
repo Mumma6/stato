@@ -2,6 +2,8 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { assert, expect, it } from "@effect/vitest"
 import { DeclarationCatalog } from "@stato/core/declaration-catalog"
+import { compareDeclarationSnapshots } from "@stato/core/declaration-comparison"
+import { createSearchIndex, searchDocuments } from "@stato/search"
 import { Array, Data, Effect, Option, Schema } from "effect"
 import { build, createServer } from "vite"
 import { compileSite, stato } from "../src/index.js"
@@ -420,4 +422,115 @@ export default {schemas:[
     }).pipe(Effect.provide(testLayer))
   },
   20000,
+)
+
+it.effect(
+  "publishes only the approved Effect CLI command facts",
+  () => {
+    return Effect.gen(function* () {
+      const { root, fileSystem } = yield* fixture("stato-cli-reference-")
+      const cli = fileURLToPath(import.meta.resolve("effect/cli"))
+      yield* fileSystem.makeDirectory(join(root, "content"))
+      yield* fileSystem.writeFileString(join(root, "package.json"), '{"type":"module"}')
+      yield* fileSystem.writeFileString(
+        join(root, "content/index.md"),
+        "---\ntitle: Manual\n---\n\n[CLI reference](@ref/cli:Tools#cli-tools--dev--flag-port)",
+      )
+      const setup = (kind: "Int" | "String", release: string) => {
+        return Effect.all([
+          fileSystem.writeFileString(
+            join(root, "stato.config.ts"),
+            `export default {site:{title:"Manual"},base:"/manual/",enhanceContent:false,references:"references.ts",declarationCatalog:{package:"@example/tools",release:"${release}"}};`,
+          ),
+          fileSystem.writeFileString(
+            join(root, "references.ts"),
+            `import {Effect,Redacted} from ${JSON.stringify(effectPath)};
+import {Command,Flag,GlobalFlag} from ${JSON.stringify(cli)};
+const defaults=Effect.die("DYNAMIC_MUST_NOT_RUN");
+const handler=()=>Effect.die("HANDLER_MUST_NOT_RUN");
+const dev=Command.make("dev",{
+port:Flag.${kind}("port").pipe(Flag.withAlias("p"),Flag.withDescription("Bind to the local port")),
+hidden:Flag.String("internal-marker").pipe(Flag.withHidden,Flag.withDescription("private-hidden-description")),
+dynamic:Flag.String("dynamic").pipe(Flag.withDefault(defaults),Flag.withOptionalValue("SECRET-BARE-VALUE")),
+token:Flag.Redacted("token").pipe(Flag.withDefault(Redacted.make("SECRET-DEFAULT-VALUE")))
+},handler).pipe(Command.withAlias("d"));
+const check=Command.make("check",{});
+const admin=Command.make("unknown-private-command",{}).pipe(Command.unlisted,Command.withSubcommands([Command.make("private-descendant",{})]));
+const command=Command.make("tools").pipe(
+Command.withSharedFlags({workspace:Flag.String("workspace").pipe(Flag.optional)}),
+Command.withGlobalFlags([GlobalFlag.Setting("trace")({flag:Flag.Boolean("trace").pipe(Flag.withDefault(false))})]),
+Command.withSubcommands([dev,check,admin]));
+export default {clis:[{name:"Tools",title:"Tools CLI",route:"/reference/tools/",command,referenceSources:{definition:{label:"Definition",url:"https://example.test/definition"},selection:{label:"Selection",url:"https://example.test/selection"}}}]};`,
+          ),
+        ])
+      }
+      const resource = (site: Effect.Success<ReturnType<typeof compileSite>>, fileName: string) => {
+        return Option.getOrThrow(
+          Array.findFirst(site.resources, (asset) => {
+            return asset.fileName === fileName
+          }),
+        ).content
+      }
+      const catalog = (site: Effect.Success<ReturnType<typeof compileSite>>) => {
+        return Schema.decodeUnknownSync(Schema.fromJsonString(DeclarationCatalog))(
+          resource(site, "stato-declarations.json"),
+        )
+      }
+
+      yield* setup("Int", "1.0.0")
+      const baseline = yield* compileSite(root)
+      const published = catalog(baseline)
+      const article = Option.getOrThrow(
+        Array.findFirst(baseline.assets, (asset) => {
+          return asset.fileName === "reference/tools/index.html"
+        }),
+      ).html
+      const markdown = resource(baseline, "reference/tools/index.md")
+      const search = createSearchIndex(baseline.index, "/manual/")
+      const window = yield* windowFor(article)
+      assert.isNotNull(window.document.getElementById("cli-tools--dev--flag-port"))
+      assert.include(markdown, "Bind to the local port")
+      assert.include(markdown, "Dynamic default")
+      assert.include(markdown, "https://example.test/definition")
+      assert.include(article, "https://example.test/selection")
+      const searchResults = searchDocuments(search, "port")
+      assert.isTrue(
+        Array.some(searchResults, ({ url }) => {
+          return url === "/manual/reference/tools/#cli-tools--dev--flag-port"
+        }),
+        JSON.stringify(searchResults),
+      )
+      const serialized = JSON.stringify([article, markdown, published, search])
+      for (const suppressed of [
+        "internal-marker",
+        "private-hidden-description",
+        "unknown-private-command",
+        "private-descendant",
+        "SECRET-BARE-VALUE",
+        "SECRET-DEFAULT-VALUE",
+      ]) {
+        assert.notInclude(serialized, suppressed)
+      }
+      const workspace = published.records.filter(({ key }) => {
+        return key.path.at(-1)?.key === "inherited:workspace"
+      })
+      assert.lengthOf(workspace, 1)
+      assert.lengthOf(workspace[0]?.facts ?? [], 2)
+      assert.include(markdown, "Aliases -p")
+
+      yield* setup("String", "1.1.0")
+      const next = yield* compileSite(root)
+      const changes = yield* compareDeclarationSnapshots(published, catalog(next), "@example/tools")
+      expect(changes.changes).toContainEqual(
+        expect.objectContaining({
+          kind: "changed",
+          contract: "changed",
+          after: expect.objectContaining({
+            citation: { route: "/manual/reference/tools/", fragment: "cli-tools--dev--flag-port" },
+          }),
+        }),
+      )
+    }).pipe(Effect.provide(testLayer))
+  },
+  { timeout: 30_000 },
 )

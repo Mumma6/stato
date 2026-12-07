@@ -1,4 +1,4 @@
-import { Document, ReferenceContent } from "@stato/core"
+import { Document, EnhancementMessages, ReferenceContent, ReferenceMessages } from "@stato/core"
 import { Schema } from "effect"
 import { Markdown } from "effect/ui/html"
 
@@ -53,6 +53,8 @@ export class ContentPanel extends Schema.Class<ContentPanel>("ContentPanel")({
 }) {}
 
 export const ContentTabsProperties = Schema.Struct({
+  referenceLabels: Schema.optionalKey(ReferenceMessages),
+  enhancementLabels: Schema.optionalKey(EnhancementMessages),
   embeddings: Schema.optionalKey(Schema.Array(EmbeddedSchema)),
   label: Schema.String,
   panels: Schema.Array(ContentPanel),

@@ -1,6 +1,9 @@
 import { Console, Effect, Option, Schema } from "effect"
 import { Argument, Command, Flag } from "effect/cli"
 import { makeCheckCommand } from "./CheckCommand.js"
+import { contractCommand } from "./ContractCommand.js"
+import { discoveryCommand } from "./DiscoveryCommand.js"
+import { editionCommand, editionUpdateCommand } from "./EditionCommand.js"
 import { registryPackageName } from "./InstalledPackage.js"
 import { migrationCommand } from "./MigrationCommand.js"
 import { ProjectInitializer } from "./ProjectInitializer.js"
@@ -88,6 +91,10 @@ export const commandForPackage = (packageName: "@stato/cli" | typeof registryPac
       build,
       preview,
       makeCheckCommand(root),
+      contractCommand,
+      discoveryCommand,
+      editionCommand,
+      editionUpdateCommand,
       urlCheck,
       migrationCommand,
     ]),

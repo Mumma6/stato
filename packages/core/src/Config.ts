@@ -1,8 +1,11 @@
 import { Array, Effect, Option, Record, Schema } from "effect"
+import { EditionOptions } from "./Edition.js"
 import { ExampleVerification } from "./ExampleVerification.js"
 import { ExternalHttpUrl } from "./ExternalHttpUrl.js"
 import { NavigationConfig, NavigationTarget } from "./NavigationConfig.js"
+import { NavigationSectionSelection } from "./NavigationSections.js"
 import { PageMetadata, SocialImage } from "./PageMetadata.js"
+import { ReaderMessageOptions, resolveReaderMessages } from "./ReaderMessages.js"
 import { ReferenceSources } from "./ReferenceSources.js"
 
 const NonEmpty = Schema.Trim.check(Schema.isNonEmpty())
@@ -116,6 +119,9 @@ export const StatoConfig = Schema.Struct({
   }),
   verification: Schema.optionalKey(ExampleVerification),
   navigation: Schema.optionalKey(NavigationConfig),
+  navigationSections: Schema.optionalKey(
+    Schema.Array(NavigationSectionSelection).check(Schema.isMinLength(1)),
+  ),
   shortcuts: Schema.optionalKey(Schema.Array(HeaderShortcut)),
   entryPoints: Schema.optionalKey(Schema.Array(HeaderShortcut)),
   navigationTitles: Schema.optionalKey(
@@ -134,6 +140,9 @@ export const StatoConfig = Schema.Struct({
   styles: Schema.optionalKey(Schema.Array(NonEmpty)),
   contentDir: Schema.optionalKey(NonEmpty),
   declarationCatalog: Schema.optionalKey(DeclarationCatalogOptions),
+  edition: Schema.optionalKey(EditionOptions),
+  editionAlternates: Schema.optionalKey(Schema.Array(NonEmpty).check(Schema.isMinLength(2))),
+  readerMessages: Schema.optionalKey(ReaderMessageOptions),
   guideSource: Schema.optionalKey(GuideSource),
   contentMounts: Schema.optionalKey(
     Schema.Array(
@@ -158,7 +167,20 @@ export const StatoConfig = Schema.Struct({
   schemaExplorer: Schema.optionalKey(NonEmpty),
   httpApiExplorer: Schema.optionalKey(NonEmpty),
   base: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^\/(?:[A-Za-z0-9_-]+\/)*$/))),
-})
+}).check(
+  Schema.makeFilter(
+    ({ edition, declarationCatalog }) => {
+      return (
+        edition === undefined ||
+        declarationCatalog === undefined ||
+        (edition.package === declarationCatalog.package &&
+          (declarationCatalog.release === undefined ||
+            edition.release === declarationCatalog.release))
+      )
+    },
+    { expected: "edition and declarationCatalog to describe the same package and release" },
+  ),
+)
 
 export type StatoConfig = typeof StatoConfig.Type
 
@@ -179,6 +201,7 @@ export const decodeConfig = Effect.fn("stato.decodeConfig")((input: unknown) => 
         styles: config.styles ?? [],
         navigationTitles: config.navigationTitles ?? {},
         navigation: config.navigation,
+        navigationSections: config.navigationSections,
         shortcuts: config.shortcuts ?? [],
         entryPoints: config.entryPoints ?? [],
         markdownOutput: config.markdownOutput ?? true,
@@ -186,7 +209,16 @@ export const decodeConfig = Effect.fn("stato.decodeConfig")((input: unknown) => 
         enhanceContent: config.enhanceContent ?? true,
         themePicker: (config.enhanceContent ?? true) && (config.themePicker ?? false),
         contentDir: config.contentDir ?? "content",
-        declarationCatalog: config.declarationCatalog,
+        declarationCatalog:
+          config.edition === undefined
+            ? config.declarationCatalog
+            : { package: config.edition.package, release: config.edition.release },
+        edition: config.edition,
+        editionAlternates: config.editionAlternates,
+        readerMessages:
+          config.readerMessages === undefined
+            ? undefined
+            : resolveReaderMessages(config.readerMessages),
         guideSource: config.guideSource,
         contentMounts: config.contentMounts ?? [],
         base: config.base ?? "/",

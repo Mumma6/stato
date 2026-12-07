@@ -63,6 +63,7 @@ export const HttpApiOperation = Schema.Struct({
 })
 
 export const HttpApiContent = Schema.Struct({
+  imported: Schema.optionalKey(Schema.Literal(true)),
   version: Schema.String,
   description: Schema.String,
   download: Schema.String,

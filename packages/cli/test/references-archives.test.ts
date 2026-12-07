@@ -139,7 +139,22 @@ it.live(
 
       assert.include(home, 'href="/manual/reference/profile/"')
       assert.include(search, "People RPC")
-      assert.include(search, "displayAlias")
+      assert.notInclude(search, "displayAlias")
+      const searchAssets = path.join(root, "dist/_stato-search")
+      const searchFiles = yield* fileSystem.readDirectory(searchAssets, { recursive: true })
+      const searchShards = yield* Effect.forEach(
+        searchFiles.filter((file) => {
+          return /shard-[0-9]+\.json$/u.test(file)
+        }),
+        (file) => {
+          return fileSystem.readFileString(path.join(searchAssets, file))
+        },
+      )
+      assert.isTrue(
+        searchShards.some((shard) => {
+          return shard.includes("displayAlias")
+        }),
+      )
       assert.include(reference, "Linked from")
       assert.include(reference, "People guide")
       assert.notInclude(reference, "<script")
