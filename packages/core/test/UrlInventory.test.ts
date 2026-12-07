@@ -1,6 +1,6 @@
 import { assert, it } from "@effect/vitest"
-import { compareDeclarationSnapshots } from "@stato/core/declaration-comparison"
 import { Effect, HashMap, Schema } from "effect"
+import { compareDeclarationSnapshots } from "../src/DeclarationComparison.js"
 import {
   buildDocumentIndex,
   compareUrlInventories,
