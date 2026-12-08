@@ -37,6 +37,6 @@ pnpm --filter @stato/ui test
 pnpm dev
 ```
 
-Tests use native Scene/Play and SSR/hydration utilities. Inspect named controls, keyboard behavior and script-free reading after UI changes. The effect/ui APIs in the pinned Effect 4.2.0 package are marked unstable; use the pinned upstream guide and verify static rendering, browser hydration and keyboard interaction when upgrading.
+Tests use native Scene/Play and SSR/hydration utilities. Inspect named controls, keyboard behavior and script-free reading after UI changes. The effect/ui APIs in the pinned Effect 4.2.1 package are marked unstable; use the pinned upstream guide and verify static rendering, browser hydration and keyboard interaction when upgrading.
 
 Read [content components](https://stato-docs.moarte6.workers.dev/guides/components/), [Schema Explorer](https://stato-docs.moarte6.workers.dev/guides/schema-references/) and [HttpApi interactions](https://stato-docs.moarte6.workers.dev/guides/http-api/) before using advanced entry points.

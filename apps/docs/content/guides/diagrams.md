@@ -20,7 +20,7 @@ Set `diagramRenderer: "./diagrams.mts"` in `stato.config.ts`. The selected modul
 From your docs project, install the packages the renderer imports.
 
 ```sh
-npm install -D --save-exact @mermaid-js/mermaid-cli@11.12.0 effect@4.2.0 @effect/platform-node@4.2.0
+npm install -D --save-exact @mermaid-js/mermaid-cli@11.12.0 effect@4.2.1 @effect/platform-node@4.2.1
 ```
 
 Mermaid CLI needs Chromium in the build environment. Install it in CI and set `PUPPETEER_EXECUTABLE_PATH` to the executable if Puppeteer cannot find its downloaded browser. On a host where you cannot install a browser, link to an SVG generated before the docs build. [Mermaid CLI](https://github.com/mermaid-js/mermaid-cli)

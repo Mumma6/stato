@@ -14,7 +14,7 @@
     "preview": "stato preview"
   },
   "dependencies": {
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   },
   "devDependencies": {
     "stato-docs": "^0.1.5",

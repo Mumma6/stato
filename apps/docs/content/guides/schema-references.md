@@ -11,7 +11,7 @@ Stato reads Schema structure through Effect's official representation API. Field
 Open a terminal in your Stato site directory. If the project does not already declare the supported Effect version, install it:
 
 ```sh
-npm install -D --save-exact effect@4.2.0
+npm install -D --save-exact effect@4.2.1
 ```
 
 If you already have a Schema, use its existing module in the next step. To follow this example in a fresh site, create the `definitions/` directory and save this file as `definitions/person.ts`:
@@ -77,7 +77,7 @@ The [StatoConfig](/reference/config/) and [PageMetadata](/reference/page-metadat
 
 ## Import a Schema from another workspace package
 
-For static Schema references, a contracts package can use Effect 4.1.0 while Stato uses Effect 4.2.0. Import the original Schema and use it directly in the `satisfies References` selection above. Stato checks that the exported value is a Schema and inspects it during the build. This combination is tested for structs, optional fields and string length constraints.
+For static Schema references, a contracts package can use Effect 4.1.0 while Stato uses Effect 4.2.1. Import the original Schema and use it directly in the `satisfies References` selection above. Stato checks that the exported value is a Schema and inspects it during the build. This combination is tested for structs, optional fields and string length constraints.
 
 This compatibility applies to static Schema selections. For interactive Schema explorers, HttpApi and RPC, use the Effect version supported by your Stato release. With Stato 0.1.2, align the versions to use `satisfies References` across packages.
 

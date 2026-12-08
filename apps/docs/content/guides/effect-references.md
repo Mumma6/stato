@@ -55,7 +55,7 @@ Most of the Effect contracts on this site are examples kept in the docs workspac
 A Markdown site needs no Effect imports. Stato includes Schema, HttpApi and RPC reference generation. If you want to publish Effect definitions and your project does not already declare the [compatible Effect version](./compatibility.md), add it:
 
 ```sh
-npm install -D --save-exact effect@4.2.0
+npm install -D --save-exact effect@4.2.1
 ```
 
 If you type-check your docs project, add `references.ts`, your definition files and any browser registration modules to your [tsconfig include list](./configuration.md#check-configuration-with-typescript). Install the optional tools only if you [publish TypeScript references](./typescript-references.md) or [verify marked TypeScript examples](./verified-examples.md).

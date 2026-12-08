@@ -28,7 +28,7 @@ Stato reads its configuration and content in `docs/`. The rest of the walkthroug
 
 Find the module that exports your `HttpApi` and the Schemas it uses. You can import those exports directly in your documentation setup. In this example, the server, the reference and the API explorer all use the same definitions.
 
-To follow along in a Node project without an existing API, run `npm install --save-exact effect@4.2.0`, create `src/contracts/` and save these two source files there. Stato uses these exact definitions to build its example reference.
+To follow along in a Node project without an existing API, run `npm install --save-exact effect@4.2.1`, create `src/contracts/` and save these two source files there. Stato uses these exact definitions to build its example reference.
 
 ### Request, response and error schemas
 

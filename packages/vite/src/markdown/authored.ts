@@ -14,7 +14,12 @@ export const authoredBlocks = (
   labels = englishReferenceMessages,
   enhancements = englishEnhancementMessages,
 ) => {
-  const inline = (node: Markdown.Inline): PhrasingContent => {
+  const inlines = (nodes: ReadonlyArray<Markdown.Inline>): PhrasingContent[] => {
+    return nodes.flatMap((node) => {
+      return node._tag === "InlineIsland" ? inlines(node.content) : [inline(node)]
+    })
+  }
+  const inline = (node: Exclude<Markdown.Inline, Markdown.InlineIsland>): PhrasingContent => {
     switch (node._tag) {
       case "Text":
         return text(node.value)
@@ -23,17 +28,17 @@ export const authoredBlocks = (
       case "HardBreak":
         return { type: "break" }
       case "Strong":
-        return { type: "strong", children: node.content.map(inline) }
+        return { type: "strong", children: inlines(node.content) }
       case "Emphasis":
-        return { type: "emphasis", children: node.content.map(inline) }
+        return { type: "emphasis", children: inlines(node.content) }
       case "Strikethrough":
-        return { type: "delete", children: node.content.map(inline) }
+        return { type: "delete", children: inlines(node.content) }
       case "Link":
         return {
           type: "link",
           url: destination(document, node.url),
           title: Option.getOrNull(node.title),
-          children: node.content.map(inline),
+          children: inlines(node.content),
         }
       case "Image":
         return {
@@ -49,9 +54,9 @@ export const authoredBlocks = (
     return nodes.flatMap((node): BlockContent[] => {
       switch (node._tag) {
         case "Paragraph":
-          return [{ type: "paragraph", children: node.content.map(inline) }]
+          return [{ type: "paragraph", children: inlines(node.content) }]
         case "Heading":
-          return [{ type: "heading", depth: node.level, children: node.content.map(inline) }]
+          return [{ type: "heading", depth: node.level, children: inlines(node.content) }]
         case "CodeBlock": {
           const annotations = codeLineAnnotations(node)
 
@@ -104,7 +109,7 @@ export const authoredBlocks = (
                 return {
                   type: "tableRow",
                   children: row.cells.map((cell) => {
-                    return { type: "tableCell", children: cell.content.map(inline) }
+                    return { type: "tableCell", children: inlines(cell.content) }
                   }),
                 }
               }),

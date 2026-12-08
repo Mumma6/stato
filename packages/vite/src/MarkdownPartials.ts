@@ -30,6 +30,7 @@ const useLinkOrigin = Effect.fnUntraced(function* (
           case "Emphasis":
           case "Strong":
           case "Strikethrough":
+          case "InlineIsland":
             return { ...node, content: yield* inlines(node.content) }
           default:
             return node

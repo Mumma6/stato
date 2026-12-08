@@ -207,9 +207,9 @@ const verifyExample = Effect.fn("test.verifyReleaseExample")(function* (
     "--ignore-scripts",
     "--prefer-offline",
     "typescript@5.9.3",
-    "@effect/doctest@4.2.0",
+    "@effect/doctest@4.2.1",
     "vitest@5.1.1",
-    "@effect/docgen@4.2.0",
+    "@effect/docgen@4.2.1",
     "tsx@4.23.15",
     "vite@8.3.8",
   ])

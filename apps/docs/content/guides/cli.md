@@ -96,7 +96,7 @@ By default, findings exit 0 for review. Use `--fail-on breaking` to exit 1 for a
 
 ## Generate a reference for your own Effect CLI
 
-With Effect 4.2.0, select an exported command value in your documentation project's references module. This experimental adapter uses the CommandSpec API from that version. Start with a module that defines a command and exports it independently of the executable launcher.
+With Effect 4.2.1, select an exported command value in your documentation project's references module. This experimental adapter uses the CommandSpec API from that version. Start with a module that defines a command and exports it independently of the executable launcher.
 
 ```ts
 import type { References } from "stato-docs/references"

@@ -12,13 +12,13 @@ catalog:
   "@biomejs/biome": 2.6.10
   alchemy: 2.0.0-beta.88
   shiki: 4.6.0
-  "@effect/docgen": 4.2.0
-  "@effect/doctest": 4.2.0
+  "@effect/docgen": 4.2.1
+  "@effect/doctest": 4.2.1
   tsx: 4.23.15
-  "@effect/platform-node": 4.2.0
-  "@effect/vitest": 4.2.0
+  "@effect/platform-node": 4.2.1
+  "@effect/vitest": 4.2.1
   "@types/node": 24.19.4
-  effect: 4.2.0
+  effect: 4.2.1
   playwright-core: 1.65.2
   happy-dom: 21.0.4
   turbo: 2.11.13

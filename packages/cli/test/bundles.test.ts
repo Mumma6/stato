@@ -167,7 +167,7 @@ it.effect("requires the optional adapter only when reference capability is decla
         version: "0.0.0",
         typescript: "7.0.2",
         nodeTypes: "24.19.4",
-        references: { effect: "4.2.0" },
+        references: { effect: "4.2.1" },
       }),
     )
     yield* Effect.forEach(packageWorkspaces, (workspace) => {
