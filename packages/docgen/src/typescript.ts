@@ -118,7 +118,7 @@ export const generateTypeScriptReference = Effect.fn("stato.generateTypeScriptRe
     const missingTool = (cause: unknown) => {
       return new TypeScriptReferenceError({
         source: selection.source,
-        detail: `Install optional @effect/docgen@4.2.0 with compatible peers. ${String(cause)}`,
+        detail: `Install optional @effect/docgen@4.2.1 with compatible peers. ${String(cause)}`,
       })
     }
 

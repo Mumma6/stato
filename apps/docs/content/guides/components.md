@@ -147,7 +147,7 @@ Keep tabs at one level and put section headings outside the panels so readers ca
 
 ## Project components
 
-A project component can turn changing application data into a table, instructions or a policy that appears in several guides. For a project component that imports Schema, declare the matching Effect version in your docs project with `npm install -D --save-exact effect@4.2.0`. Set `components: "components.ts"` in `stato.config.ts`. In that module, export your named components:
+A project component can turn changing application data into a table, instructions or a policy that appears in several guides. For a project component that imports Schema, declare the matching Effect version in your docs project with `npm install -D --save-exact effect@4.2.1`. Set `components: "components.ts"` in `stato.config.ts`. In that module, export your named components:
 
 ```ts
 import { Schema } from "effect"

@@ -71,8 +71,8 @@
     "@effect/platform-node": "catalog:"
   },
   "peerDependencies": {
-    "@effect/docgen": "4.2.0",
-    "@effect/doctest": "4.2.0",
+    "@effect/docgen": "4.2.1",
+    "@effect/doctest": "4.2.1",
     "typescript": ">=5.8.2 <7.0.0 || 7.0.2"
   },
   "peerDependenciesMeta": {

@@ -40,7 +40,7 @@ Start with the [Effect integration overview](./effect-references.md) for install
 ## Work with packages and releases
 
 - Bring a local OpenAPI 3.1.0 JSON contract from another stack and [publish its operations](./http-api.md#publish-a-local-openapi-contract).
-- Select an Effect 4.2.0 command tree to [generate an experimental CLI reference](./cli.md#generate-a-reference-for-your-own-effect-cli).
+- Select an Effect 4.2.1 command tree to [generate an experimental CLI reference](./cli.md#generate-a-reference-for-your-own-effect-cli).
 - [Compare two builds](./change-an-api-contract.md#keep-the-evidence-for-each-release) to find changed HTTP contracts and the guides and checked examples that use them.
 - [Publish multiple editions](./publishing.md#compose-independently-built-editions) so readers can find the instructions for their installed release or language.
 

@@ -17,7 +17,7 @@ type ContentIslandViews<Message> = {
   readonly [Name in keyof typeof RenderedContentIslands]: (
     html: Html.H<Message>,
     attributes: (typeof RenderedContentIslands)[Name]["Type"],
-    content: ReadonlyArray<View.Content<Message>>,
+    content: Markdown.InlineContent<Message>,
     occurrence: number,
   ) => View.Content<Message>
 }

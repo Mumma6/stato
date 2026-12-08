@@ -7,7 +7,7 @@ Schema, HttpApi, RPC and TypeScript references participate in the same publicati
 In a Stato site that uses the matching Effect version:
 
 ```sh
-npm install -D stato-docs effect@4.2.0
+npm install -D stato-docs effect@4.2.1
 ```
 
 Use `import type { References } from "stato-docs/references"` in a definition-only `references.ts` module, then select that module in `stato.config.ts`. See the [Effect integration guide](https://stato-docs.moarte6.workers.dev/guides/effect-references/).
@@ -31,11 +31,11 @@ Only the optional TypeScript adapter loads the official `@effect/docgen` parser.
 
 Static Schema/HttpApi/RPC consumers are verified with TypeScript 7.0.2 and do not install the official docgen/doctest packages. The optional compiler peer accepts that exact tested version as well as the earlier tool range. The upstream parser retains its own narrower compiler compatibility; this does not broaden its supported versions.
 
-The compatible tool pins are 4.2.0. The optional parser/checker boundary currently uses TypeScript 5.9.3, while the rest of the workspace uses 7.0.2. Optional peer requirements are declared in [package.json](package.json). Do not float these independently.
+The compatible tool pins are 4.2.1. The optional parser/checker boundary currently uses TypeScript 5.9.3, while the rest of the workspace uses 7.0.2. Optional peer requirements are declared in [package.json](package.json). Do not float these independently.
 
 Core, search and docgen stay independent of Effect UI, the DOM, Vite and the theme. Each reference starts from an explicit source selection.
 
-The bundled adapter also reads selected local OpenAPI 3.1.0 JSON files and visible command trees from Effect 4.2.0. See the [OpenAPI import guide](https://stato-docs.moarte6.workers.dev/guides/http-api/#publish-a-local-openapi-contract) and the [experimental CLI reference guide](https://stato-docs.moarte6.workers.dev/guides/cli/#generate-a-reference-for-your-own-effect-cli) for their input limits.
+The bundled adapter also reads selected local OpenAPI 3.1.0 JSON files and visible command trees from Effect 4.2.1. See the [OpenAPI import guide](https://stato-docs.moarte6.workers.dev/guides/http-api/#publish-a-local-openapi-contract) and the [experimental CLI reference guide](https://stato-docs.moarte6.workers.dev/guides/cli/#generate-a-reference-for-your-own-effect-cli) for their input limits.
 
 ## Work on this package
 

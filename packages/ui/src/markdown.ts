@@ -72,6 +72,9 @@ const inlines = (nodes: ReadonlyArray<Markdown.Inline>): Facts => {
           Strong: (node) => {
             return inlines(node.content)
           },
+          InlineIsland: (node) => {
+            return inlines(node.content)
+          },
           Strikethrough: (node) => {
             return inlines(node.content)
           },

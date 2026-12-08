@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { assert, it } from "@effect/vitest"
-import { Array, Effect, Layer, Ref } from "effect"
+import { Array, Effect, Layer, Ref, Schema } from "effect"
 import { MarkdownParser } from "effect/ui/html"
 import { HtmlLocator, HtmlPlay, HtmlScene, ssr } from "effect/ui/html/testing"
 import { TestHost } from "effect/ui/testing"
@@ -15,6 +15,7 @@ import {
   CopyCodeMessage,
   DocumentPage,
   MarkdownBody,
+  markdownFacts,
   validateContentComponents,
   WriteClipboard,
 } from "../src/index.js"
@@ -147,4 +148,15 @@ it.layer(TestHost.layer())("static file tree", (it) => {
       assert.include(failure.message, "guide.md: TreeDirectory accepts only")
     })
   })
+})
+
+it("preserves nested inline island labels and links in portable Markdown facts", () => {
+  const document = MarkdownParser.parseMarkdown(
+    "Read :Label[[the guide](/guide)] before continuing.",
+    { inlineIslands: { Label: Schema.Struct({}) } },
+  )
+  const facts = markdownFacts(document)
+
+  assert.equal(facts.text, "Read the guide before continuing.")
+  assert.deepEqual(facts.links, [{ target: "/guide", image: false }])
 })
